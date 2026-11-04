@@ -10,7 +10,7 @@ import kotlin.math.abs
 
 // HOPEFULLY fixes old hud configs
 object HudConfigMigrator {
-    private const val SCHEMA_VERSION = 18
+    private const val SCHEMA_VERSION = 19
 
     private const val CUSTOM_SCOREBOARD_FILE = "vanillahud-customscoreboard.json"
 
@@ -147,6 +147,7 @@ object HudConfigMigrator {
         if (from < 15) rescaleTitlePadding(folder)
         if (from in 9..16) restoreHotbarShadow(folder)
         if (from < 18) reseedStrandedBars(folder)
+        if (from < 19) adoptTabKeyVisibility(folder)
 
         writeStamp(ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION))
     }
@@ -503,6 +504,28 @@ object HudConfigMigrator {
             prim("showShadow")?.asBoolean == false
     } catch (_: Throwable) {
         false
+    }
+
+    /**
+     * The tab list now rests hidden and the player list key shows it. Its Held or Toggle dropdown moves to
+     * OneConfig's key mode, and being hidden moves to the Enabled switch.
+     */
+    private fun adoptTabKeyVisibility(folder: Path) {
+        val path = folder.resolve("huds").resolve(TAB_FILE)
+        try {
+            val obj = readObject(path) ?: return
+            obj.remove("displayMode")?.let { old ->
+                val toggle = old.takeIf { it.isJsonPrimitive }?.asInt == 1
+                val mode = JsonObject()
+                mode.addProperty("class", "org.polyfrost.oneconfig.api.ui.v1.keybind.KeyPressMode")
+                mode.addProperty("value", if (toggle) "Toggle" else "Held")
+                obj.add("visibilityKeyMode", mode)
+            }
+            val wasHidden = obj.get("hidden")?.takeIf { it.isJsonPrimitive }?.asBoolean == true
+            obj.addProperty("enabled", !wasHidden)
+            writeObject(path, obj)
+        } catch (_: Throwable) {
+        }
     }
 
     private fun enumValue(obj: JsonObject, key: String): String? {
