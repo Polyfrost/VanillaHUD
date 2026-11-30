@@ -1221,13 +1221,20 @@ object HudCapture {
                 }
                 is Run -> withPose(op.m) { drawRun(op) }
                 is Rounded -> withPose(op.m) {
+                    val t = deviceTransform()
+                    var x0 = if (t == null) op.x0 else snap(op.x0, t[0], t[2])
+                    var y0 = if (t == null) op.y0 else snap(op.y0, t[1], t[3])
+                    var x1 = if (t == null) op.x1 else snap(op.x1, t[0], t[2])
+                    var y1 = if (t == null) op.y1 else snap(op.y1, t[1], t[3])
+                    if (x1 <= x0 || y1 <= y0) return@withPose
+                    if (t != null) {
+                        x0 += CLIP_NUDGE / abs(t[0])
+                        x1 -= CLIP_NUDGE / abs(t[0])
+                        y0 += CLIP_NUDGE / abs(t[1])
+                        y1 -= CLIP_NUDGE / abs(t[1])
+                    }
                     val c = op.c
                     val argb = tinted(op.color, op.tint)
-                    val t = deviceTransform()
-                    val x0 = if (t == null) op.x0 else snap(op.x0, t[0], t[2]) + CLIP_NUDGE / abs(t[0])
-                    val y0 = if (t == null) op.y0 else snap(op.y0, t[1], t[3]) + CLIP_NUDGE / abs(t[1])
-                    val x1 = if (t == null) op.x1 else snapFar(op.x0, op.x1, t[0], t[2]) - CLIP_NUDGE / abs(t[0])
-                    val y1 = if (t == null) op.y1 else snapFar(op.y0, op.y1, t[1], t[3]) - CLIP_NUDGE / abs(t[1])
                     val bx0 = if (t == null) c.x0 else snap(c.x0, t[0], t[2])
                     val by0 = if (t == null) c.y0 else snap(c.y0, t[1], t[3])
                     val bx1 = if (t == null) c.x1 else snapFar(c.x0, c.x1, t[0], t[2])
