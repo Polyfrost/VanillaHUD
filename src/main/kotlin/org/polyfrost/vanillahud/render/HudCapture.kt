@@ -1223,11 +1223,20 @@ object HudCapture {
                 is Rounded -> withPose(op.m) {
                     val c = op.c
                     val argb = tinted(op.color, op.tint)
+                    val t = deviceTransform()
+                    val x0 = if (t == null) op.x0 else snap(op.x0, t[0], t[2]) + CLIP_NUDGE / abs(t[0])
+                    val y0 = if (t == null) op.y0 else snap(op.y0, t[1], t[3]) + CLIP_NUDGE / abs(t[1])
+                    val x1 = if (t == null) op.x1 else snapFar(op.x0, op.x1, t[0], t[2]) - CLIP_NUDGE / abs(t[0])
+                    val y1 = if (t == null) op.y1 else snapFar(op.y0, op.y1, t[1], t[3]) - CLIP_NUDGE / abs(t[1])
+                    val bx0 = if (t == null) c.x0 else snap(c.x0, t[0], t[2])
+                    val by0 = if (t == null) c.y0 else snap(c.y0, t[1], t[3])
+                    val bx1 = if (t == null) c.x1 else snapFar(c.x0, c.x1, t[0], t[2])
+                    val by1 = if (t == null) c.y1 else snapFar(c.y0, c.y1, t[1], t[3])
                     save()
-                    clipRect(op.x0, op.y0, op.x1 - op.x0, op.y1 - op.y0)
+                    clipRect(x0, y0, x1 - x0, y1 - y0)
                     if (argb ushr 24 != 0) {
-                        if (c.stroke > 0f) renderer.rectStroke(c.x0, c.y0, c.x1 - c.x0, c.y1 - c.y0, argb, c.stroke, c.radius)
-                        else renderer.rect(c.x0, c.y0, c.x1 - c.x0, c.y1 - c.y0, argb, c.radius)
+                        if (c.stroke > 0f) renderer.rectStroke(bx0, by0, bx1 - bx0, by1 - by0, argb, c.stroke, c.radius)
+                        else renderer.rect(bx0, by0, bx1 - bx0, by1 - by0, argb, c.radius)
                     }
                     restore()
                 }
@@ -1248,6 +1257,8 @@ object HudCapture {
     }
 
     private fun snap(v: Float, scale: Float, offset: Float) = (round(v * scale + offset) - offset) / scale
+
+    private const val CLIP_NUDGE = 1f / 64f
 
     internal fun snapFar(near: Float, far: Float, scale: Float, offset: Float): Float {
         val n = snap(near, scale, offset)
