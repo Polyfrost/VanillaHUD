@@ -1,3 +1,9 @@
+## 3.5.21
+- Fixed hearts and hunger staying blank after a HUD profile reload until the OneConfig menu was opened
+- Fixed the tab list being off-centre with mods that scale it, such as Noxesium
+- Fixed the tab list being too narrow for names changed by other mods, such as TierTagger
+- Needs OneConfig 1.9.3 and PolyCompose 3.0.7
+
 ## 3.5.20
 - Fixed status effect timer mods (Effect Timer Plus, Status Effect Bars) drawing at the old debuff row spot. They now follow the moved row
 - Needs OneConfig 1.9.3 and PolyCompose 3.0.7
