@@ -79,6 +79,8 @@ object VanillaHUDClient : ClientModInitializer {
     }
 
     private fun onTick() {
+        //? if > 1.8.9
+        HudCapture.tickAnimations()
         ForceDefaultPosition.tick()
         VanillaHud.markRefreshDue()
         if (HudManager.isEditing) VanillaHud.refreshAll()

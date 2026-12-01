@@ -9,6 +9,8 @@ import net.minecraft.network.chat.FormattedText
 import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
 import org.polyfrost.compose.minecraft.platform.HostEvents
+import org.polyfrost.vanillahud.mixin.access.IAnimatedTexture
+import org.polyfrost.vanillahud.mixin.access.IFrameInfo
 import java.util.Optional
 //?} else {
 /*import org.lwjgl.BufferUtils
@@ -529,11 +531,53 @@ object HudCapture {
     fun sprite(g: GuiGraphicsExtractor, sprite: TextureAtlasSprite, texW: Int, texH: Int, u: Int, v: Int, uW: Int, vH: Int, x: Int, y: Int, w: Int, h: Int, color: Int): Boolean {
         val l = active ?: return false
         val bitmap = SpriteBitmaps.of(sprite) ?: return false
-        // an animated sprite's file holds every frame, this keeps to the first one
-        val frame = sprite.contents().height().toFloat() / bitmap.height
         val dy = HudTransform.mirrorShift(y, y + h)
-        l.recording += Quad(pose(g), bitmap, x.toFloat(), (y + dy).toFloat(), (x + w).toFloat(), (y + h + dy).toFloat(), u.toFloat() / texW, v.toFloat() / texH * frame, (u + uW).toFloat() / texW, (v + vH).toFloat() / texH * frame, color)
+        spriteQuad(l, pose(g), sprite, bitmap, x.toFloat(), (y + dy).toFloat(), (x + w).toFloat(), (y + h + dy).toFloat(), u.toFloat() / texW, v.toFloat() / texH, (u + uW).toFloat() / texW, (v + vH).toFloat() / texH, color)
         return true
+    }
+
+    private var animationTicks = 0
+
+    @JvmStatic
+    fun tickAnimations() {
+        animationTicks++
+    }
+
+    private fun spriteQuad(l: Layer, m: Pose, sprite: TextureAtlasSprite, bitmap: PolyBitmap, x0: Float, y0: Float, x1: Float, y1: Float, u0: Float, v0: Float, u1: Float, v1: Float, color: Int) {
+        val contents = sprite.contents()
+        val frameW = contents.width().toFloat() / bitmap.width
+        val frameH = contents.height().toFloat() / bitmap.height
+        val animation = (contents as AnimatedSprite).`vanillahud$animation`() as IAnimatedTexture?
+        if (animation == null) {
+            l.recording += Quad(m, bitmap, x0, y0, x1, y1, u0 * frameW, v0 * frameH, u1 * frameW, v1 * frameH, color)
+            return
+        }
+        val frames = animation.`vanillahud$frames`()
+        var cycle = 0
+        for (f in frames) cycle += (f as IFrameInfo).`vanillahud$time`()
+        var sub = animationTicks % cycle
+        var i = 0
+        var frame = frames[0] as IFrameInfo
+        while (sub >= frame.`vanillahud$time`()) {
+            sub -= frame.`vanillahud$time`()
+            frame = frames[++i] as IFrameInfo
+        }
+        val row = animation.`vanillahud$frameRowSize`()
+        var index = frame.`vanillahud$index`()
+        l.recording += Quad(
+            m, bitmap, x0, y0, x1, y1,
+            (index % row + u0) * frameW, (index / row + v0) * frameH, (index % row + u1) * frameW, (index / row + v1) * frameH, color,
+        )
+        if (!animation.`vanillahud$interpolateFrames`() || sub == 0) return
+        val next = (frames[(i + 1) % frames.size] as IFrameInfo).`vanillahud$index`()
+        val alpha = (color ushr 24) * sub / frame.`vanillahud$time`()
+        if (next == index || alpha == 0) return
+        index = next
+        l.recording += Quad(
+            m, bitmap, x0, y0, x1, y1,
+            (index % row + u0) * frameW, (index / row + v0) * frameH, (index % row + u1) * frameW, (index / row + v1) * frameH,
+            (alpha shl 24) or (color and 0xFFFFFF),
+        )
     }
 
     /** the nine-sliced sprite being drawn, whose middle the game draws by coordinates in its atlas, or tiles of it */
@@ -550,12 +594,11 @@ object HudCapture {
             l.recording += Quad(pose(g), bitmap, x0.toFloat(), (y0 + dy).toFloat(), x1.toFloat(), (y1 + dy).toFloat(), u0, v0, u1, v1, color)
             return true
         }
-        val frame = slice.contents().height().toFloat() / bitmap.height
         val width = slice.u1 - slice.u0
         val height = slice.v1 - slice.v0
-        l.recording += Quad(
-            pose(g), bitmap, x0.toFloat(), (y0 + dy).toFloat(), x1.toFloat(), (y1 + dy).toFloat(),
-            (u0 - slice.u0) / width, (v0 - slice.v0) / height * frame, (u1 - slice.u0) / width, (v1 - slice.v0) / height * frame, color,
+        spriteQuad(
+            l, pose(g), slice, bitmap, x0.toFloat(), (y0 + dy).toFloat(), x1.toFloat(), (y1 + dy).toFloat(),
+            (u0 - slice.u0) / width, (v0 - slice.v0) / height, (u1 - slice.u0) / width, (v1 - slice.v0) / height, color,
         )
         return true
     }
@@ -566,21 +609,20 @@ object HudCapture {
         val l = active ?: return false
         val sprite = nineSlice ?: return false
         val bitmap = SpriteBitmaps.of(sprite) ?: return false
-        val frame = sprite.contents().height().toFloat() / bitmap.height
         val spriteW = sprite.u1 - sprite.u0
         val spriteH = sprite.v1 - sprite.v0
         val pose = pose(g)
         val dy = HudTransform.mirrorShift(y0, y1)
         val left = (u0 - sprite.u0) / spriteW
-        val top = (v0 - sprite.v0) / spriteH * frame
+        val top = (v0 - sprite.v0) / spriteH
         val tileU = (u1 - u0) / spriteW
-        val tileV = (v1 - v0) / spriteH * frame
+        val tileV = (v1 - v0) / spriteH
         for (y in y0 until y1 step tileH) {
             val h = minOf(tileH, y1 - y)
             for (x in x0 until x1 step tileW) {
                 val w = minOf(tileW, x1 - x)
-                l.recording += Quad(
-                    pose, bitmap, x.toFloat(), (y + dy).toFloat(), (x + w).toFloat(), (y + h + dy).toFloat(),
+                spriteQuad(
+                    l, pose, sprite, bitmap, x.toFloat(), (y + dy).toFloat(), (x + w).toFloat(), (y + h + dy).toFloat(),
                     left, top, left + tileU * w / tileW, top + tileV * h / tileH, color,
                 )
             }
