@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
 import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.vanillahud.mixin.access.IAnimatedTexture
+import org.polyfrost.vanillahud.mixin.access.IAnimationState
 import org.polyfrost.vanillahud.mixin.access.IFrameInfo
 import java.util.Optional
 //?} else {
@@ -536,32 +537,21 @@ object HudCapture {
         return true
     }
 
-    private var animationTicks = 0
-
-    @JvmStatic
-    fun tickAnimations() {
-        animationTicks++
-    }
-
     private fun spriteQuad(l: Layer, m: Pose, sprite: TextureAtlasSprite, bitmap: PolyBitmap, x0: Float, y0: Float, x1: Float, y1: Float, u0: Float, v0: Float, u1: Float, v1: Float, color: Int) {
         val contents = sprite.contents()
         val frameW = contents.width().toFloat() / bitmap.width
         val frameH = contents.height().toFloat() / bitmap.height
-        val animation = (contents as AnimatedSprite).`vanillahud$animation`() as IAnimatedTexture?
-        if (animation == null) {
+        val animated = contents as AnimatedSprite
+        val animation = animated.`vanillahud$animation`() as IAnimatedTexture?
+        val state = animated.`vanillahud$animationState`() as IAnimationState?
+        if (animation == null || state == null) {
             l.recording += Quad(m, bitmap, x0, y0, x1, y1, u0 * frameW, v0 * frameH, u1 * frameW, v1 * frameH, color)
             return
         }
         val frames = animation.`vanillahud$frames`()
-        var cycle = 0
-        for (f in frames) cycle += (f as IFrameInfo).`vanillahud$time`()
-        var sub = animationTicks % cycle
-        var i = 0
-        var frame = frames[0] as IFrameInfo
-        while (sub >= frame.`vanillahud$time`()) {
-            sub -= frame.`vanillahud$time`()
-            frame = frames[++i] as IFrameInfo
-        }
+        val i = state.`vanillahud$frame`()
+        val sub = state.`vanillahud$subFrame`()
+        val frame = frames[i] as IFrameInfo
         val row = animation.`vanillahud$frameRowSize`()
         var index = frame.`vanillahud$index`()
         l.recording += Quad(

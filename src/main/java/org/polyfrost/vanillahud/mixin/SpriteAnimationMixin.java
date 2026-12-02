@@ -14,14 +14,30 @@ public abstract class SpriteAnimationMixin implements AnimatedSprite {
     @Unique
     private Object vanillahud$animation;
 
+    @Unique
+    private Object vanillahud$animationState;
+
     @Inject(method = "createAnimatedTexture", at = @At("RETURN"))
     private void vanillahud$keepAnimation(CallbackInfoReturnable<?> cir) {
         this.vanillahud$animation = cir.getReturnValue();
     }
 
+    //? if >= 1.21.11 {
+    @Inject(method = "createAnimationState", at = @At("RETURN"))
+    //?} else
+    //@Inject(method = "createTicker", at = @At("RETURN"))
+    private void vanillahud$keepAnimationState(CallbackInfoReturnable<?> cir) {
+        this.vanillahud$animationState = cir.getReturnValue();
+    }
+
     @Override
     public Object vanillahud$animation() {
         return this.vanillahud$animation;
+    }
+
+    @Override
+    public Object vanillahud$animationState() {
+        return this.vanillahud$animationState;
     }
 }
 //?} else {

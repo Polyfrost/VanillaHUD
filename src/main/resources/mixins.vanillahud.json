@@ -26,6 +26,7 @@
         "access.ISubtitle",
         "access.ISubtitleOverlay",
         "access.IAnimatedTexture",
+        "access.IAnimationState",
         "access.IFrameInfo",
         "editor.GuiEditorMixin",
         "editor.PlayerTabOverlayMixin",
