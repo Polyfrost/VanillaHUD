@@ -1,7 +1,8 @@
 package org.polyfrost.vanillahud.mixin;
 
 //? if = 1.8.9 {
-/*import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+/*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.gui.Font;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
 import org.polyfrost.vanillahud.hook.TextShadowHook;
@@ -28,8 +29,9 @@ public abstract class CaptureFontMixin {
         }
     }
 
-    @ModifyReturnValue(method = "width(Ljava/lang/String;)I", at = @At("RETURN"))
-    private int vanillahud$width(int width, String text) {
+    @WrapMethod(method = "width(Ljava/lang/String;)I")
+    private int vanillahud$width(String text, Operation<Integer> original) {
+        int width = original.call(text);
         return text == null ? width : HudCapture.fontWidth(width, text);
     }
 }
