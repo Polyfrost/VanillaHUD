@@ -1,3 +1,11 @@
+## 3.5.22
+- Fixed animated items freezing in the hotbar with Polydium, and blurry item icons on scaled HUDs
+- Animated resource pack HUD sprites (hearts, food, experience bar, hotbar selector) now animate
+- Fixed dark lines between rounded scoreboard rows
+- Fixed Detail Armor Bar ignoring the armor HUD's position
+- Title, subtitle, tab list, closed captions, held item tooltip and action bar previews only show in Edit HUD, not behind the config menu
+- Needs OneConfig 1.10.3 and PolyCompose 3.1.2
+
 ## 3.5.21
 - Fixed hearts and hunger staying blank after a HUD profile reload until the OneConfig menu was opened
 - Fixed the tab list being off-centre with mods that scale it, such as Noxesium
