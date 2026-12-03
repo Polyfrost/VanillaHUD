@@ -153,7 +153,10 @@ class BossBarHud : BackdropHud("vanillahud-bossbar.json", "Boss Bar", Category.C
     override val naturalWidth get() = 182f
     override val naturalHeight get() = 30f
     override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) = half(screenWidth) - half(width.toInt())
+    //? if > 1.8.9 {
     override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = if (renderText) 3f else 12f
+    //?} else
+    //override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = if (renderText) 2f else 12f
 
     override fun Tree.addDependencies() {
         backdropDependencies()
@@ -225,7 +228,7 @@ class BossBarHud : BackdropHud("vanillahud-bossbar.json", "Boss Bar", Category.C
         val names = bossNames()
         val width = if (names.isEmpty() || !renderText) naturalWidth
         else names.fold(naturalWidth) { acc, n -> maxOf(acc, mc.font.width(n).toFloat()) }
-        val height = if (names.isEmpty()) naturalHeight else (if (renderText) 14 else 5).toFloat()
+        val height = if (names.isEmpty()) naturalHeight else (if (renderText) 15 else 5).toFloat()
         return Size(width, height)
     }
     *///?}
