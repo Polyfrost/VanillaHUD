@@ -16,6 +16,7 @@ import net.minecraft.world.BossEvent;
 /*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import net.minecraft.client.gui.BossBar;
 import net.minecraft.client.gui.GameGui;
+import org.polyfrost.oneconfig.api.hud.v1.HudManager;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
 import org.polyfrost.vanillahud.render.HudTransform;
 *///?}
@@ -210,7 +211,7 @@ public class BossHealthOverlayMixin {
     private void vanillahud$bossHealth(GameGui self, int x, int y, int u, int v, int width, int height,
                                        Operation<Void> original) {
         BossBarHud hud = Huds.INSTANCE.getBossBar();
-        if (hud.isDrawnAsVanilla()) {
+        if (hud.isDrawnAsVanilla() || HudManager.isSamplingVanilla) {
             original.call(self, x, y, u, v, width, height);
             return;
         }
@@ -228,7 +229,7 @@ public class BossHealthOverlayMixin {
     private int vanillahud$bossText(Font font, String text, float x, float y, int color,
                                     Operation<Integer> original) {
         BossBarHud hud = Huds.INSTANCE.getBossBar();
-        if (hud.isDrawnAsVanilla()) return original.call(font, text, x, y, color);
+        if (hud.isDrawnAsVanilla() || HudManager.isSamplingVanilla) return original.call(font, text, x, y, color);
         if (!hud.getRenderText()) return 0;
         TextBackdrop.draw(LegacyDrawContext.INSTANCE, hud, (int) x, (int) y, font.width(text), 9, color);
         return font.draw(text, x, y, color, hud.getTextShadow());
