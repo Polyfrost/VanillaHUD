@@ -1142,7 +1142,8 @@ object HudCapture {
     }
 
     @JvmStatic
-    fun fontWidth(width: Int, text: String): Int {
+    fun fontWidth(width: Int, text: String?): Int {
+        if (text == null) return width
         val hud = restyledHud() ?: return width
         //? if = 1.8.9 {
         /*return widthOf(hud, legacyRuns(drawableText(text)))
