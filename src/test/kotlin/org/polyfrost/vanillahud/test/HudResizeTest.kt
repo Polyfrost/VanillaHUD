@@ -347,6 +347,16 @@ class HudResizeTest {
     }
 
     @Test
+    fun `a sprite on a half device pixel keeps its width`() {
+        for (i in 0 until 10) {
+            val x0 = 194.5f + 8f * i
+            val near = HudCapture.snapFar(x0 - 1f, x0, 3f, 0f)
+            val far = HudCapture.snapFar(x0, x0 + 9f, 3f, 0f)
+            assertEquals(27f, (far - near) * 3f, 1e-3f)
+        }
+    }
+
+    @Test
     fun `a size measured while the hud is made gives way to the settings loaded after it`() {
         screen(640, 360)
         val hud = fresh(TitleHud())
