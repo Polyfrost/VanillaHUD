@@ -74,7 +74,7 @@ public class GuiMixinTabList {
         if (hud.isDrawnAsVanilla()) return down;
         if (VanillaHud.previewing()) {
             hud.resetOpen();
-            return true;
+            return !hud.getCollapsed();
         }
         boolean open;
         if (hud.getDisplayMode() == 0) {
@@ -102,7 +102,7 @@ public class GuiMixinTabList {
         if (hud.isDrawnAsVanilla()) return down;
         if (VanillaHud.previewing()) {
             hud.resetOpen();
-            return true;
+            return !hud.getCollapsed();
         }
         boolean open;
         if (hud.getDisplayMode() == 0) {

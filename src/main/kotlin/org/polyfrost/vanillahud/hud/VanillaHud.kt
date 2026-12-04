@@ -45,7 +45,7 @@ abstract class VanillaHud(
     private var shownSize = 0L
 
     /** read by [Content] so a bump recomposes it, which contentChanged() alone does not do */
-    private var recompose by mutableIntStateOf(0)
+    protected var recompose by mutableIntStateOf(0)
 
     init {
         currentSchema = posSchema
