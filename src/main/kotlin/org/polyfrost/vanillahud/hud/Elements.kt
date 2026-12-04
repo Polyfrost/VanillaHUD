@@ -13,6 +13,7 @@ import net.minecraft.world.scores.DisplaySlot
 import net.minecraft.world.scores.Objective
 import net.minecraft.world.scores.PlayerScoreEntry
 import net.minecraft.world.scores.PlayerTeam
+import net.fabricmc.loader.api.FabricLoader
 //?} else {
 /*import net.minecraft.block.material.Material
 import net.minecraft.client.gui.BossBar
@@ -50,6 +51,8 @@ import org.polyfrost.vanillahud.util.TabListManager
 import kotlin.math.roundToInt
 
 class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Category.INFO) {
+    override val previewsBehindMenu: Boolean get() = false
+
     @Switch(
         title = "Use Jukebox Rainbow Timer Color",
         description = "Use the rainbow timer color when a jukebox begins playing."
@@ -360,6 +363,8 @@ private inline fun <reified T : RotatableHud> RotatableHud.dockedTo(): T? {
 //? if > 1.8.9 {
 private fun statusBarsShown() = mc.gameMode?.canHurtPlayer() == true
 private fun experienceShown() = mc.gameMode?.hasExperience() == true
+
+private val detailArmorBarLoaded = FabricLoader.getInstance().let { it.isModLoaded("detailab") || it.isModLoaded("detailabreconst") }
 //?} else {
 /*private fun statusBarsShown() = mc.interactionManager?.hasStatusBars() == true
 private fun experienceShown() = mc.interactionManager?.hasXpBar() == true
@@ -431,7 +436,7 @@ class HealthHud : StatBarHud("vanillahud-health.json", "Health", StatBarHud.ALIG
 
 class ArmorHud : StatBarHud("vanillahud-armor.json", "Armor", StatBarHud.ALIGN_LEFT, rightSide = false, aboveFirstRow = true) {
     //? if > 1.8.9 {
-    override fun hasLiveData() = statusBarsShown() && (mc.player?.armorValue ?: 0) > 0
+    override fun hasLiveData() = statusBarsShown() && (detailArmorBarLoaded || (mc.player?.armorValue ?: 0) > 0)
     //?} else
     //override fun hasLiveData() = statusBarsShown() && (mc.player?.armorProtection ?: 0) > 0
 
@@ -543,6 +548,8 @@ class ExperienceLevelHud : RotatableHud("vanillahud-experience-level.json", "Exp
 }
 
 class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held Item Tooltip", Category.INFO) {
+    override val previewsBehindMenu: Boolean get() = false
+
     @Switch(title = "Fade Out")
     var fadeOut: Boolean = true
 
@@ -945,6 +952,8 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
 }
 
 class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) {
+    override val previewsBehindMenu: Boolean get() = false
+
     init {
         showBackground = true
         showShadow = true
@@ -1122,11 +1131,11 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     // the open state only updates partway through vanilla's render, after the transform has already measured,
     // so the held key covers the frame the list opens on
     //? if > 1.8.9 {
-    override fun shouldShow() = previewing() || isRendering() || mc.options.keyPlayerList.isDown
+    override fun shouldShow() = previewing || isRendering() || mc.options.keyPlayerList.isDown
 
     override fun hasLiveData() = mc.connection?.listedOnlinePlayers?.let { it.size > 1 || it.isNotEmpty() && !mc.isLocalServer } == true
     //?} else {
-    /*override fun shouldShow() = previewing() || isRendering() || mc.options.playerListKey.isPressed
+    /*override fun shouldShow() = previewing || isRendering() || mc.options.playerListKey.isPressed
 
     override fun hasLiveData() = mc.networkHandler?.onlinePlayers?.let { it.size > 1 || it.isNotEmpty() && !mc.isIntegratedServerRunning } == true
     *///?}
@@ -1351,6 +1360,8 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
 }
 
 abstract class TitleLineHud(hudId: String, title: String) : BackdropHud(hudId, title, Category.INFO) {
+    override val previewsBehindMenu: Boolean get() = false
+
     override val ownScale get() = 1f
 
     override val innerScale get() = scale.coerceAtLeast(0.001f)
@@ -1575,6 +1586,8 @@ class StatusEffectsHud : VanillaHud("vanillahud-statuseffects.json", "Status Eff
 //?}
 
 class ClosedCaptionsHud : VanillaHud("vanillahud-closedcaptions.json", "Closed Captioning", Category.INFO) {
+    override val previewsBehindMenu: Boolean get() = false
+
     init {
         showBackground = true
         showShadow = true

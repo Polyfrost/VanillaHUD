@@ -9,6 +9,9 @@ import net.minecraft.network.chat.FormattedText
 import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
 import org.polyfrost.compose.minecraft.platform.HostEvents
+import org.polyfrost.vanillahud.mixin.access.IAnimatedTexture
+import org.polyfrost.vanillahud.mixin.access.IAnimationState
+import org.polyfrost.vanillahud.mixin.access.IFrameInfo
 import java.util.Optional
 //?} else {
 /*import org.lwjgl.BufferUtils
@@ -33,7 +36,6 @@ import org.polyfrost.compose.render.PolyFont
 import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.oneconfig.api.hud.v1.Font
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.compose.minecraft.mc.GuiItemRenderer
 import org.polyfrost.compose.minecraft.mc.McItemIcons
 import org.polyfrost.compose.minecraft.mc.McItemIconHandle
 import org.polyfrost.compose.minecraft.mc.McHeadStyle
@@ -172,6 +174,7 @@ object HudCapture {
         var shownY = 0f
         var shownScale = 1f
         var hud: VanillaHud? = null
+        var wasPreviewing = false
         // replayed in key order, so a background part comes before what's drawn over it
         val parts = TreeMap<Int, Part>()
         val partList = ArrayList<Part>()
@@ -278,11 +281,11 @@ object HudCapture {
         open.clear()
         active = null
         var iconsChanged = false
-        val previewing = VanillaHud.previewing()
-        val previewChanged = gnetum && previewing != wasPreviewing
-        wasPreviewing = previewing
         for (l in layers.values) {
             val hud = l.hud
+            val previewing = hud?.previewing ?: false
+            val previewChanged = gnetum && previewing != l.wasPreviewing
+            l.wasPreviewing = previewing
             val held = !previewChanged && hud != null && gnetum && wouldDraw(hud)
             var ran = false
             val parts = l.partList
@@ -384,9 +387,7 @@ object HudCapture {
     // different passes.
     private val gnetum = FabricLoader.getInstance().isModLoaded("gnetum")
 
-    private var wasPreviewing = false
-
-    private fun wouldDraw(hud: VanillaHud) = hud.shouldDraw() && (HudManager.isEditing || hud.hasContent())
+    private fun wouldDraw(hud: VanillaHud) = hud.shouldDraw() && (HudManager.isPreviewing(hud) || hud.hasContent())
 
     /** [part] tells apart the game's HUD elements that draw into the same [hud] */
     fun begin(hud: VanillaHud, part: Int = 0) {
@@ -529,11 +530,42 @@ object HudCapture {
     fun sprite(g: GuiGraphicsExtractor, sprite: TextureAtlasSprite, texW: Int, texH: Int, u: Int, v: Int, uW: Int, vH: Int, x: Int, y: Int, w: Int, h: Int, color: Int): Boolean {
         val l = active ?: return false
         val bitmap = SpriteBitmaps.of(sprite) ?: return false
-        // an animated sprite's file holds every frame, this keeps to the first one
-        val frame = sprite.contents().height().toFloat() / bitmap.height
         val dy = HudTransform.mirrorShift(y, y + h)
-        l.recording += Quad(pose(g), bitmap, x.toFloat(), (y + dy).toFloat(), (x + w).toFloat(), (y + h + dy).toFloat(), u.toFloat() / texW, v.toFloat() / texH * frame, (u + uW).toFloat() / texW, (v + vH).toFloat() / texH * frame, color)
+        spriteQuad(l, pose(g), sprite, bitmap, x.toFloat(), (y + dy).toFloat(), (x + w).toFloat(), (y + h + dy).toFloat(), u.toFloat() / texW, v.toFloat() / texH, (u + uW).toFloat() / texW, (v + vH).toFloat() / texH, color)
         return true
+    }
+
+    private fun spriteQuad(l: Layer, m: Pose, sprite: TextureAtlasSprite, bitmap: PolyBitmap, x0: Float, y0: Float, x1: Float, y1: Float, u0: Float, v0: Float, u1: Float, v1: Float, color: Int) {
+        val contents = sprite.contents()
+        val frameW = contents.width().toFloat() / bitmap.width
+        val frameH = contents.height().toFloat() / bitmap.height
+        val animated = contents as AnimatedSprite
+        val animation = animated.`vanillahud$animation`() as IAnimatedTexture?
+        val state = animated.`vanillahud$animationState`() as IAnimationState?
+        if (animation == null || state == null) {
+            l.recording += Quad(m, bitmap, x0, y0, x1, y1, u0 * frameW, v0 * frameH, u1 * frameW, v1 * frameH, color)
+            return
+        }
+        val frames = animation.`vanillahud$frames`()
+        val i = state.`vanillahud$frame`()
+        val sub = state.`vanillahud$subFrame`()
+        val frame = frames[i] as IFrameInfo
+        val row = animation.`vanillahud$frameRowSize`()
+        var index = frame.`vanillahud$index`()
+        l.recording += Quad(
+            m, bitmap, x0, y0, x1, y1,
+            (index % row + u0) * frameW, (index / row + v0) * frameH, (index % row + u1) * frameW, (index / row + v1) * frameH, color,
+        )
+        if (!animation.`vanillahud$interpolateFrames`() || sub == 0) return
+        val next = (frames[(i + 1) % frames.size] as IFrameInfo).`vanillahud$index`()
+        val alpha = (color ushr 24) * sub / frame.`vanillahud$time`()
+        if (next == index || alpha == 0) return
+        index = next
+        l.recording += Quad(
+            m, bitmap, x0, y0, x1, y1,
+            (index % row + u0) * frameW, (index / row + v0) * frameH, (index % row + u1) * frameW, (index / row + v1) * frameH,
+            (alpha shl 24) or (color and 0xFFFFFF),
+        )
     }
 
     /** the nine-sliced sprite being drawn, whose middle the game draws by coordinates in its atlas, or tiles of it */
@@ -550,12 +582,11 @@ object HudCapture {
             l.recording += Quad(pose(g), bitmap, x0.toFloat(), (y0 + dy).toFloat(), x1.toFloat(), (y1 + dy).toFloat(), u0, v0, u1, v1, color)
             return true
         }
-        val frame = slice.contents().height().toFloat() / bitmap.height
         val width = slice.u1 - slice.u0
         val height = slice.v1 - slice.v0
-        l.recording += Quad(
-            pose(g), bitmap, x0.toFloat(), (y0 + dy).toFloat(), x1.toFloat(), (y1 + dy).toFloat(),
-            (u0 - slice.u0) / width, (v0 - slice.v0) / height * frame, (u1 - slice.u0) / width, (v1 - slice.v0) / height * frame, color,
+        spriteQuad(
+            l, pose(g), slice, bitmap, x0.toFloat(), (y0 + dy).toFloat(), x1.toFloat(), (y1 + dy).toFloat(),
+            (u0 - slice.u0) / width, (v0 - slice.v0) / height, (u1 - slice.u0) / width, (v1 - slice.v0) / height, color,
         )
         return true
     }
@@ -566,21 +597,20 @@ object HudCapture {
         val l = active ?: return false
         val sprite = nineSlice ?: return false
         val bitmap = SpriteBitmaps.of(sprite) ?: return false
-        val frame = sprite.contents().height().toFloat() / bitmap.height
         val spriteW = sprite.u1 - sprite.u0
         val spriteH = sprite.v1 - sprite.v0
         val pose = pose(g)
         val dy = HudTransform.mirrorShift(y0, y1)
         val left = (u0 - sprite.u0) / spriteW
-        val top = (v0 - sprite.v0) / spriteH * frame
+        val top = (v0 - sprite.v0) / spriteH
         val tileU = (u1 - u0) / spriteW
-        val tileV = (v1 - v0) / spriteH * frame
+        val tileV = (v1 - v0) / spriteH
         for (y in y0 until y1 step tileH) {
             val h = minOf(tileH, y1 - y)
             for (x in x0 until x1 step tileW) {
                 val w = minOf(tileW, x1 - x)
-                l.recording += Quad(
-                    pose, bitmap, x.toFloat(), (y + dy).toFloat(), (x + w).toFloat(), (y + h + dy).toFloat(),
+                spriteQuad(
+                    l, pose, sprite, bitmap, x.toFloat(), (y + dy).toFloat(), (x + w).toFloat(), (y + h + dy).toFloat(),
                     left, top, left + tileU * w / tileW, top + tileV * h / tileH, color,
                 )
             }
@@ -1221,13 +1251,29 @@ object HudCapture {
                 }
                 is Run -> withPose(op.m) { drawRun(op) }
                 is Rounded -> withPose(op.m) {
+                    val t = deviceTransform()
+                    var x0 = if (t == null) op.x0 else snap(op.x0, t[0], t[2])
+                    var y0 = if (t == null) op.y0 else snap(op.y0, t[1], t[3])
+                    var x1 = if (t == null) op.x1 else snap(op.x1, t[0], t[2])
+                    var y1 = if (t == null) op.y1 else snap(op.y1, t[1], t[3])
+                    if (x1 <= x0 || y1 <= y0) return@withPose
+                    if (t != null) {
+                        x0 += CLIP_NUDGE / abs(t[0])
+                        x1 -= CLIP_NUDGE / abs(t[0])
+                        y0 += CLIP_NUDGE / abs(t[1])
+                        y1 -= CLIP_NUDGE / abs(t[1])
+                    }
                     val c = op.c
                     val argb = tinted(op.color, op.tint)
+                    val bx0 = if (t == null) c.x0 else snap(c.x0, t[0], t[2])
+                    val by0 = if (t == null) c.y0 else snap(c.y0, t[1], t[3])
+                    val bx1 = if (t == null) c.x1 else snapFar(c.x0, c.x1, t[0], t[2])
+                    val by1 = if (t == null) c.y1 else snapFar(c.y0, c.y1, t[1], t[3])
                     save()
-                    clipRect(op.x0, op.y0, op.x1 - op.x0, op.y1 - op.y0)
+                    clipRect(x0, y0, x1 - x0, y1 - y0)
                     if (argb ushr 24 != 0) {
-                        if (c.stroke > 0f) renderer.rectStroke(c.x0, c.y0, c.x1 - c.x0, c.y1 - c.y0, argb, c.stroke, c.radius)
-                        else renderer.rect(c.x0, c.y0, c.x1 - c.x0, c.y1 - c.y0, argb, c.radius)
+                        if (c.stroke > 0f) renderer.rectStroke(bx0, by0, bx1 - bx0, by1 - by0, argb, c.stroke, c.radius)
+                        else renderer.rect(bx0, by0, bx1 - bx0, by1 - by0, argb, c.radius)
                     }
                     restore()
                 }
@@ -1248,6 +1294,8 @@ object HudCapture {
     }
 
     private fun snap(v: Float, scale: Float, offset: Float) = (round(v * scale + offset) - offset) / scale
+
+    private const val CLIP_NUDGE = 1f / 64f
 
     internal fun snapFar(near: Float, far: Float, scale: Float, offset: Float): Float {
         val n = snap(near, scale, offset)
@@ -1316,19 +1364,17 @@ object HudCapture {
         val size = restSize(hud, op, scale)
         val x = op.x + (op.width - size) / 2f
         val y = op.y + (op.height - size) * 0.75f
-        if ((renderer as? GuiItemRenderer)?.guiItem(op.stack, op.x, op.y, op.width, op.height) != true) {
-            if (op.width == size && op.height == size) icon.draw(this, x, y, size, size)
-            else {
-                // the game stretches an item that was just picked up about the point 3/4 down it
-                val px = op.x + op.width / 2f
-                val py = op.y + op.height * 0.75f
-                save()
-                translate(px, py)
-                scale(op.width / size, op.height / size)
-                translate(-px, -py)
-                icon.draw(this, x, y, size, size)
-                restore()
-            }
+        if (op.width == size && op.height == size) icon.draw(this, x, y, size, size)
+        else {
+            // the game stretches an item that was just picked up about the point 3/4 down it
+            val px = op.x + op.width / 2f
+            val py = op.y + op.height * 0.75f
+            save()
+            translate(px, py)
+            scale(op.width / size, op.height / size)
+            translate(-px, -py)
+            icon.draw(this, x, y, size, size)
+            restore()
         }
         // vanilla draws the count and durability bar after popping the stretch
         if (op.decorated) icon.drawDecorations(this, x, y, size)
