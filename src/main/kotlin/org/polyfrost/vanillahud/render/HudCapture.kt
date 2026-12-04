@@ -12,11 +12,11 @@ import net.minecraft.world.item.component.ResolvableProfile
 //?}
 import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
+import net.minecraft.util.StringDecomposer
 import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.vanillahud.mixin.access.IAnimatedTexture
 import org.polyfrost.vanillahud.mixin.access.IAnimationState
 import org.polyfrost.vanillahud.mixin.access.IFrameInfo
-import java.util.Optional
 //?} else {
 /*import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL11
@@ -951,12 +951,9 @@ object HudCapture {
             val top = y - 1f
             val cursor = x + total.toFloat()
             val shadowColor = (tinted and 0xFF000000.toInt()) or ((tinted and 0xFCFCFC) ushr 2)
-            val passes = if (sprites[i].bold) 2 else 1
-            for (p in 0 until passes) {
-                if (headShadow) addHead(l, m, heads[i]!!, cursor + p + 1f, top + 1f, 8f, style, false, shadowColor)
-                addHead(l, m, heads[i]!!, cursor + p, top, 8f, style, false, tinted)
-            }
-            total += 7 + passes
+            if (headShadow) addHead(l, m, heads[i]!!, cursor + 1f, top + 1f, 8f, style, false, shadowColor)
+            addHead(l, m, heads[i]!!, cursor, top, 8f, style, false, tinted)
+            total += if (sprites[i].bold) 9 else 8
         }
         textWidth = if (measure) ceil(total).toInt() else -1
         return true
@@ -1220,12 +1217,12 @@ object HudCapture {
     @JvmStatic
     fun fontWidth(width: Int, text: FormattedText): Int {
         val hud = restyledHud() ?: return width
-        val runs = ArrayList<Run0>()
-        text.visit({ style, part ->
-            runs += Run0(codes(style), false, 0, part)
-            Optional.empty<Unit>()
-        }, Style.EMPTY)
-        return widthOf(hud, runs)
+        val runs = StyleRuns()
+        StringDecomposer.iterateFormatted(text, Style.EMPTY) { _, style, codepoint ->
+            if (!runs.sprite(style)) runs.add(style, codepoint)
+            true
+        }
+        return widthOf(hud, runs.finish()) + runs.spriteWidth
     }
 
     @JvmStatic
