@@ -120,6 +120,7 @@ object HudTransform {
         var elementScale = 1f
         var offX = 0f
         var offY = 0f
+        var atOrigin = false
         var rev = 0
         var foreignRev = 0
         var scoreboardRev = 0
@@ -182,6 +183,7 @@ object HudTransform {
             val fy = hud?.frameY
             p.hx = fx ?: 0f
             p.hy = fy ?: 0f
+            p.atOrigin = anchored && !editing
             p.gx = if (fx == null || anchored && !editing) defX else fx
             p.gy = if (fy == null || anchored && !editing) defY else fy
             p.valid = !editing
@@ -247,7 +249,7 @@ object HudTransform {
         val drawn = s * elementScale
         val contentX = gx + p.offX * s
         val contentY = gy + p.offY * s
-        HudCapture.place(p.hx, p.hy, gx, gy, s, contentX, contentY)
+        HudCapture.place(p.hx, p.hy, gx, gy, s, contentX, contentY, p.atOrigin)
         //? if <=1.21.5 && >1.8.9 {
         /*pose.translate(contentX, contentY, 0f)
         pose.scale(drawn, drawn, 1f)

@@ -173,6 +173,9 @@ object HudCapture {
         var shownX = 0f
         var shownY = 0f
         var shownScale = 1f
+        var atOrigin = false
+        /** whether the shown draws came from a HUD the game placed itself, so they replay where it drew them */
+        var pinned = false
         var hud: VanillaHud? = null
         var wasPreviewing = false
         // replayed in key order, so a background part comes before what's drawn over it
@@ -325,6 +328,10 @@ object HudCapture {
             l.shownX = l.frameX
             l.shownY = l.frameY
             l.shownScale = l.scale
+            if (l.pinned != l.atOrigin) {
+                l.pinned = l.atOrigin
+                l.hud?.capturedDrawsChanged()
+            }
             if (syncIcons(l)) iconsChanged = true
         }
         // render new/changed icons now, since the atlas's own pass comes after OneConfig draws this frame
@@ -441,13 +448,14 @@ object HudCapture {
     }
 
     /** where the open element landed on screen, which is what a stretched background has to line up with */
-    fun place(frameX: Float, frameY: Float, boxX: Float, boxY: Float, scale: Float, contentX: Float, contentY: Float) {
+    fun place(frameX: Float, frameY: Float, boxX: Float, boxY: Float, scale: Float, contentX: Float, contentY: Float, atOrigin: Boolean) {
         val l = active ?: return
         l.frameX = frameX
         l.frameY = frameY
         l.boxX = boxX
         l.boxY = boxY
         l.scale = scale
+        l.atOrigin = atOrigin
         l.contentX = contentX
         l.contentY = contentY
     }
@@ -1351,7 +1359,7 @@ object HudCapture {
 
     private inline fun RenderContext.painting(layer: Layer, hud: VanillaHud, x: Float, y: Float, draw: RenderContext.() -> Unit) {
         val s = layer.shownScale
-        val pin = !HudManager.isEditing && layer.hud === hud && hud.frameScale == s
+        val pin = !HudManager.isEditing && layer.hud === hud && hud.frameScale == s && layer.pinned
         save()
         translate(x, y)
         if (s != 1f) scale(1f / s, 1f / s)
