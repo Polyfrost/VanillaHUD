@@ -11,6 +11,7 @@ import org.joml.Matrix3x2f
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import org.polyfrost.vanillahud.mixin.access.IWindow
 //?}
+import org.polyfrost.compose.minecraft.platform.McWindow
 import org.polyfrost.vanillahud.hud.VanillaHud
 import kotlin.math.abs
 //? if >=1.21.8 {
@@ -207,6 +208,20 @@ object ForeignTransform {
         return (mc.window as? IWindow)?.realHeight() ?: graphics.guiHeight()
         //?} else
         //return graphics.guiHeight()
+    }
+
+    fun realGuiWidth(): Int {
+        //? if >=1.21.8 {
+        return (mc.window as? IWindow)?.realWidth() ?: McWindow.guiWidth()
+        //?} else
+        //return McWindow.guiWidth()
+    }
+
+    fun realGuiHeight(): Int {
+        //? if >=1.21.8 {
+        return (mc.window as? IWindow)?.realHeight() ?: McWindow.guiHeight()
+        //?} else
+        //return McWindow.guiHeight()
     }
 
     @JvmStatic

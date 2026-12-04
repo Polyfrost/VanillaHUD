@@ -48,6 +48,7 @@ import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.vanillahud.hud.ClosedCaptionsHud
 import org.polyfrost.vanillahud.hud.ExperienceLevelHud
 import org.polyfrost.vanillahud.hud.HudStyle
+import org.polyfrost.vanillahud.hud.TitleLineHud
 import org.polyfrost.vanillahud.hud.VanillaHud
 import java.util.TreeMap
 import java.util.WeakHashMap
@@ -173,6 +174,10 @@ object HudCapture {
         var shownX = 0f
         var shownY = 0f
         var shownScale = 1f
+        var guiW = 0
+        var guiH = 0
+        var shownGuiW = 0
+        var shownGuiH = 0
         var hud: VanillaHud? = null
         var wasPreviewing = false
         // replayed in key order, so a background part comes before what's drawn over it
@@ -325,6 +330,8 @@ object HudCapture {
             l.shownX = l.frameX
             l.shownY = l.frameY
             l.shownScale = l.scale
+            l.shownGuiW = l.guiW
+            l.shownGuiH = l.guiH
             if (syncIcons(l)) iconsChanged = true
         }
         // render new/changed icons now, since the atlas's own pass comes after OneConfig draws this frame
@@ -448,6 +455,9 @@ object HudCapture {
         l.boxX = boxX
         l.boxY = boxY
         l.scale = scale
+        val atOrigin = l.hud?.anchorsToVanillaOrigin() == true
+        l.guiW = if (atOrigin) ForeignTransform.realGuiWidth() else 0
+        l.guiH = if (atOrigin) ForeignTransform.realGuiHeight() else 0
         l.contentX = contentX
         l.contentY = contentY
     }
@@ -1342,19 +1352,21 @@ object HudCapture {
         NodeBox(modifier = hud.hudBackground(PolyModifier.size(width, height))) {
             PolyCanvas(PolyModifier.size(width, height)) { x, y, _, _ ->
                 val ops = layer.shown
-                painting(layer, x, y) {
+                painting(layer, hud, x, y) {
                     replay(ops, 0, ops.size) { op, n -> layer.icons.getOrNull(n)?.let { drawIcon(hud, it, op, layer.shownScale) } }
                 }
             }
         }
     }
 
-    private inline fun RenderContext.painting(layer: Layer, x: Float, y: Float, draw: RenderContext.() -> Unit) {
+    private inline fun RenderContext.painting(layer: Layer, hud: VanillaHud, x: Float, y: Float, draw: RenderContext.() -> Unit) {
         val s = layer.shownScale
+        val pin = hud is TitleLineHud && layer.hud === hud && hud.frameScale == s && !HudManager.isPreviewing(hud) && hud.anchorsToVanillaOrigin() &&
+            layer.shownGuiW == ForeignTransform.realGuiWidth() && layer.shownGuiH == ForeignTransform.realGuiHeight()
         save()
         translate(x, y)
         if (s != 1f) scale(1f / s, 1f / s)
-        translate(-layer.shownX, -layer.shownY)
+        if (pin) translate(-hud.frameX, -hud.frameY) else translate(-layer.shownX, -layer.shownY)
         draw()
         restore()
     }
