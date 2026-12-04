@@ -6,13 +6,17 @@ import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.client.renderer.texture.TextureAtlas
 import net.minecraft.client.renderer.texture.TextureAtlasSprite
 import net.minecraft.network.chat.FormattedText
+//? if >=1.21.9 {
+import net.minecraft.network.chat.FontDescription
+import net.minecraft.world.item.component.ResolvableProfile
+//?}
 import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
+import net.minecraft.util.StringDecomposer
 import org.polyfrost.compose.minecraft.platform.HostEvents
 import org.polyfrost.vanillahud.mixin.access.IAnimatedTexture
 import org.polyfrost.vanillahud.mixin.access.IAnimationState
 import org.polyfrost.vanillahud.mixin.access.IFrameInfo
-import java.util.Optional
 //?} else {
 /*import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL11
@@ -884,7 +888,7 @@ object HudCapture {
             val runs = legacyRuns(text)
             TextKey(text, style, font, runs, Array(runs.size) { styled(s, runs[it]) })
         }
-        return addRuns(l, hud, m, key.runs, key, x, y, color, shadow, tint)
+        return addRuns(l, hud, m, key.runs, key, x.toFloat(), y, color, shadow, tint)
     }
 
     //? if > 1.8.9 {
@@ -900,19 +904,64 @@ object HudCapture {
         val defaultFont = Style.EMPTY.font
         val runs = StyleRuns()
         text.accept { _, style, codepoint ->
-            if (style.font != defaultFont) runs.custom = true
-            runs.add(style, codepoint)
+            if (style.font == defaultFont) runs.add(style, codepoint)
+            else if (!runs.sprite(style)) runs.custom = true
             !runs.custom
         }
         if (runs.custom) return false
-        textWidth = addRuns(l, hud, pose(g), runs.finish(), null, x, y,
-            //? if >=1.21.6 {
-            color,
-            //?} else
-            //fontColor(color, blending = true),
-            shadow, tintOf(color))
+        //? if >=1.21.6 {
+        val argb = color
+        //?} else
+        //val argb = fontColor(color, blending = true)
+        val all = runs.finish()
+        if (runs.sprites.isEmpty()) {
+            textWidth = addRuns(l, hud, pose(g), all, null, x.toFloat(), y, argb, shadow, tintOf(color))
+            return true
+        }
+        //? if >=1.21.9 {
+        return withSprites(l, hud, pose(g), all, runs.sprites, x, y, argb, shadow, tintOf(color))
+        //?} else
+        //return false
+    }
+
+    //? if >=1.21.9 {
+    private fun withSprites(l: Layer, hud: VanillaHud, m: Pose, runs: List<Run0>, sprites: List<Sprite>, x: Int, y: Int, color: Int, shadow: Boolean, tint: Tint?): Boolean {
+        val cache = Minecraft.getInstance().playerSkinRenderCache()
+        val heads = arrayOfNulls<McSkinLayers>(sprites.size)
+        for (i in sprites.indices) {
+            val texture = cache.getOrDefault(sprites[i].profile).playerSkin().body().texturePath()
+            heads[i] = headLayers(texture) ?: return false
+        }
+        val s = hud.textStyle
+        val measure = restyledHud() === hud
+        val headShadow = shadow || s.showShadow
+        var total = 0.0
+        var from = 0
+        for (i in 0..sprites.size) {
+            val until = if (i < sprites.size) sprites[i].before else runs.size
+            if (until > from) {
+                val chunk = runs.subList(from, until)
+                addRuns(l, hud, m, chunk, null, x + total.toFloat(), y, color, shadow, tint)
+                for (r in chunk) total += widthOf(hud, s, styled(s, r)).toDouble()
+                from = until
+            }
+            if (i == sprites.size) break
+            val style = if (sprites[i].hat) McHeadStyle.FLAT else McHeadStyle.FACE
+            val tinted = if (sprites[i].rgb < 0) color else (color and 0xFF000000.toInt()) or sprites[i].rgb
+            val top = y - 1f
+            val cursor = x + total.toFloat()
+            val shadowColor = (tinted and 0xFF000000.toInt()) or ((tinted and 0xFCFCFC) ushr 2)
+            if (headShadow) addHead(l, m, heads[i]!!, cursor + 1f, top + 1f, 8f, style, false, shadowColor)
+            addHead(l, m, heads[i]!!, cursor, top, 8f, style, false, tinted)
+            total += if (sprites[i].bold) 9 else 8
+        }
+        textWidth = if (measure) ceil(total).toInt() else -1
         return true
     }
+
+    private class Sprite(val before: Int, val profile: ResolvableProfile, val hat: Boolean, val bold: Boolean, val rgb: Int)
+    //?} else
+    //private class Sprite
 
     private fun codes(style: Style): String {
         if (!style.isBold && !style.isItalic && !style.isUnderlined && !style.isStrikethrough && !style.isObfuscated) return ""
@@ -929,9 +978,23 @@ object HudCapture {
 
     private class StyleRuns {
         val runs = ArrayList<Run0>()
+        val sprites = ArrayList<Sprite>()
+        var spriteWidth = 0
         var custom = false
         private var style: Style? = null
         private val sb = StringBuilder()
+
+        fun sprite(style: Style): Boolean {
+            //? if >=1.21.9 {
+            val font = style.font as? FontDescription.PlayerSprite ?: return false
+            flush()
+            this.style = null
+            sprites += Sprite(runs.size, font.profile(), font.hat(), style.isBold, style.color?.value ?: -1)
+            spriteWidth += if (style.isBold) 9 else 8
+            return true
+            //?} else
+            //return false
+        }
 
         fun add(style: Style, codepoint: Int) {
             val last = this.style
@@ -983,7 +1046,7 @@ object HudCapture {
         return runs
     }
 
-    private fun addRuns(l: Layer, hud: VanillaHud, m: Pose, runs: List<Run0>, key: TextKey?, x: Int, y: Int, color: Int, shadow: Boolean, tint: Tint?): Int {
+    private fun addRuns(l: Layer, hud: VanillaHud, m: Pose, runs: List<Run0>, key: TextKey?, x: Float, y: Int, color: Int, shadow: Boolean, tint: Tint?): Int {
         // vanilla outlines the experience level with four black draws, the hud's own shadow replaces them
         if (hud is ExperienceLevelHud && color and 0xFFFFFF == 0) return -1
         val s = hud.textStyle
@@ -993,7 +1056,7 @@ object HudCapture {
         val previous = l.previous
         val pos = recording.size
         val fy = y.toFloat()
-        var cursor = x.toFloat()
+        var cursor = x
         var total = 0.0
         val last = runs.lastIndex
         for (i in runs.indices) {
@@ -1154,28 +1217,23 @@ object HudCapture {
     @JvmStatic
     fun fontWidth(width: Int, text: FormattedText): Int {
         val hud = restyledHud() ?: return width
-        val runs = ArrayList<Run0>()
-        text.visit({ style, part ->
-            runs += Run0(codes(style), false, 0, part)
-            Optional.empty<Unit>()
-        }, Style.EMPTY)
-        return widthOf(hud, runs)
+        val runs = StyleRuns()
+        StringDecomposer.iterateFormatted(text, Style.EMPTY) { _, style, codepoint ->
+            if (!runs.sprite(style)) runs.add(style, codepoint)
+            true
+        }
+        return widthOf(hud, runs.finish()) + runs.spriteWidth
     }
 
     @JvmStatic
     fun fontWidth(width: Int, text: FormattedCharSequence): Int {
         val hud = restyledHud() ?: return width
-        return widthOf(hud, styleRuns(text))
-    }
-
-    /** the text split wherever its style changes, as [text] captures it */
-    private fun styleRuns(text: FormattedCharSequence): List<Run0> {
         val runs = StyleRuns()
         text.accept { _, style, codepoint ->
-            runs.add(style, codepoint)
+            if (!runs.sprite(style)) runs.add(style, codepoint)
             true
         }
-        return runs.finish()
+        return widthOf(hud, runs.finish()) + runs.spriteWidth
     }
     //?}
 
