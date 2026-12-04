@@ -56,7 +56,6 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
-import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.sin
 
@@ -1293,9 +1292,9 @@ object HudCapture {
         repeat(clips) { restore() }
     }
 
-    private fun snap(v: Float, scale: Float, offset: Float) = (floor(v * scale + offset + SNAP_HALF) - offset) / scale
+    private fun snap(v: Float, scale: Float, offset: Float) = (ceil(v * scale + offset - SNAP_HALF) - offset) / scale
 
-    private const val SNAP_HALF = 0.5f + 1f / 64f
+    private const val SNAP_HALF = 0.5f + 1f / 512f
 
     private const val CLIP_NUDGE = 1f / 64f
 
