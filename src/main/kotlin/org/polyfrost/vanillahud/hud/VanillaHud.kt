@@ -573,6 +573,8 @@ abstract class VanillaHud(
 
     protected open fun hasLiveData(): Boolean = false
 
+    open fun drawsPart(part: Int, asked: Boolean): Boolean = true
+
     protected open val exampleText: String? get() = null
 
     /** content size before [quarterTurns] is applied which is what the render transform works in */
