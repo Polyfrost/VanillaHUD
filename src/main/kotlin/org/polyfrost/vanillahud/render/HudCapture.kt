@@ -289,6 +289,7 @@ object HudCapture {
             l.wasPreviewing = previewing
             val held = !previewChanged && hud != null && gnetum && wouldDraw(hud)
             var ran = false
+            var cleared = false
             val parts = l.partList
             for (i in parts.indices) {
                 val p = parts[i]
@@ -299,12 +300,17 @@ object HudCapture {
                     p.shown = done
                 } else {
                     p.recording.clear()
-                    if (!held || !previewing && hud?.drawsPart(p.id, p.asked) == false) p.shown.clear()
+                    if (!held) {
+                        p.shown.clear()
+                    } else if (!previewing && hud?.drawsPart(p.id, p.asked) == false && p.shown.isNotEmpty()) {
+                        p.shown.clear()
+                        cleared = true
+                    }
                 }
                 p.ran = false
                 p.asked = false
             }
-            if (held && !ran) continue
+            if (held && !ran && !cleared) continue
             val done = l.spare.also { it.clear() }
             for (i in parts.indices) {
                 val src = parts[i].shown

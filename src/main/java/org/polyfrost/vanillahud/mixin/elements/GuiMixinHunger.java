@@ -78,7 +78,8 @@ public class GuiMixinHunger {
                     /*target = "Lnet/minecraft/client/gui/Gui;extractFood(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/entity/player/Player;II)V"
                     *///?} else
                     /*target = "Lnet/minecraft/client/gui/Gui;renderFood(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/entity/player/Player;II)V"*/
-            )
+            ),
+            require = 0
     )
     private void vanillahud$foodAsked(CallbackInfo ci) {
         HudCapture.asked(Huds.INSTANCE.getHunger(), 0);
