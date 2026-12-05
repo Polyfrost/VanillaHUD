@@ -5,6 +5,11 @@ import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hud.HungerHud;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+//? if >=1.21.6 {
+import org.polyfrost.vanillahud.render.HudCapture;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+//?}
 
 //? if <1.21.6 && >1.8.9 {
 /*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
@@ -56,6 +61,27 @@ public class GuiMixinHunger {
     private int vanillahud$hungerShake(int original) {
         HungerHud hud = Huds.INSTANCE.getHunger();
         return hud.isDrawnAsVanilla() || hud.getAnimation() ? original : 1;
+    }
+    //?}
+
+    //? if >=1.21.6 {
+    @Inject(
+            //? if >=26 {
+            method = "extractPlayerHealth",
+            //?} else
+            /*method = "renderPlayerHealth",*/
+            at = @At(
+                    value = "INVOKE",
+                    //? if >=26.2 {
+                    target = "Lnet/minecraft/client/gui/Hud;extractFood(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/entity/player/Player;II)V"
+                    //?} elif >=26 {
+                    /*target = "Lnet/minecraft/client/gui/Gui;extractFood(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/entity/player/Player;II)V"
+                    *///?} else
+                    /*target = "Lnet/minecraft/client/gui/Gui;renderFood(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/entity/player/Player;II)V"*/
+            )
+    )
+    private void vanillahud$foodAsked(CallbackInfo ci) {
+        HudCapture.asked(Huds.INSTANCE.getHunger(), 0);
     }
     //?}
 }
