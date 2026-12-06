@@ -522,9 +522,7 @@ abstract class VanillaHud(
         placing++
         try {
             val scale = effectiveScale
-            if (screenSame && (boxWidth * scale).coerceAtLeast(1f) == seed!!.hudW &&
-                (boxHeight * scale).coerceAtLeast(1f) == seed.hudH
-            ) {
+            if (screenSame && layoutWidth * scale == seed!!.hudW && layoutHeight * scale == seed.hudH) {
                 measureOwed = false
                 return
             }
@@ -762,8 +760,8 @@ abstract class VanillaHud(
 
     private fun syncRenderedSize() {
         val scale = effectiveScale
-        val w = (boxWidth * scale).coerceAtLeast(1f)
-        val h = (boxHeight * scale).coerceAtLeast(1f)
+        val w = layoutWidth * scale
+        val h = layoutHeight * scale
         if (w != renderedW || h != renderedH) {
             positionRevision++
             renderedW = w
@@ -871,9 +869,18 @@ abstract class VanillaHud(
         return Pair(scaledOriginX(w, h), scaledOriginY(w, h))
     }
 
+    /**
+     * The size [Content] is laid out at, which OneConfig's layout writes back as the rendered size.
+     * It never reaches zero, since OneConfig reads a zero size as unmeasured and places the element
+     * by its default size instead.
+     */
+    internal val layoutWidth: Float get() = maxOf(boxWidth, 1f)
+
+    internal val layoutHeight: Float get() = maxOf(boxHeight, 1f)
+
     @Composable
     override fun Content() {
-        key(recompose) { HudCapture.Replay(this, boxWidth, boxHeight) }
+        key(recompose) { HudCapture.Replay(this, layoutWidth, layoutHeight) }
     }
 
     override fun hasBackground() = composeBackground
