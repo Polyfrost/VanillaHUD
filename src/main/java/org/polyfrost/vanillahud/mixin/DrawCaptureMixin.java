@@ -238,7 +238,10 @@ public abstract class DrawCaptureMixin {
     @WrapMethod(method = "drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)I")
     private int vanillahud$sequence(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow, Operation<Integer> original) {
         boolean drop = TextShadowHook.apply(shadow);
-        if (HudCapture.text(vanillahud$self(), HudCapture.drawnText(font, text), x, y, color, drop)) return x + font.width(text) + (drop ? 1 : 0);
+        if (HudCapture.text(vanillahud$self(), HudCapture.drawnText(font, text), x, y, color, drop)) {
+            int width = HudCapture.getTextWidth();
+            return x + (width >= 0 ? width : font.width(text)) + (drop ? 1 : 0);
+        }
         return original.call(font, text, x, y, color, shadow);
     }
 }
@@ -352,7 +355,10 @@ public abstract class DrawCaptureMixin {
     @WrapMethod(method = "drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)I")
     private int vanillahud$sequence(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow, Operation<Integer> original) {
         boolean drop = TextShadowHook.apply(shadow);
-        if (HudCapture.text(vanillahud$self(), HudCapture.drawnText(font, text), x, y, color, drop)) return x + font.width(text) + (drop ? 1 : 0);
+        if (HudCapture.text(vanillahud$self(), HudCapture.drawnText(font, text), x, y, color, drop)) {
+            int width = HudCapture.getTextWidth();
+            return x + (width >= 0 ? width : font.width(text)) + (drop ? 1 : 0);
+        }
         return original.call(font, text, x, y, color, shadow);
     }
 }
