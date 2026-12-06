@@ -5,6 +5,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.client.renderer.texture.TextureAtlas
 import net.minecraft.client.renderer.texture.TextureAtlasSprite
+import net.minecraft.locale.Language
 import net.minecraft.network.chat.FormattedText
 import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
@@ -13,6 +14,8 @@ import org.polyfrost.vanillahud.mixin.access.IAnimatedTexture
 import org.polyfrost.vanillahud.mixin.access.IAnimationState
 import org.polyfrost.vanillahud.mixin.access.IFrameInfo
 import java.util.Optional
+//? if <1.21.8
+/*import org.joml.Matrix4f*/
 //?} else {
 /*import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL11
@@ -914,6 +917,62 @@ object HudCapture {
         return true
     }
 
+    private var askingFont = false
+    private var drawn: Any? = null
+
+    @JvmStatic
+    fun fontDraws(text: Any): Boolean {
+        if (!askingFont) return false
+        drawn = text
+        return true
+    }
+
+    private inline fun <T : Any> askFont(text: T, prepare: () -> Unit): T {
+        askingFont = true
+        drawn = null
+        try {
+            prepare()
+        } finally {
+            askingFont = false
+        }
+        @Suppress("UNCHECKED_CAST")
+        val result = drawn as? T ?: text
+        drawn = null
+        return result
+    }
+
+    @JvmStatic
+    fun drawnText(font: McFont, text: FormattedCharSequence): FormattedCharSequence {
+        if (active?.hud == null) return text
+        return askFont(text) {
+            //? if >=1.21.11 {
+            font.prepareText(text, 0f, 0f, -1, false, false, 0)
+            //?} elif >=1.21.8 {
+            /*font.prepareText(text, 0f, 0f, -1, false, 0)
+            *///?} else {
+            /*font.drawInBatch(text, 0f, 0f, -1, false, Matrix4f(), Minecraft.getInstance().renderBuffers().bufferSource(), McFont.DisplayMode.NORMAL, 0, 0xF000F0)
+            *///?}
+        }
+    }
+
+    //? if >=1.21.8 {
+    @JvmStatic
+    fun drawnText(font: McFont, text: String): FormattedCharSequence? {
+        if (active?.hud == null) return null
+        val order = Language.getInstance().getVisualOrder(FormattedText.of(text))
+        val drawn = drawnText(font, order)
+        return if (drawn === order) null else drawn
+    }
+    //?} else {
+    /*@JvmStatic
+    fun drawnText(font: McFont, text: String): String {
+        if (active?.hud == null) return text
+        return askFont(text) {
+            font.drawInBatch(text, 0f, 0f, -1, false, Matrix4f(), Minecraft.getInstance().renderBuffers().bufferSource(), McFont.DisplayMode.NORMAL, 0, 0xF000F0)
+        }
+    }
+    *///?}
+
     private fun codes(style: Style): String {
         if (!style.isBold && !style.isItalic && !style.isUnderlined && !style.isStrikethrough && !style.isObfuscated) return ""
         return styleCodes(style)
@@ -1087,7 +1146,10 @@ object HudCapture {
         val outer = rawWidth
         rawWidth = true
         try {
-            return font.width(text)
+            //? if > 1.8.9 {
+            return ceil(font.splitter.stringWidth(text)).toInt()
+            //?} else
+            //return font.width(text)
         } finally {
             rawWidth = outer
         }
