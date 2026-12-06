@@ -88,58 +88,7 @@ object HudElementCompat {
         }
     }
 }
-//?} elif >=1.21.4 {
-/*import net.fabricmc.fabric.api.client.rendering.v1.HudLayerRegistrationCallback
-import net.fabricmc.fabric.api.client.rendering.v1.IdentifiedLayer
-import net.fabricmc.fabric.api.client.rendering.v1.LayeredDrawerWrapper
-import org.polyfrost.vanillahud.render.HudTransform
-import org.polyfrost.vanillahud.render.TitlePass
-
-object HudElementCompat {
-    fun init() {
-        HudLayerRegistrationCallback.EVENT.register { layers ->
-            wrap(layers, IdentifiedLayer.EXPERIENCE_LEVEL, { Huds.experienceLevel }, HudTransform::beginText,
-                { ctx -> HudTransform.endText(ctx, Huds.experienceLevel) })
-            replace(layers, IdentifiedLayer.OVERLAY_MESSAGE) { Huds.actionBar }
-            layers.replaceLayer(IdentifiedLayer.TITLE_AND_SUBTITLE) { original ->
-                IdentifiedLayer.of(original.id()) { context, tickCounter ->
-                    TitlePass.draw(context) { original.render(context, tickCounter) }
-                }
-            }
-            replace(layers, IdentifiedLayer.SCOREBOARD) { Huds.scoreboard }
-            replace(layers, IdentifiedLayer.PLAYER_LIST) { Huds.tabList }
-            replace(layers, IdentifiedLayer.BOSS_BAR) { Huds.bossBar }
-            replace(layers, IdentifiedLayer.SUBTITLES) { Huds.closedCaptions }
-        }
-    }
-
-    private fun replace(layers: LayeredDrawerWrapper, id: Identifier, hud: () -> VanillaHud) =
-        wrap(layers, id, hud, HudTransform::begin, HudTransform::end)
-
-    private fun wrap(
-        layers: LayeredDrawerWrapper,
-        id: Identifier,
-        hud: () -> VanillaHud,
-        begin: (GuiGraphicsExtractor, VanillaHud) -> Unit,
-        end: (GuiGraphicsExtractor) -> Unit,
-        visible: () -> Boolean = { true },
-    ) {
-        layers.replaceLayer(id) { original ->
-            IdentifiedLayer.of(original.id()) { context, tickCounter ->
-                val element = hud()
-                if (element.shouldDraw() && visible()) {
-                    begin(context, element)
-                    try {
-                        original.render(context, tickCounter)
-                    } finally {
-                        end(context)
-                    }
-                }
-            }
-        }
-    }
-}
-*///?} else {
+//?} else {
 
 /*object HudElementCompat {
     fun init() {}

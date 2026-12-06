@@ -1,5 +1,6 @@
 ## Unreleased changes
 - Updated to OneConfig 1.11.0 and PolyCompose 3.1.3
+- Dropped support for Minecraft 1.21.4–1.21.10
 
 ## 3.5.22
 - Fixed animated items freezing in the hotbar with Polydium, and blurry item icons on scaled HUDs

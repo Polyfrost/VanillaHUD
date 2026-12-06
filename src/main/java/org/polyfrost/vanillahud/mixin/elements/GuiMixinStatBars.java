@@ -35,10 +35,7 @@ public class GuiMixinStatBars {
     //? if >=1.21.6 {
     private static final String BLIT = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
     private static final int X = 2;
-    //?} elif >=1.21.4 {
-    /*private static final String BLIT = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Ljava/util/function/Function;Lnet/minecraft/resources/Identifier;IIII)V";
-    private static final int X = 2;
-    *///?} else {
+    //?} else {
     /*private static final String BLIT = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/resources/Identifier;IIII)V";
     private static final int X = 1;
     *///?}

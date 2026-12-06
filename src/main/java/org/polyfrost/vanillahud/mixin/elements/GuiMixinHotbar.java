@@ -23,10 +23,6 @@ import org.spongepowered.asm.mixin.injection.At;
 //? if >=1.21.6 {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 //?}
-//? if >=1.21.2 <1.21.6 {
-/*import net.minecraft.client.renderer.RenderType;
-import java.util.function.Function;
-*///?}
 
 import net.minecraft.resources.Identifier;
 
@@ -122,18 +118,14 @@ public abstract class GuiMixinHotbar {
             //?}
             //? if >=1.21.6 {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V")
-            //?} else if >=1.21.2 {
-            /*at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Ljava/util/function/Function;Lnet/minecraft/resources/Identifier;IIII)V")
-            *///?} else {
+            //?} else {
             /*at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/resources/Identifier;IIII)V")
             *///?}
     )
     private void vanillahud$blit(GuiGraphicsExtractor graphics,
             //? if >=1.21.6 {
             RenderPipeline pipeline,
-            //?} else if >=1.21.2 {
-            /*Function<Identifier, RenderType> pipeline,
-            *///?}
+            //?}
             Identifier sprite,
             int x, int y, int width, int height, Operation<Void> original) {
         if (vanillahud$active && VANILLAHUD$SELECTION.equals(sprite)) {
