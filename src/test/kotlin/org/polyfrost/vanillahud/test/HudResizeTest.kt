@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.Section
 import org.polyfrost.oneconfig.internal.ui.hud.resetAllHudProperties
@@ -376,5 +377,29 @@ class HudResizeTest {
         screen(640, 360)
         assertEquals(600f, hud.x, 0.5f, "a resize round trip must not drift")
         assertEquals(340f, hud.y, 0.5f, "a resize round trip must not drift")
+    }
+
+    @Test
+    fun `an element measured at no width stays put once the editor lays it out`() {
+        screen(480, 270)
+        val hud = fresh(NetZeroTextHud())
+        settled(hud)
+        val x = hud.x
+        assertEquals(240f, x, 1f, "the element starts out on its vanilla origin")
+        // what OneConfig's layout writes back from the node the element was laid out at
+        hud.renderedW = hud.layoutWidth * hud.effectiveScale
+        hud.renderedH = hud.layoutHeight * hud.effectiveScale
+        assertEquals(x, hud.x, 0.01f)
+    }
+
+    /** text whose spacing glyphs cancel out, as servers send when they draw their own HUD into the action bar */
+    private class NetZeroTextHud : VanillaHud("vanillahud-net-zero-probe.json", "Net Zero Probe", Hud.Category.INFO) {
+        override val naturalWidth get() = 0f
+        override val naturalHeight get() = 9f
+        override fun measuredWidth() = -1f
+        override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) = screenWidth / 2f
+        override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = screenHeight - 72f
+        override val anchorX get() = 0.5f
+        override val anchorY get() = 1f
     }
 }
