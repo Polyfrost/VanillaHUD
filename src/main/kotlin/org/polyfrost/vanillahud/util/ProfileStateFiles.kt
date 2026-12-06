@@ -9,6 +9,12 @@ internal object ProfileStateFiles {
 
     fun path(folder: Path, name: String): Path = folder.resolve("huds").resolve("vanillahud-state").resolve(name)
 
+    fun source(folder: Path, name: String): Path {
+        val target = path(folder, name)
+        val legacy = folder.resolve(name)
+        return if (!Files.isRegularFile(target) && Files.isRegularFile(legacy)) legacy else target
+    }
+
     fun adoptLegacy(folder: Path) {
         for (name in arrayOf(MIGRATION, CUSTOMIZED)) {
             try {

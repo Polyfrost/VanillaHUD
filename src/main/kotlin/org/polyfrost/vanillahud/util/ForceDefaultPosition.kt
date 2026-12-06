@@ -117,13 +117,15 @@ object ForceDefaultPosition {
     }
 
     private fun read(): Customized? = try {
-        val p = file
+        val folder = ConfigManager.active().folder
+        val p = ProfileStateFiles.path(folder, ProfileStateFiles.CUSTOMIZED)
         if (unwrittenFile != p) {
             unwrittenFile = p
             unwritten.clear()
         }
-        val ids = if (Files.isRegularFile(p)) {
-            Files.readAllLines(p).mapNotNullTo(LinkedHashSet()) { it.trim().ifEmpty { null } }
+        val source = ProfileStateFiles.source(folder, ProfileStateFiles.CUSTOMIZED)
+        val ids = if (Files.isRegularFile(source)) {
+            Files.readAllLines(source).mapNotNullTo(LinkedHashSet()) { it.trim().ifEmpty { null } }
         } else {
             LinkedHashSet()
         }

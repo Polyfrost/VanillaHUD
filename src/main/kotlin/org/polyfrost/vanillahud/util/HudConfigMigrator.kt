@@ -126,8 +126,7 @@ object HudConfigMigrator {
         renameSubtitles(folder)
 
         ProfileStateFiles.adoptLegacy(folder)
-        val stamp = ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION)
-        val from = readStamp(stamp)
+        val from = readStamp(ProfileStateFiles.source(folder, ProfileStateFiles.MIGRATION))
         if (from >= SCHEMA_VERSION) return
 
         if (from < 3) try { Files.deleteIfExists(folder.resolve("huds").resolve(CUSTOM_SCOREBOARD_FILE)) } catch (_: Throwable) {}
@@ -149,7 +148,7 @@ object HudConfigMigrator {
         if (from in 9..16) restoreHotbarShadow(folder)
         if (from < 18) reseedStrandedBars(folder)
 
-        writeStamp(stamp)
+        writeStamp(ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION))
     }
 
     private fun moveLegacyFolder(folder: Path) {
@@ -514,9 +513,11 @@ object HudConfigMigrator {
     /** lets [ForceDefaultPosition] re-seed the hud from its new origin on the next tick */
     private fun unmarkCustomized(folder: Path, hudId: String) {
         try {
+            val source = ProfileStateFiles.source(folder, ProfileStateFiles.CUSTOMIZED)
+            if (!Files.isRegularFile(source)) return
+            val kept = Files.readAllLines(source).filter { it.trim() != hudId }
             val path = ProfileStateFiles.path(folder, ProfileStateFiles.CUSTOMIZED)
-            if (!Files.isRegularFile(path)) return
-            val kept = Files.readAllLines(path).filter { it.trim() != hudId }
+            Files.createDirectories(path.parent)
             Files.write(path, kept)
         } catch (_: Throwable) {
         }

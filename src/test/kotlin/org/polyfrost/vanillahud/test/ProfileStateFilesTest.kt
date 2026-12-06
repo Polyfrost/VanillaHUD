@@ -41,4 +41,28 @@ class ProfileStateFilesTest {
         assertEquals(listOf("vanillahud-hotbar.json"), Files.readAllLines(moved))
         assertFalse(Files.exists(ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION)))
     }
+
+    @Test
+    fun `root state is still read when it cannot be copied under huds`() {
+        val folder = Files.createTempDirectory("vanillahud-state")
+        Files.writeString(folder.resolve("vanillahud-migration"), "18")
+        Files.createDirectories(folder.resolve("huds"))
+        Files.writeString(folder.resolve("huds").resolve("vanillahud-state"), "")
+
+        ProfileStateFiles.adoptLegacy(folder)
+
+        assertEquals(folder.resolve("vanillahud-migration"), ProfileStateFiles.source(folder, ProfileStateFiles.MIGRATION))
+        assertEquals(ProfileStateFiles.path(folder, ProfileStateFiles.CUSTOMIZED), ProfileStateFiles.source(folder, ProfileStateFiles.CUSTOMIZED))
+    }
+
+    @Test
+    fun `state under huds is read over the root copy`() {
+        val folder = Files.createTempDirectory("vanillahud-state")
+        Files.writeString(folder.resolve("vanillahud-customized"), "vanillahud-tab.json\n")
+        val moved = ProfileStateFiles.path(folder, ProfileStateFiles.CUSTOMIZED)
+        Files.createDirectories(moved.parent)
+        Files.writeString(moved, "vanillahud-hotbar.json\n")
+
+        assertEquals(moved, ProfileStateFiles.source(folder, ProfileStateFiles.CUSTOMIZED))
+    }
 }
