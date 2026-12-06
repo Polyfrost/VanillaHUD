@@ -67,7 +67,6 @@ object HudConfigMigrator {
     )
 
     private const val LEGACY_UNLOCKED_FILE = "vanillahud-unlocked"
-    private const val CUSTOMIZED_FILE = "vanillahud-customized"
 
     private const val SUBTITLES_FILE = "vanillahud-subtitles.json"
     private const val CLOSED_CAPTIONS_FILE = "vanillahud-closedcaptions.json"
@@ -126,7 +125,8 @@ object HudConfigMigrator {
         moveLegacyFolder(folder)
         renameSubtitles(folder)
 
-        val stamp = folder.resolve("vanillahud-migration")
+        ProfileStateFiles.adoptLegacy(folder)
+        val stamp = ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION)
         val from = readStamp(stamp)
         if (from >= SCHEMA_VERSION) return
 
@@ -187,7 +187,8 @@ object HudConfigMigrator {
         }
 
         try { Files.deleteIfExists(folder.resolve(LEGACY_UNLOCKED_FILE)) } catch (_: Throwable) {}
-        try { Files.deleteIfExists(folder.resolve(CUSTOMIZED_FILE)) } catch (_: Throwable) {}
+        try { Files.deleteIfExists(folder.resolve(ProfileStateFiles.CUSTOMIZED)) } catch (_: Throwable) {}
+        try { Files.deleteIfExists(ProfileStateFiles.path(folder, ProfileStateFiles.CUSTOMIZED)) } catch (_: Throwable) {}
     }
 
     /** folds the old status bar and experience settings onto the hotbar and drops its now stale position */
@@ -513,7 +514,7 @@ object HudConfigMigrator {
     /** lets [ForceDefaultPosition] re-seed the hud from its new origin on the next tick */
     private fun unmarkCustomized(folder: Path, hudId: String) {
         try {
-            val path = folder.resolve(CUSTOMIZED_FILE)
+            val path = ProfileStateFiles.path(folder, ProfileStateFiles.CUSTOMIZED)
             if (!Files.isRegularFile(path)) return
             val kept = Files.readAllLines(path).filter { it.trim() != hudId }
             Files.write(path, kept)

@@ -7,14 +7,12 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 object ForceDefaultPosition {
-    private const val FILE = "vanillahud-customized"
-
     private const val RETRY_AFTER_NANOS = 1_000_000_000L
 
     @Volatile
     internal var nanos: () -> Long = System::nanoTime
 
-    private val file: Path get() = ConfigManager.active().folder.resolve(FILE)
+    private val file: Path get() = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
 
     private data class Customized(val file: Path, val ids: MutableSet<String>)
 
