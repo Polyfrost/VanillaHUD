@@ -12,26 +12,18 @@ import org.spongepowered.asm.mixin.Mixin;
 //? if >=1.21.6 {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 //?}
-//? if >=1.21.2 <1.21.6 {
-/*import net.minecraft.client.renderer.RenderType;
-import java.util.function.Function;
-*///?}
 
 @Mixin(GuiGraphicsExtractor.class)
 public class UprightIconMixin {
     @WrapMethod(method = "blitSprite(" +
             //? if >=1.21.6 {
             "Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;" +
-            //?} else if >=1.21.2 {
-            /*"Ljava/util/function/Function;" +
-            *///?}
+            //?}
             "Lnet/minecraft/resources/Identifier;IIII)V")
     private void vanillahud$uprightIcon(
             //? if >=1.21.6 {
             RenderPipeline pipeline,
-            //?} else if >=1.21.2 {
-            /*Function<Identifier, RenderType> pipeline,
-            *///?}
+            //?}
             Identifier sprite, int x, int y, int width, int height, Operation<Void> original) {
         GuiGraphicsExtractor self = (GuiGraphicsExtractor) (Object) this;
         boolean rotated = HudTransform.uprightIcon(self, x, y, width, height);
@@ -44,10 +36,8 @@ public class UprightIconMixin {
     }
 
     //? if >=1.21.2 {
-    //~ if >=1.21.6 'Ljava/util/function/Function;' -> 'Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;'
     @WrapMethod(method = "innerBlit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V")
     private void vanillahud$mirrorQuad(
-            //~ if >=1.21.6 'Function<?, RenderType>' -> 'RenderPipeline'
             RenderPipeline pipeline,
             Identifier location, int x0, int x1, int y0, int y1, float u0, float u1, float v0, float v1, int color,
             Operation<Void> original) {

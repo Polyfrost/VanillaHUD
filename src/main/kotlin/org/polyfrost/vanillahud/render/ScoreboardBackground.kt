@@ -6,9 +6,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 //? if >=1.21.8 {
 import net.minecraft.client.renderer.RenderPipelines
-//?} elif >=1.21.4 {
-/*import net.minecraft.client.renderer.RenderType
-*///?}
+//?}
 import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.resources.Identifier
 import java.io.FileInputStream
@@ -34,12 +32,7 @@ object ScoreboardBackground {
             RenderPipelines.GUI_TEXTURED, TEXTURE_ID, r.x, r.y, r.u.toFloat(), r.v.toFloat(),
             r.w, r.h, r.uw, r.vh, texWidth, texHeight
         )
-        //?} elif >=1.21.4 {
-        /*graphics.blit(
-            RenderType::guiTextured, TEXTURE_ID, r.x, r.y, r.u.toFloat(), r.v.toFloat(),
-            r.w, r.h, r.uw, r.vh, texWidth, texHeight
-        )
-        *///?} else {
+        //?} else {
         /*graphics.blit(TEXTURE_ID, r.x, r.y, r.w, r.h, r.u.toFloat(), r.v.toFloat(), r.uw, r.vh, texWidth, texHeight)
         *///?}
         return true
