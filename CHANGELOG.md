@@ -1,3 +1,6 @@
+## Unreleased changes
+- Updated to OneConfig 1.11.0 and PolyCompose 3.1.3
+
 ## 3.5.22
 - Fixed animated items freezing in the hotbar with Polydium, and blurry item icons on scaled HUDs
 - Animated resource pack HUD sprites (hearts, food, experience bar, hotbar selector) now animate
