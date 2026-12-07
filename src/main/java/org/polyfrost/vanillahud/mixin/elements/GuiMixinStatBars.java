@@ -32,7 +32,10 @@ import net.minecraft.client.gui.Hud;
 *///?}
 public class GuiMixinStatBars {
     //? if > 1.8.9 {
-    //? if >=1.21.6 {
+    //? if >=26.4-alpha {
+    /*private static final String BLIT = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
+    private static final int X = 2;
+    *///?} elif >=1.21.6 {
     private static final String BLIT = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
     private static final int X = 2;
     //?} else {

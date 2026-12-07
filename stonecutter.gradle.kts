@@ -38,9 +38,13 @@ stonecutter parameters {
             replace("ContextualBarRenderer", "ContextualBar")
         }
 
-        string(current.parsed >= "26.3") {
+        // RenderPipeline lives in renderpearl only on 26.3
+        string(current.parsed >= "26.3" && current.parsed < "26.4-alpha") {
             replace("com.mojang.blaze3d.pipeline.RenderPipeline", "com.mojang.renderpearl.api.pipeline.RenderPipeline")
             replace("com/mojang/blaze3d/pipeline/RenderPipeline", "com/mojang/renderpearl/api/pipeline/RenderPipeline")
+        }
+
+        string(current.parsed >= "26.3") {
             replace("com.mojang.blaze3d.textures", "com.mojang.renderpearl.api.textures")
             replace("com/mojang/blaze3d/textures", "com/mojang/renderpearl/api/textures")
         }

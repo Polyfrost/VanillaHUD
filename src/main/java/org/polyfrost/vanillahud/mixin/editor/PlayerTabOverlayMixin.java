@@ -23,6 +23,8 @@ public abstract class PlayerTabOverlayMixin {
         return hud.previewPlayers(original);
     }
 
+    // from 26.4 the list is drawn in extractContents, which extractRenderState calls once it decides to show
+    //~ if >=26.4-alpha '"extractRenderState"' -> '"extractContents"' {
     @ModifyExpressionValue(
             //? if <26 {
             /*method = "render",
@@ -54,6 +56,20 @@ public abstract class PlayerTabOverlayMixin {
         if (hud.getPreviewing()) return hud.previewFooter(footer);
         return footer;
     }
+    //~}
+
+    //? if >=26.4-alpha {
+    /*// GuiEditorMixin forces these in Hud before 26.4
+    @ModifyExpressionValue(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z"))
+    private boolean vanillahud$forceTabListKey(boolean original) {
+        return Huds.INSTANCE.getTabList().getPreviewing() || original;
+    }
+
+    @ModifyExpressionValue(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;isLocalServer()Z"))
+    private boolean vanillahud$forceTabListLocal(boolean original) {
+        return !Huds.INSTANCE.getTabList().getPreviewing() && original;
+    }
+    *///?}
 }
 //?} else {
 /*// 1.8.9 sorts the live player list into a local at the top of render rather than handing it
