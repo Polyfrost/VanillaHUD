@@ -19,6 +19,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.PlayerRideableJumping;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.scores.Objective;
 import org.objectweb.asm.Opcodes;
 import org.polyfrost.oneconfig.api.hud.v1.HudPreview;
@@ -222,6 +223,28 @@ public abstract class GuiEditorMixin {
         titleFadeInTime = fadeIn;
         titleStayTime = stay;
         titleFadeOutTime = fadeOut;
+    }
+
+    @ModifyExpressionValue(
+            //? if <26 {
+            /*method = "renderHotbarAndDecorations",
+            *///?} else {
+             method = "extractHotbarAndDecorations",
+            //?}
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;getPlayerMode()Lnet/minecraft/world/level/GameType;", ordinal = 0))
+    private GameType vanillahud$forceHotbarInSpectator(GameType original) {
+        return original == GameType.SPECTATOR && Huds.INSTANCE.getHotbar().getPreviewing() ? GameType.SURVIVAL : original;
+    }
+
+    @ModifyExpressionValue(
+            //? if <26 {
+            /*method = "renderHotbarAndDecorations",
+            *///?} else {
+             method = "extractHotbarAndDecorations",
+            //?}
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;getPlayerMode()Lnet/minecraft/world/level/GameType;", ordinal = 1))
+    private GameType vanillahud$forceItemNameInSpectator(GameType original) {
+        return original == GameType.SPECTATOR && Huds.INSTANCE.getHeldItemTooltip().getPreviewing() ? GameType.SURVIVAL : original;
     }
 
     @ModifyExpressionValue(
