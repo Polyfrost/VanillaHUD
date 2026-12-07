@@ -462,6 +462,18 @@ public abstract class GuiEditorMixin {
         return Huds.INSTANCE.getHeldItemTooltip().getPreviewing() || original;
     }
 
+    @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/ClientPlayerInteractionManager;hidesGui()Z", ordinal = 0))
+    private boolean vanillahud$forceHotbarInSpectator(boolean original) {
+        return original && !Huds.INSTANCE.getHotbar().getPreviewing();
+    }
+
+    @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/ClientPlayerInteractionManager;hidesGui()Z", ordinal = 1))
+    private boolean vanillahud$forceItemNameInSpectator(boolean original) {
+        return original && !Huds.INSTANCE.getHeldItemTooltip().getPreviewing();
+    }
+
     @WrapMethod(method = "renderSelectedItemName")
     private void vanillahud$forceItemName(Window window, Operation<Void> original) {
         if (!Huds.INSTANCE.getHeldItemTooltip().getPreviewing()) {
