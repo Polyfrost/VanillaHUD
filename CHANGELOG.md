@@ -1,4 +1,5 @@
 ## Unreleased changes
+- Chat draws over the hotbar, health, armor, hunger, air, experience, held item tooltip, action bar, title, boss bar, scoreboard and status effect HUDs again, like in vanilla
 - Updated to OneConfig 1.11.0 and PolyCompose 3.1.3
 - Dropped support for Minecraft 1.21.4–1.21.10
 
