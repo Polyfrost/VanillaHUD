@@ -22,6 +22,15 @@ import org.polyfrost.vanillahud.render.HudCapture;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import org.spongepowered.asm.mixin.injection.At;
+//? if >=26 {
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
+import net.minecraft.client.renderer.state.gui.GuiTextRenderState;
+//?} else {
+/*import net.minecraft.client.gui.render.state.GuiRenderState;
+import net.minecraft.client.gui.render.state.GuiTextRenderState;
+*///?}
 
 @Mixin(value = GuiGraphicsExtractor.class, priority = 1500)
 public abstract class DrawCaptureMixin {
@@ -125,6 +134,21 @@ public abstract class DrawCaptureMixin {
         if (HudCapture.text(vanillahud$self(), text, x, y, color, TextShadowHook.apply(shadow))) return;
         original.call(font, text, x, y, color, shadow);
     }
+
+    //? if >=26 {
+    @WrapOperation(
+            method = "text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/state/gui/GuiRenderState;addText(Lnet/minecraft/client/renderer/state/gui/GuiTextRenderState;)V")
+    )
+    //?} else {
+    /*@WrapOperation(
+            method = "drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/state/GuiRenderState;submitText(Lnet/minecraft/client/gui/render/state/GuiTextRenderState;)V")
+    )
+    *///?}
+    private void vanillahud$deferUncapturedText(GuiRenderState state, GuiTextRenderState text, Operation<Void> original) {
+        if (!HudCapture.deferText(text)) original.call(state, text);
+    }
 }
 //?} elif > 1.8.9 {
 /*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
@@ -139,13 +163,20 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import org.joml.Matrix4f;
 import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.polyfrost.vanillahud.render.HudCapture;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
+import java.util.ArrayDeque;
+import java.util.function.Consumer;
+
 @Mixin(value = GuiGraphicsExtractor.class, priority = 1500)
 public abstract class DrawCaptureMixin {
+    @Unique
+    private final ArrayDeque<int[]> vanillahud$clips = new ArrayDeque<>();
+
     @Unique
     private GuiGraphicsExtractor vanillahud$self() {
         return (GuiGraphicsExtractor) (Object) this;
@@ -208,12 +239,14 @@ public abstract class DrawCaptureMixin {
     @WrapMethod(method = "enableScissor")
     private void vanillahud$clipStart(int x0, int y0, int x1, int y1, Operation<Void> original) {
         HudCapture.clipStart(vanillahud$self(), x0, y0, x1, y1);
+        vanillahud$clips.addLast(new int[]{x0, y0, x1, y1});
         original.call(x0, y0, x1, y1);
     }
 
     @WrapMethod(method = "disableScissor")
     private void vanillahud$clipEnd(Operation<Void> original) {
         HudCapture.clipEnd();
+        vanillahud$clips.pollLast();
         original.call();
     }
 
@@ -237,7 +270,28 @@ public abstract class DrawCaptureMixin {
     private int vanillahud$sequence(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow, Operation<Integer> original) {
         boolean drop = TextShadowHook.apply(shadow);
         if (HudCapture.text(vanillahud$self(), text, x, y, color, drop)) return x + font.width(text) + (drop ? 1 : 0);
+        if (HudCapture.INSTANCE.getCapturing() && HudCapture.deferText(vanillahud$redraw(font, text, x, y, color, drop))) {
+            return x + font.width(text) + (drop ? 1 : 0);
+        }
         return original.call(font, text, x, y, color, shadow);
+    }
+
+    @Unique
+    private Consumer<GuiGraphicsExtractor> vanillahud$redraw(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow) {
+        Matrix4f pose = new Matrix4f(vanillahud$self().pose().last().pose());
+        int[][] clips = vanillahud$clips.toArray(new int[0][]);
+        float[] tint = RenderSystem.getShaderColor().clone();
+        return g -> {
+            for (int[] c : clips) g.enableScissor(c[0], c[1], c[2], c[3]);
+            float[] old = RenderSystem.getShaderColor().clone();
+            RenderSystem.setShaderColor(tint[0], tint[1], tint[2], tint[3]);
+            g.pose().pushPose();
+            g.pose().last().pose().set(pose);
+            g.drawString(font, text, x, y, color, shadow);
+            g.pose().popPose();
+            RenderSystem.setShaderColor(old[0], old[1], old[2], old[3]);
+            for (int i = 0; i < clips.length; i++) g.disableScissor();
+        };
     }
 }
 *///?} else {

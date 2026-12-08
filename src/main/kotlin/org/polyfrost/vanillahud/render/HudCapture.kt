@@ -50,6 +50,7 @@ import org.polyfrost.vanillahud.hud.ExperienceLevelHud
 import org.polyfrost.vanillahud.hud.HudStyle
 import org.polyfrost.vanillahud.hud.VanillaHud
 import java.util.TreeMap
+import java.util.function.Consumer
 import java.util.WeakHashMap
 import kotlin.math.PI
 import kotlin.math.abs
@@ -160,6 +161,8 @@ object HudCapture {
         var ran = false
         var recording = ArrayList<Any>()
         var shown = ArrayList<Any>()
+        var texts = ArrayList<Any>()
+        var shownTexts = ArrayList<Any>()
     }
 
     private class Layer {
@@ -180,6 +183,7 @@ object HudCapture {
         val partList = ArrayList<Part>()
         /** the open part's recording */
         var recording = ArrayList<Any>()
+        var texts = ArrayList<Any>()
         var previous = ArrayList<Any>()
         var shown = ArrayList<Any>()
         var spare = ArrayList<Any>()
@@ -296,9 +300,16 @@ object HudCapture {
                     val done = p.recording
                     p.recording = p.shown.also { it.clear() }
                     p.shown = done
+                    val doneTexts = p.texts
+                    p.texts = p.shownTexts.also { it.clear() }
+                    p.shownTexts = doneTexts
                 } else {
                     p.recording.clear()
-                    if (!held) p.shown.clear()
+                    p.texts.clear()
+                    if (!held) {
+                        p.shown.clear()
+                        p.shownTexts.clear()
+                    }
                 }
                 p.ran = false
             }
@@ -374,6 +385,7 @@ object HudCapture {
             l.parts.clear()
             l.partList.clear()
             l.recording.clear()
+            l.texts.clear()
             l.previous.clear()
             l.shown.clear()
             l.spare.clear()
@@ -404,6 +416,7 @@ object HudCapture {
         }
         p.ran = true
         l.recording = p.recording
+        l.texts = p.texts
         l.previous = p.shown
         open.add(p)
         active = l
@@ -425,6 +438,24 @@ object HudCapture {
     @JvmStatic
     fun isCapturing(hud: VanillaHud) = open.any { it.layer === layers[hud.javaClass] }
 
+    @JvmStatic
+    fun deferText(state: Any): Boolean {
+        val l = active ?: return false
+        if (l.hud == null) return false
+        l.texts += state
+        return true
+    }
+
+    @JvmStatic
+    fun <T> forEachDeferredText(action: Consumer<T>) {
+        for (l in layers.values) {
+            for (p in l.partList) {
+                @Suppress("UNCHECKED_CAST")
+                for (t in p.shownTexts) action.accept(t as T)
+            }
+        }
+    }
+
     fun end() {
         //? if = 1.8.9
         //modelViewStale = true
@@ -433,6 +464,7 @@ object HudCapture {
             val q = open[i]
             if (q.layer === p.layer) {
                 p.layer.recording = q.recording
+                p.layer.texts = q.texts
                 p.layer.previous = q.shown
                 break
             }
