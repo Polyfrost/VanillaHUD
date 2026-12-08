@@ -123,6 +123,7 @@ public abstract class DrawCaptureMixin {
     private void vanillahud$sequence(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow, Operation<Void> original) {
         if (HeldTooltipBounds.recording) HeldTooltipBounds.text(vanillahud$self(), x, y, font.width(text), color);
         if (HudCapture.text(vanillahud$self(), text, x, y, color, TextShadowHook.apply(shadow))) return;
+        if (HudCapture.gameText(vanillahud$self(), font, text, x, y, color, shadow)) return;
         original.call(font, text, x, y, color, shadow);
     }
 }

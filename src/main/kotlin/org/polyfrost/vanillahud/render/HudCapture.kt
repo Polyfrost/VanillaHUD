@@ -85,7 +85,8 @@ internal fun fontColor(color: Int, blending: Boolean): Int =
  *
  * Injections into an element and draws added to it still work. While an element runs, its GUI draw
  * calls land here and [Replay] draws them. Calls that can't be replayed reach the screen as normal,
- * underneath the Compose layer.
+ * underneath the Compose layer, except text in a font Compose can't draw, which [drawGameText] puts
+ * over it so the element's own background doesn't cover it.
  *
  * A frame's calls are read back on the next frame, since the older OneConfig hosts paint the HUD
  * before the game has run it.
@@ -132,6 +133,31 @@ object HudCapture {
     private data class ClipStart(val m: Pose, val x0: Float, val y0: Float, val x1: Float, val y1: Float)
 
     private object ClipEnd
+
+    //? if >= 26.2 {
+    /** text in a font Compose can't draw, compared by what it says so a steady line doesn't redraw the layer */
+    private class GameText(val m: Pose, val font: McFont, val text: FormattedCharSequence, val x: Int, val y: Int, val color: Int, val shadow: Boolean) {
+        private val content = ArrayList<Any>().also { out ->
+            val run = StringBuilder()
+            var style: Style? = null
+            text.accept { _, s, codepoint ->
+                if (s != style) {
+                    style?.let { out += it; out += run.toString() }
+                    run.setLength(0)
+                    style = s
+                }
+                run.appendCodePoint(codepoint)
+                true
+            }
+            style?.let { out += it; out += run.toString() }
+        }
+
+        override fun equals(other: Any?) = other is GameText && x == other.x && y == other.y && color == other.color &&
+            shadow == other.shadow && font === other.font && m == other.m && content == other.content
+
+        override fun hashCode() = ((m.hashCode() * 31 + x) * 31 + y) * 31 + content.hashCode()
+    }
+    //?}
 
     private data class Corners(val x0: Float, val y0: Float, val x1: Float, val y1: Float, val radius: Float, val stroke: Float)
 
@@ -913,6 +939,57 @@ object HudCapture {
             shadow, tintOf(color))
         return true
     }
+
+    /** keeps [text] for [drawGameText] when [text] above couldn't take it, false where the game must draw it now */
+    @JvmStatic
+    fun gameText(g: GuiGraphicsExtractor, font: McFont, text: FormattedCharSequence, x: Int, y: Int, color: Int, shadow: Boolean): Boolean {
+        //? if >= 26.2 {
+        val l = active ?: return false
+        if (l.hud == null) return false
+        l.recording += GameText(pose(g), font, text, x, y, color, shadow)
+        return true
+        //?} else
+        //return false
+    }
+
+    //? if >= 26.2 {
+    /**
+     * The game draws the kept [GameText] right after OneConfig submits the Compose layer, so the
+     * element's background, which Compose draws, stays under it. This runs every frame, also while
+     * Gnetum holds an element's last draw.
+     */
+    @JvmStatic
+    fun drawGameText(g: GuiGraphicsExtractor) {
+        for (l in layers.values) {
+            val hud = l.hud ?: continue
+            val ops = l.shown
+            if (ops.none { it is GameText } || !wouldDraw(hud)) continue
+            var clips = 0
+            for (op in ops) when (op) {
+                is ClipStart -> {
+                    posed(g, op.m) { g.enableScissor(op.x0.toInt(), op.y0.toInt(), op.x1.toInt(), op.y1.toInt()) }
+                    clips++
+                }
+                is ClipEnd -> if (clips > 0) {
+                    g.disableScissor()
+                    clips--
+                }
+                is GameText -> posed(g, op.m) { g.text(op.font, op.text, op.x, op.y, op.color, op.shadow) }
+            }
+            repeat(clips) { g.disableScissor() }
+        }
+    }
+
+    private inline fun posed(g: GuiGraphicsExtractor, m: Pose, draw: () -> Unit) {
+        g.pose().pushMatrix()
+        g.pose().set(m.m00, m.m01, m.m10, m.m11, m.m20, m.m21)
+        try {
+            draw()
+        } finally {
+            g.pose().popMatrix()
+        }
+    }
+    //?}
 
     private fun codes(style: Style): String {
         if (!style.isBold && !style.isItalic && !style.isUnderlined && !style.isStrikethrough && !style.isObfuscated) return ""
