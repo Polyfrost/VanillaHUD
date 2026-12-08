@@ -449,6 +449,8 @@ object HudCapture {
     @JvmStatic
     fun <T> forEachDeferredText(action: Consumer<T>) {
         for (l in layers.values) {
+            val hud = l.hud ?: continue
+            if (hud.isDrawnAsVanilla) continue
             for (p in l.partList) {
                 @Suppress("UNCHECKED_CAST")
                 for (t in p.shownTexts) action.accept(t as T)
