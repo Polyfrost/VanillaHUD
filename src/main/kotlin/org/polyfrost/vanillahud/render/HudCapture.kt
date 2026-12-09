@@ -161,6 +161,7 @@ object HudCapture {
     /** what one of the game's HUD elements drew into a layer, which several of them can feed */
     private class Part(val layer: Layer) {
         var ran = false
+        var reached = false
         var recording = ArrayList<Any>()
         var shown = ArrayList<Any>()
     }
@@ -291,6 +292,7 @@ object HudCapture {
             l.wasPreviewing = previewing
             val held = !previewChanged && hud != null && gnetum && wouldDraw(hud)
             var ran = false
+            var cleared = false
             val parts = l.partList
             for (i in parts.indices) {
                 val p = parts[i]
@@ -301,11 +303,15 @@ object HudCapture {
                     p.shown = done
                 } else {
                     p.recording.clear()
-                    if (!held) p.shown.clear()
+                    if (!held || p.reached) {
+                        if (p.shown.isNotEmpty()) cleared = true
+                        p.shown.clear()
+                    }
                 }
                 p.ran = false
+                p.reached = false
             }
-            if (held && !ran) continue
+            if (held && !ran && !cleared) continue
             val done = l.spare.also { it.clear() }
             for (i in parts.indices) {
                 val src = parts[i].shown
@@ -422,6 +428,11 @@ object HudCapture {
     @JvmStatic
     fun skipped(hud: VanillaHud, part: Int) {
         layers[hud.javaClass]?.parts?.get(part)?.ran = false
+    }
+
+    @JvmStatic
+    fun reached(hud: VanillaHud, part: Int) {
+        layers[hud.javaClass]?.parts?.get(part)?.reached = true
     }
 
     /** whether [hud] is being drawn right now, which a nested draw of it must not transform again */

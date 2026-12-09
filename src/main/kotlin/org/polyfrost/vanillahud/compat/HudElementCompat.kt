@@ -13,6 +13,7 @@ import net.minecraft.resources.Identifier
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
+import org.polyfrost.vanillahud.render.HudCapture
 import org.polyfrost.vanillahud.render.HudTransform
 import org.polyfrost.vanillahud.render.TitlePass
 
@@ -22,6 +23,9 @@ object HudElementCompat {
         private set
 
     fun init() {
+        HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Identifier.fromNamespaceAndPath("vanillahud", "hotbar_reached")) { _, _ ->
+            HudCapture.reached(Huds.hotbar, 0)
+        }
         replaceIcons(VanillaHudElements.AIR_BAR) { Huds.air }
         replaceIcons(VanillaHudElements.ARMOR_BAR) { Huds.armor }
         replaceIcons(VanillaHudElements.HEALTH_BAR) { Huds.health }
