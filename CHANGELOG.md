@@ -1,4 +1,4 @@
-## Unreleased changes
+## 3.5.23
 - Added support for Minecraft 26.4
 - Updated to OneConfig 1.11.2 and PolyCompose 3.1.5
 - Dropped support for Minecraft 1.21.4–1.21.10
