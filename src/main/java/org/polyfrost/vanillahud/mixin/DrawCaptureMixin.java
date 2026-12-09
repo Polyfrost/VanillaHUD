@@ -3,7 +3,7 @@ package org.polyfrost.vanillahud.mixin;
 //? if >=1.21.8 {
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-//? if >=26.4-alpha {
+//? if >=26.4 {
 /*import net.minecraft.client.gui.GuiPipeline;
 *///?} else {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
@@ -39,7 +39,7 @@ public abstract class DrawCaptureMixin {
         return (GuiGraphicsExtractor) (Object) this;
     }
 
-    //? if >=26.4-alpha {
+    //? if >=26.4 {
     /*@WrapMethod(method = "blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIII)V")
     private void vanillahud$sprite(GuiPipeline pipeline, TextureAtlasSprite sprite, int x, int y, int w, int h, int color, Operation<Void> original) {
         if (pipeline == GuiPipeline.TEXTURED && HudCapture.INSTANCE.getCapturing() &&
@@ -101,7 +101,7 @@ public abstract class DrawCaptureMixin {
     }
     //?}
 
-    //? if >=26.4-alpha {
+    //? if >=26.4 {
     /*@WrapMethod(method = "innerTiledBlit(Lnet/minecraft/client/gui/GuiPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIIIFFFFI)V")
     private void vanillahud$tiled(GuiPipeline pipeline, GpuTextureView texture, GpuSampler sampler, int tileW, int tileH, int x0, int y0, int x1, int y1, float u0, float u1, float v0, float v1, int color, Operation<Void> original) {
         if (pipeline == GuiPipeline.TEXTURED && HudCapture.tiled(vanillahud$self(), tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color)) return;
@@ -120,7 +120,7 @@ public abstract class DrawCaptureMixin {
         original.call(pipeline, texture, sampler, tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color);
     }
     *///?}
-    //? if >=26.4-alpha {
+    //? if >=26.4 {
     /*@WrapMethod(method = "fill(Lnet/minecraft/client/gui/GuiPipeline;IIIII)V")
     private void vanillahud$fill(GuiPipeline pipeline, int x0, int y0, int x1, int y1, int color, Operation<Void> original) {
         if (HeldTooltipBounds.recording) HeldTooltipBounds.fill(vanillahud$self(), x0, y0, x1, y1, color);

@@ -8,7 +8,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.Minecraft;
-//? if > 1.8.9 && <26.4-alpha
+//? if > 1.8.9 && <26.4
 import net.minecraft.client.DeltaTracker;
 //? if > 1.8.9
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -48,7 +48,7 @@ import net.minecraft.client.gui.Hud;
 public class GuiMixinLocatorBar {
     //? if >=1.21.6 {
     @WrapOperation(
-            //? if >=26.4-alpha {
+            //? if >=26.4 {
             /*method = "extractHotbarAndDecorations",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V")
             *///?} elif >=26 {
@@ -59,17 +59,17 @@ public class GuiMixinLocatorBar {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;render(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V")
             *///?}
     )
-    private void vanillahud$locatorBar(ContextualBar bar, GuiGraphicsExtractor graphics/*? if <26.4-alpha {*/, DeltaTracker delta /*?}*/, Operation<Void> original) {
+    private void vanillahud$locatorBar(ContextualBar bar, GuiGraphicsExtractor graphics/*? if <26.4 {*/, DeltaTracker delta /*?}*/, Operation<Void> original) {
         ExperienceBarHud hud = Huds.INSTANCE.getExperienceBar();
         if (!hud.shouldDraw()) return;
         if (HudElementCompat.INSTANCE.getInfoBarForegroundWrapped()) {
-            original.call(bar, graphics/*? if <26.4-alpha {*/, delta /*?}*/);
+            original.call(bar, graphics/*? if <26.4 {*/, delta /*?}*/);
             return;
         }
 
         HudCapture.locatorDrawn = false;
         HudTransform.begin(graphics, hud, 1);
-        original.call(bar, graphics/*? if <26.4-alpha {*/, delta /*?}*/);
+        original.call(bar, graphics/*? if <26.4 {*/, delta /*?}*/);
         HudTransform.end(graphics);
         //? if >=26.2 {
         if (bar instanceof LocatorBar && !HudCapture.locatorDrawn) HudCapture.skipped(hud, 1);
@@ -80,7 +80,7 @@ public class GuiMixinLocatorBar {
     @Unique private ContextualBar vanillahud$locator;
 
     @Unique
-    private void vanillahud$drawLocatorOverlay(ExperienceBarHud hud, GuiGraphicsExtractor graphics/*? if <26.4-alpha {*/, DeltaTracker delta /*?}*/) {
+    private void vanillahud$drawLocatorOverlay(ExperienceBarHud hud, GuiGraphicsExtractor graphics/*? if <26.4 {*/, DeltaTracker delta /*?}*/) {
         if (!vanillahud$overlaysLocator(hud)
                 || !Minecraft.getInstance().player.connection.getWaypointManager().hasWaypoints()) return;
         boolean nested = HudCapture.isCapturing(hud);
@@ -91,7 +91,7 @@ public class GuiMixinLocatorBar {
             //?} else
             //vanillahud$locator = new LocatorBarRenderer(Minecraft.getInstance());
         }
-        //? if >=26.4-alpha {
+        //? if >=26.4 {
         /*vanillahud$locator.extractRenderState(graphics);
         *///?} elif >=26 {
         vanillahud$locator.extractRenderState(graphics, delta);
@@ -127,7 +127,7 @@ public class GuiMixinLocatorBar {
     }
 
     @WrapOperation(
-            //? if >=26.4-alpha {
+            //? if >=26.4 {
             /*method = "extractHotbarAndDecorations",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V")
             *///?} elif >=26 {
@@ -138,21 +138,21 @@ public class GuiMixinLocatorBar {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;renderBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V")
             *///?}
     )
-    private void vanillahud$experienceBar(ContextualBar bar, GuiGraphicsExtractor graphics/*? if <26.4-alpha {*/, DeltaTracker delta /*?}*/, Operation<Void> original) {
+    private void vanillahud$experienceBar(ContextualBar bar, GuiGraphicsExtractor graphics/*? if <26.4 {*/, DeltaTracker delta /*?}*/, Operation<Void> original) {
         ExperienceBarHud hud = Huds.INSTANCE.getExperienceBar();
         //? if >=26.2 {
         if (bar instanceof ExperienceBar && !hud.shouldDraw()) return;
         //?} else
         //if (bar instanceof ExperienceBarRenderer && !hud.shouldDraw()) return;
         if (!hud.getPreviewing()) {
-            original.call(bar, graphics/*? if <26.4-alpha {*/, delta /*?}*/);
-            vanillahud$drawLocatorOverlay(hud, graphics/*? if <26.4-alpha {*/, delta /*?}*/);
+            original.call(bar, graphics/*? if <26.4 {*/, delta /*?}*/);
+            vanillahud$drawLocatorOverlay(hud, graphics/*? if <26.4 {*/, delta /*?}*/);
             return;
         }
         LocalPlayer player = Minecraft.getInstance().player;
         float progress = player.experienceProgress;
         player.experienceProgress = 0.5F;
-        original.call(bar, graphics/*? if <26.4-alpha {*/, delta /*?}*/);
+        original.call(bar, graphics/*? if <26.4 {*/, delta /*?}*/);
         player.experienceProgress = progress;
     }
     //?}

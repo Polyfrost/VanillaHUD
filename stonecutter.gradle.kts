@@ -39,7 +39,7 @@ stonecutter parameters {
         }
 
         // RenderPipeline lives in renderpearl only on 26.3
-        string(current.parsed >= "26.3" && current.parsed < "26.4-alpha") {
+        string(current.parsed >= "26.3" && current.parsed < "26.4") {
             replace("com.mojang.blaze3d.pipeline.RenderPipeline", "com.mojang.renderpearl.api.pipeline.RenderPipeline")
             replace("com/mojang/blaze3d/pipeline/RenderPipeline", "com/mojang/renderpearl/api/pipeline/RenderPipeline")
         }

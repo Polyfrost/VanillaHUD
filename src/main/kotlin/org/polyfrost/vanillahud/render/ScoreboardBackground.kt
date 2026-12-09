@@ -4,14 +4,14 @@ package org.polyfrost.vanillahud.render
 import com.mojang.blaze3d.platform.NativeImage
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
-//? if >=26.4-alpha {
+//? if >=26.4 {
 /*import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.renderer.texture.ExternalTextureProvider
 import net.minecraft.client.renderer.texture.TextureResources
 *///?} elif >=1.21.8 {
 import net.minecraft.client.renderer.RenderPipelines
 //?}
-//? if <26.4-alpha
+//? if <26.4
 import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.resources.Identifier
 import java.io.FileInputStream
@@ -25,7 +25,7 @@ object ScoreboardBackground {
     private var texWidth = 0
     private var texHeight = 0
 
-    //? if >=26.4-alpha {
+    //? if >=26.4 {
     /*// the game keeps no CPU copy of a texture, which HudCapture needs to record the background
     private var image: NativeImage? = null
     private var texture: TextureResources? = null
@@ -42,7 +42,7 @@ object ScoreboardBackground {
         val r = fit(mode, x0, y0, w, h, texWidth, texHeight)
         //? if >=1.21.8 {
         graphics.blit(
-            //~ if >=26.4-alpha 'RenderPipelines.GUI_TEXTURED' -> 'GuiPipeline.TEXTURED'
+            //~ if >=26.4 'RenderPipelines.GUI_TEXTURED' -> 'GuiPipeline.TEXTURED'
             RenderPipelines.GUI_TEXTURED, TEXTURE_ID, r.x, r.y, r.u.toFloat(), r.v.toFloat(),
             r.w, r.h, r.uw, r.vh, texWidth, texHeight
         )
@@ -66,7 +66,7 @@ object ScoreboardBackground {
                 val image = NativeImage.read(`in`)
                 texWidth = image.width
                 texHeight = image.height
-                //? if >=26.4-alpha {
+                //? if >=26.4 {
                 /*val texture = TextureResources.from2dImage({ "vanillahud/scoreboard_background" }, image)
                 Minecraft.getInstance().textureManager.registerProvider(TEXTURE_ID, ExternalTextureProvider(texture))
                 // replacing the provider doesn't free what the old one held

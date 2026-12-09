@@ -9,7 +9,7 @@ import net.minecraft.resources.Identifier;
 import org.polyfrost.vanillahud.render.HudTransform;
 import org.spongepowered.asm.mixin.Mixin;
 
-//? if >=26.4-alpha {
+//? if >=26.4 {
 /*import net.minecraft.client.gui.GuiPipeline;
 *///?} elif >=1.21.6 {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
@@ -18,14 +18,14 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 @Mixin(GuiGraphicsExtractor.class)
 public class UprightIconMixin {
     @WrapMethod(method = "blitSprite(" +
-            //? if >=26.4-alpha {
+            //? if >=26.4 {
             /*"Lnet/minecraft/client/gui/GuiPipeline;" +
             *///?} elif >=1.21.6 {
             "Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;" +
             //?}
             "Lnet/minecraft/resources/Identifier;IIII)V")
     private void vanillahud$uprightIcon(
-            //? if >=26.4-alpha {
+            //? if >=26.4 {
             /*GuiPipeline pipeline,
             *///?} elif >=1.21.6 {
             RenderPipeline pipeline,
@@ -41,7 +41,7 @@ public class UprightIconMixin {
         if (rotated) HudTransform.endUprightIcon(self);
     }
 
-    //? if >=26.4-alpha {
+    //? if >=26.4 {
     /*@WrapMethod(method = "innerBlit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V")
     private void vanillahud$mirrorQuad(
             GuiPipeline pipeline,

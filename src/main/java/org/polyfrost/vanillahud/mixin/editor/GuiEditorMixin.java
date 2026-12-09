@@ -4,7 +4,7 @@ package org.polyfrost.vanillahud.mixin.editor;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-//? if > 1.8.9 && <26.4-alpha
+//? if > 1.8.9 && <26.4
 import net.minecraft.client.DeltaTracker;
 //? if > 1.8.9
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -145,9 +145,9 @@ public abstract class GuiEditorMixin {
              method = "extractOverlayMessage"
             //?}
     )
-    private void vanillahud$forceActionBar(GuiGraphicsExtractor graphics/*? if <26.4-alpha {*/, DeltaTracker delta /*?}*/, Operation<Void> original) {
+    private void vanillahud$forceActionBar(GuiGraphicsExtractor graphics/*? if <26.4 {*/, DeltaTracker delta /*?}*/, Operation<Void> original) {
         if (!Huds.INSTANCE.getActionBar().getPreviewing()) {
-            original.call(graphics/*? if <26.4-alpha {*/, delta /*?}*/);
+            original.call(graphics/*? if <26.4 {*/, delta /*?}*/);
             return;
         }
         Component message = overlayMessageString;
@@ -156,7 +156,7 @@ public abstract class GuiEditorMixin {
         overlayMessageString = Huds.INSTANCE.getActionBar().previewMessage();
         overlayMessageTime = 60;
         animateOverlayMessageColor = false;
-        original.call(graphics/*? if <26.4-alpha {*/, delta /*?}*/);
+        original.call(graphics/*? if <26.4 {*/, delta /*?}*/);
         overlayMessageString = message;
         overlayMessageTime = time;
         animateOverlayMessageColor = animated;
@@ -201,9 +201,9 @@ public abstract class GuiEditorMixin {
              method = "extractTitle"
             //?}
     )
-    private void vanillahud$forceTitle(GuiGraphicsExtractor graphics/*? if <26.4-alpha {*/, DeltaTracker delta /*?}*/, Operation<Void> original) {
+    private void vanillahud$forceTitle(GuiGraphicsExtractor graphics/*? if <26.4 {*/, DeltaTracker delta /*?}*/, Operation<Void> original) {
         if (!Huds.INSTANCE.getTitle().getPreviewing()) {
-            original.call(graphics/*? if <26.4-alpha {*/, delta /*?}*/);
+            original.call(graphics/*? if <26.4 {*/, delta /*?}*/);
             return;
         }
         Component realTitle = title, realSubtitle = subtitle;
@@ -215,7 +215,7 @@ public abstract class GuiEditorMixin {
         titleStayTime = 70;
         titleFadeOutTime = 20;
         titleTime = titleFadeOutTime + titleStayTime;
-        original.call(graphics/*? if <26.4-alpha {*/, delta /*?}*/);
+        original.call(graphics/*? if <26.4 {*/, delta /*?}*/);
         title = realTitle;
         subtitle = realSubtitle;
         titleTime = time;
@@ -310,7 +310,7 @@ public abstract class GuiEditorMixin {
     //?}
 
     // PlayerTabOverlayMixin forces these from 26.4 on, where the list decides on its own whether to show
-    //? if <26.4-alpha {
+    //? if <26.4 {
     @ModifyExpressionValue(
             //? if <26 {
             /*method = "renderTabList",

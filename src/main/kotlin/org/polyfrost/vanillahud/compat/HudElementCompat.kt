@@ -8,7 +8,7 @@ import net.minecraft.resources.Identifier
 //?}
 
 //? if >=1.21.6 {
-//? if >=26.4-alpha
+//? if >=26.4
 //import net.minecraft.client.DeltaTracker
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
@@ -79,7 +79,7 @@ object HudElementCompat {
     }
 
     private fun around(original: HudElement, draw: (GuiGraphicsExtractor, () -> Unit) -> Unit): HudElement =
-        //? if >=26.4-alpha {
+        //? if >=26.4 {
         /*// Fabric only updates the outermost element, so the wrapper passes updates on to what it wraps
         object : HudElement {
             override fun update(deltaTracker: DeltaTracker) = original.update(deltaTracker)

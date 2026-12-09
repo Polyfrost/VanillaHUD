@@ -3,7 +3,7 @@ package org.polyfrost.vanillahud.render
 //? if > 1.8.9 {
 import com.mojang.blaze3d.platform.NativeImage
 import net.minecraft.client.gui.GuiGraphicsExtractor
-//? if <26.4-alpha {
+//? if <26.4 {
 import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.client.renderer.texture.TextureAtlas
 //?}
@@ -1158,7 +1158,7 @@ object HudCapture {
     fun fontWidth(width: Int, text: FormattedText): Int {
         val hud = restyledHud() ?: return width
         val runs = ArrayList<Run0>()
-        //~ if >=26.4-alpha 'visit(' -> 'visitUnbounded('
+        //~ if >=26.4 'visit(' -> 'visitUnbounded('
         text.visit({ style, part ->
             runs += Run0(codes(style), false, 0, part)
             Optional.empty<Unit>()
@@ -1418,7 +1418,7 @@ private object SpriteBitmaps {
 
     fun of(id: Identifier): PolyBitmap? {
         val texture = mc.textureManager.getTexture(id)
-        //? if >=26.4-alpha {
+        //? if >=26.4 {
         /*// the game keeps no CPU copy of a texture, so one made at runtime is read from its source image
         return cached(id, texture) { ScoreboardBackground.image(id)?.let(::bitmap) ?: load(id) }
         *///?} else {

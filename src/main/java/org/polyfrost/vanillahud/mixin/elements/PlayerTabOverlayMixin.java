@@ -54,7 +54,7 @@ public abstract class PlayerTabOverlayMixin {
     private Minecraft minecraft;
 
     // from 26.4 the list is drawn in extractContents, which extractRenderState calls once it decides to show
-    //~ if >=26.4-alpha '"extractRenderState"' -> '"extractContents"' {
+    //~ if >=26.4 '"extractRenderState"' -> '"extractContents"' {
     @WrapOperation(
             method = "getPlayerInfos",
             at = @At(value = "INVOKE", target = "Ljava/util/stream/Stream;limit(J)Ljava/util/stream/Stream;")

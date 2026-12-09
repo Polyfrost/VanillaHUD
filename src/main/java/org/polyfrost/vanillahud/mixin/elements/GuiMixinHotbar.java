@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.gen.Invoker;
 import org.spongepowered.asm.mixin.injection.At;
 
-//? if >=26.4-alpha {
+//? if >=26.4 {
 /*import net.minecraft.client.gui.GuiPipeline;
 *///?} elif >=1.21.6 {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
@@ -58,20 +58,20 @@ public abstract class GuiMixinHotbar {
             method = "extractItemHotbar"
             //?}
     )
-    private void vanillahud$hotbar(GuiGraphicsExtractor graphics/*? if <26.4-alpha {*/, DeltaTracker deltaTracker /*?}*/, Operation<Void> original) {
+    private void vanillahud$hotbar(GuiGraphicsExtractor graphics/*? if <26.4 {*/, DeltaTracker deltaTracker /*?}*/, Operation<Void> original) {
         HotbarHud hud = Huds.INSTANCE.getHotbar();
         if (hud.isDrawnAsVanilla()) {
-            original.call(graphics/*? if <26.4-alpha {*/, deltaTracker /*?}*/);
+            original.call(graphics/*? if <26.4 {*/, deltaTracker /*?}*/);
             return;
         }
         if (!hud.shouldDraw()) return;
 
         HudTransform.begin(graphics, hud);
-        //? if >=26.4-alpha {
+        //? if >=26.4 {
         /*vanillahud$setup(graphics.deltaTracker(), hud);
         *///?} else
         vanillahud$setup(deltaTracker, hud);
-        original.call(graphics/*? if <26.4-alpha {*/, deltaTracker /*?}*/);
+        original.call(graphics/*? if <26.4 {*/, deltaTracker /*?}*/);
         vanillahud$active = false;
         HudTransform.end(graphics);
     }
@@ -121,7 +121,7 @@ public abstract class GuiMixinHotbar {
             *///?} else {
             method = "extractItemHotbar",
             //?}
-            //? if >=26.4-alpha {
+            //? if >=26.4 {
             /*at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V")
             *///?} elif >=1.21.6 {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V")
@@ -130,7 +130,7 @@ public abstract class GuiMixinHotbar {
             *///?}
     )
     private void vanillahud$blit(GuiGraphicsExtractor graphics,
-            //? if >=26.4-alpha {
+            //? if >=26.4 {
             /*GuiPipeline pipeline,
             *///?} elif >=1.21.6 {
             RenderPipeline pipeline,
@@ -154,7 +154,7 @@ public abstract class GuiMixinHotbar {
             *///?} else {
             method = "extractItemHotbar",
             //?}
-            //? if >=26.4-alpha {
+            //? if >=26.4 {
             /*at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Hud;extractSlot(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IILnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;I)V")
             *///?} elif >=26.2 {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Hud;extractSlot(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IILnet/minecraft/client/DeltaTracker;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;I)V")
@@ -170,18 +170,18 @@ public abstract class GuiMixinHotbar {
             //?} else {
             /*Gui self,
             *///?}
-            GuiGraphicsExtractor graphics, int x, int y/*? if <26.4-alpha {*/, DeltaTracker deltaTracker /*?}*/,
+            GuiGraphicsExtractor graphics, int x, int y/*? if <26.4 {*/, DeltaTracker deltaTracker /*?}*/,
             Player player, ItemStack stack, int seed, Operation<Void> original) {
         HotbarHud hud = Huds.INSTANCE.getHotbar();
         if (hud.isDrawnAsVanilla()) {
-            original.call(self, graphics, x, y/*? if <26.4-alpha {*/, deltaTracker /*?}*/, player, stack, seed);
+            original.call(self, graphics, x, y/*? if <26.4 {*/, deltaTracker /*?}*/, player, stack, seed);
             return;
         }
         HudTransform.beginUpright(graphics, hud,
                 (float) x + VANILLAHUD$ITEM_HALF, (float) y + VANILLAHUD$ITEM_HALF);
         TextShadowHook.push(hud.getShowShadow());
         try {
-            original.call(self, graphics, x, y/*? if <26.4-alpha {*/, deltaTracker /*?}*/, player, hud.showsDemo() ? DemoData.demoHotbarItem(seed - 1) : stack, seed);
+            original.call(self, graphics, x, y/*? if <26.4 {*/, deltaTracker /*?}*/, player, hud.showsDemo() ? DemoData.demoHotbarItem(seed - 1) : stack, seed);
         } finally {
             TextShadowHook.pop();
         }

@@ -24,7 +24,7 @@ public abstract class PlayerTabOverlayMixin {
     }
 
     // from 26.4 the list is drawn in extractContents, which extractRenderState calls once it decides to show
-    //~ if >=26.4-alpha '"extractRenderState"' -> '"extractContents"' {
+    //~ if >=26.4 '"extractRenderState"' -> '"extractContents"' {
     @ModifyExpressionValue(
             //? if <26 {
             /*method = "render",
@@ -58,7 +58,7 @@ public abstract class PlayerTabOverlayMixin {
     }
     //~}
 
-    //? if >=26.4-alpha {
+    //? if >=26.4 {
     /*// GuiEditorMixin forces these in Hud before 26.4
     @ModifyExpressionValue(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z"))
     private boolean vanillahud$forceTabListKey(boolean original) {
