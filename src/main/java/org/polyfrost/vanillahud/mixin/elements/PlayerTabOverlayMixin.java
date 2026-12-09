@@ -87,7 +87,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Options;getBackgroundColor(I)I")
     )
@@ -132,7 +132,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V",
@@ -153,7 +153,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V",
@@ -177,7 +177,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V",
@@ -197,7 +197,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At("HEAD")
     )
@@ -212,7 +212,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At("HEAD")
     )
@@ -225,7 +225,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At("RETURN")
     )
@@ -237,7 +237,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At("STORE"), ordinal = 0
     )
@@ -259,7 +259,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At(value = "CONSTANT", args = "intValue=13"))
     private int vanillahud$pingReserveWidth(int original) {
@@ -271,7 +271,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At(value = "INVOKE", target = "Ljava/lang/Math;min(II)I", ordinal = 0))
     private int vanillahud$fixWidth(int a, int b, Operation<Integer> original) {
@@ -284,7 +284,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V",
@@ -313,7 +313,7 @@ public abstract class PlayerTabOverlayMixin {
             /*method = "render",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V", ordinal = 0)
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V", ordinal = 0)
             //?}
     )
@@ -409,7 +409,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At(
                     value = "INVOKE",

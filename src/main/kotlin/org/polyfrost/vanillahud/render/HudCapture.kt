@@ -4,9 +4,9 @@ package org.polyfrost.vanillahud.render
 import com.mojang.blaze3d.platform.NativeImage
 import net.minecraft.client.gui.GuiGraphicsExtractor
 //? if <26.4 {
-import net.minecraft.client.renderer.texture.DynamicTexture
+/*import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.client.renderer.texture.TextureAtlas
-//?}
+*///?}
 import net.minecraft.client.renderer.texture.TextureAtlasSprite
 import net.minecraft.network.chat.FormattedText
 import net.minecraft.network.chat.Style
@@ -1159,7 +1159,7 @@ object HudCapture {
         val hud = restyledHud() ?: return width
         val runs = ArrayList<Run0>()
         //~ if >=26.4 'visit(' -> 'visitUnbounded('
-        text.visit({ style, part ->
+        text.visitUnbounded({ style, part ->
             runs += Run0(codes(style), false, 0, part)
             Optional.empty<Unit>()
         }, Style.EMPTY)
@@ -1419,12 +1419,12 @@ private object SpriteBitmaps {
     fun of(id: Identifier): PolyBitmap? {
         val texture = mc.textureManager.getTexture(id)
         //? if >=26.4 {
-        /*// the game keeps no CPU copy of a texture, so one made at runtime is read from its source image
+        // the game keeps no CPU copy of a texture, so one made at runtime is read from its source image
         return cached(id, texture) { ScoreboardBackground.image(id)?.let(::bitmap) ?: load(id) }
-        *///?} else {
-        if (texture is TextureAtlas) return null
+        //?} else {
+        /*if (texture is TextureAtlas) return null
         return cached(id, texture) { if (texture is DynamicTexture) texture.pixels?.let(::bitmap) else load(id) }
-        //?}
+        *///?}
     }
 
     private fun bitmap(image: NativeImage): PolyBitmap {

@@ -10,26 +10,26 @@ import org.polyfrost.vanillahud.render.HudTransform;
 import org.spongepowered.asm.mixin.Mixin;
 
 //? if >=26.4 {
-/*import net.minecraft.client.gui.GuiPipeline;
-*///?} elif >=1.21.6 {
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-//?}
+import net.minecraft.client.gui.GuiPipeline;
+//?} elif >=1.21.6 {
+/*import com.mojang.blaze3d.pipeline.RenderPipeline;
+*///?}
 
 @Mixin(GuiGraphicsExtractor.class)
 public class UprightIconMixin {
     @WrapMethod(method = "blitSprite(" +
             //? if >=26.4 {
-            /*"Lnet/minecraft/client/gui/GuiPipeline;" +
-            *///?} elif >=1.21.6 {
-            "Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;" +
-            //?}
+            "Lnet/minecraft/client/gui/GuiPipeline;" +
+            //?} elif >=1.21.6 {
+            /*"Lcom/mojang/blaze3d/pipeline/RenderPipeline;" +
+            *///?}
             "Lnet/minecraft/resources/Identifier;IIII)V")
     private void vanillahud$uprightIcon(
             //? if >=26.4 {
-            /*GuiPipeline pipeline,
-            *///?} elif >=1.21.6 {
-            RenderPipeline pipeline,
-            //?}
+            GuiPipeline pipeline,
+            //?} elif >=1.21.6 {
+            /*RenderPipeline pipeline,
+            *///?}
             Identifier sprite, int x, int y, int width, int height, Operation<Void> original) {
         GuiGraphicsExtractor self = (GuiGraphicsExtractor) (Object) this;
         boolean rotated = HudTransform.uprightIcon(self, x, y, width, height);
@@ -42,7 +42,7 @@ public class UprightIconMixin {
     }
 
     //? if >=26.4 {
-    /*@WrapMethod(method = "innerBlit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V")
+    @WrapMethod(method = "innerBlit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V")
     private void vanillahud$mirrorQuad(
             GuiPipeline pipeline,
             Identifier location, int x0, int x1, int y0, int y1, float u0, float u1, float v0, float v1, int color,
@@ -50,8 +50,8 @@ public class UprightIconMixin {
         int dy = HudTransform.mirrorShift(y0, y1);
         original.call(pipeline, location, x0, x1, y0 + dy, y1 + dy, u0, u1, v0, v1, color);
     }
-    *///?} elif >=1.21.2 {
-    @WrapMethod(method = "innerBlit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V")
+    //?} elif >=1.21.2 {
+    /*@WrapMethod(method = "innerBlit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V")
     private void vanillahud$mirrorQuad(
             RenderPipeline pipeline,
             Identifier location, int x0, int x1, int y0, int y1, float u0, float u1, float v0, float v1, int color,
@@ -59,7 +59,7 @@ public class UprightIconMixin {
         int dy = HudTransform.mirrorShift(y0, y1);
         original.call(pipeline, location, x0, x1, y0 + dy, y1 + dy, u0, u1, v0, v1, color);
     }
-    //?} else {
+    *///?} else {
     /*@WrapMethod(method = "innerBlit(Lnet/minecraft/resources/Identifier;IIIIIFFFF)V")
     private void vanillahud$mirrorQuad(Identifier location, int x0, int x1, int y0, int y1, int z,
                                        float u0, float u1, float v0, float v1, Operation<Void> original) {

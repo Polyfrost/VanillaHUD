@@ -30,7 +30,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 //? if >=1.21.8 {
 //? if <26.4
-import net.minecraft.client.DeltaTracker;
+//import net.minecraft.client.DeltaTracker;
 import org.joml.Matrix3x2f;
 import org.polyfrost.vanillahud.render.ForeignTransform;
 import org.polyfrost.vanillahud.render.HeldTooltipBounds;
@@ -72,7 +72,7 @@ public class GuiMixinActionBar {
             //?}
             at = @At("HEAD")
     )
-    private void vanillahud$foreignProbe(GuiGraphicsExtractor graphics/*? if <26.4 {*/, DeltaTracker deltaTracker /*?}*/, CallbackInfo ci) {
+    private void vanillahud$foreignProbe(GuiGraphicsExtractor graphics/*? if <26.4 {*//*, DeltaTracker deltaTracker *//*?}*/, CallbackInfo ci) {
         ForeignTransform.probe(graphics);
     }
 
@@ -87,7 +87,7 @@ public class GuiMixinActionBar {
             //?}
             at = @At(value = "INVOKE", target = "Lorg/joml/Matrix3x2fStack;translate(FF)Lorg/joml/Matrix3x2f;", shift = At.Shift.AFTER)
     )
-    private void vanillahud$saveLaidOutPose(GuiGraphicsExtractor graphics/*? if <26.4 {*/, DeltaTracker deltaTracker /*?}*/, CallbackInfo ci) {
+    private void vanillahud$saveLaidOutPose(GuiGraphicsExtractor graphics/*? if <26.4 {*//*, DeltaTracker deltaTracker *//*?}*/, CallbackInfo ci) {
         vanillahud$laidOutPose.set(graphics.pose());
     }
     //?}

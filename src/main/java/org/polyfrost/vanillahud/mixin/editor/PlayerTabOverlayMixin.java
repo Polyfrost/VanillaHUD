@@ -29,7 +29,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At(value = "FIELD", target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;header:Lnet/minecraft/network/chat/Component;", opcode = Opcodes.GETFIELD)
     )
@@ -45,7 +45,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At(value = "FIELD", target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;footer:Lnet/minecraft/network/chat/Component;", opcode = Opcodes.GETFIELD)
     )
@@ -59,7 +59,7 @@ public abstract class PlayerTabOverlayMixin {
     //~}
 
     //? if >=26.4 {
-    /*// GuiEditorMixin forces these in Hud before 26.4
+    // GuiEditorMixin forces these in Hud before 26.4
     @ModifyExpressionValue(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z"))
     private boolean vanillahud$forceTabListKey(boolean original) {
         return Huds.INSTANCE.getTabList().getPreviewing() || original;
@@ -69,7 +69,7 @@ public abstract class PlayerTabOverlayMixin {
     private boolean vanillahud$forceTabListLocal(boolean original) {
         return !Huds.INSTANCE.getTabList().getPreviewing() && original;
     }
-    *///?}
+    //?}
 }
 //?} else {
 /*// 1.8.9 sorts the live player list into a local at the top of render rather than handing it

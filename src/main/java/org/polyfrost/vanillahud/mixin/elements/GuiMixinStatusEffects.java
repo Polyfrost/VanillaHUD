@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.ref.LocalIntRef;
 //? if <26.4
-import net.minecraft.client.DeltaTracker;
+//import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hud.StatusEffectsHud;
@@ -53,7 +53,7 @@ public class GuiMixinStatusEffects {
             //?}
             at = @At("HEAD")
     )
-    private void vanillahud$foreignProbe(GuiGraphicsExtractor graphics/*? if <26.4 {*/, DeltaTracker deltaTracker /*?}*/, CallbackInfo ci) {
+    private void vanillahud$foreignProbe(GuiGraphicsExtractor graphics/*? if <26.4 {*//*, DeltaTracker deltaTracker *//*?}*/, CallbackInfo ci) {
         ForeignTransform.probe(graphics);
     }
     //?}
@@ -72,7 +72,7 @@ public class GuiMixinStatusEffects {
             method = "extractEffects",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/effect/MobEffectInstance;isAmbient()Z")
     )
-    private void vanillahud$shiftEffectRow(GuiGraphicsExtractor graphics/*? if <26.4 {*/, DeltaTracker deltaTracker /*?}*/, CallbackInfo ci,
+    private void vanillahud$shiftEffectRow(GuiGraphicsExtractor graphics/*? if <26.4 {*//*, DeltaTracker deltaTracker *//*?}*/, CallbackInfo ci,
                                            @Local(name = "x") LocalIntRef x, @Local(name = "y") LocalIntRef y) {
         StatusEffectsHud hud = Huds.INSTANCE.getStatusEffects();
         if (hud.isDrawnAsVanilla() || !hud.shouldDraw()) return;

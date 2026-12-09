@@ -2,7 +2,7 @@ package org.polyfrost.vanillahud.mixin;
 
 //? if > 1.8.9 {
 //? if > 1.8.9 && <26.4
-import net.minecraft.client.DeltaTracker;
+//import net.minecraft.client.DeltaTracker;
 //? if > 1.8.9
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?}
@@ -36,7 +36,7 @@ public class GuiFrameMixin {
     }
     *///?} elif >=26 {
     @Inject(method = "extractRenderState", at = @At("HEAD"))
-    private void vanillahud$beginFrame(GuiGraphicsExtractor graphics/*? if <26.4 {*/, DeltaTracker delta /*?}*/, CallbackInfo ci) {
+    private void vanillahud$beginFrame(GuiGraphicsExtractor graphics/*? if <26.4 {*//*, DeltaTracker delta *//*?}*/, CallbackInfo ci) {
         VanillaHud.beginFrame(graphics);
     }
     //?}
