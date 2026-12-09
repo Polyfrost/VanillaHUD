@@ -53,6 +53,8 @@ public abstract class PlayerTabOverlayMixin {
     @Shadow
     private Minecraft minecraft;
 
+    // from 26.4 the list is drawn in extractContents, which extractRenderState calls once it decides to show
+    //~ if >=26.4 '"extractRenderState"' -> '"extractContents"' {
     @WrapOperation(
             method = "getPlayerInfos",
             at = @At(value = "INVOKE", target = "Ljava/util/stream/Stream;limit(J)Ljava/util/stream/Stream;")
@@ -424,6 +426,8 @@ public abstract class PlayerTabOverlayMixin {
         TabListHud hud = Huds.INSTANCE.getTabList();
         return hud.isDrawnAsVanilla() || !HudCapture.head(graphics, texture, x, y, size, hud.headStyle(hat), flip, /*? if >= 1.21.4 {*/ color /*?} else {*/ /*vanillahud$shaderTint() *//*?}*/);
     }
+
+    //~}
 
     //? if <1.21.4 {
     /*@Unique

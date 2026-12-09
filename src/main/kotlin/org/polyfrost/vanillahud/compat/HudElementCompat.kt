@@ -8,6 +8,8 @@ import net.minecraft.resources.Identifier
 //?}
 
 //? if >=1.21.6 {
+//? if >=26.4
+//import net.minecraft.client.DeltaTracker
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
@@ -37,15 +39,7 @@ object HudElementCompat {
         replace(VanillaHudElements.HELD_ITEM_TOOLTIP) { Huds.heldItemTooltip }
         replace(VanillaHudElements.OVERLAY_MESSAGE) { Huds.actionBar }
         HudElementRegistry.replaceElement(VanillaHudElements.TITLE_AND_SUBTITLE) { original ->
-            HudElement { context, tickCounter ->
-                TitlePass.draw(context) {
-                    //? if >=26 {
-                    original.extractRenderState(context, tickCounter)
-                    //?} else {
-                    /*original.render(context, tickCounter)
-                    *///?}
-                }
-            }
+            around(original) { context, draw -> TitlePass.draw(context) { draw() } }
         }
         replace(VanillaHudElements.SCOREBOARD) { Huds.scoreboard }
         replace(VanillaHudElements.PLAYER_LIST) { Huds.tabList }
@@ -70,16 +64,12 @@ object HudElementCompat {
         visible: () -> Boolean = { true },
     ) {
         HudElementRegistry.replaceElement(id) { original ->
-            HudElement { context, tickCounter ->
+            around(original) { context, draw ->
                 val element = hud()
                 if (element.shouldDraw() && visible()) {
                     begin(context, element)
                     try {
-                        //? if >=26 {
-                        original.extractRenderState(context, tickCounter)
-                        //?} else {
-                        /*original.render(context, tickCounter)
-                        *///?}
+                        draw()
                     } finally {
                         end(context)
                     }
@@ -87,6 +77,19 @@ object HudElementCompat {
             }
         }
     }
+
+    private fun around(original: HudElement, draw: (GuiGraphicsExtractor, () -> Unit) -> Unit): HudElement =
+        //? if >=26.4 {
+        /*// Fabric only updates the outermost element, so the wrapper passes updates on to what it wraps
+        object : HudElement {
+            override fun update(deltaTracker: DeltaTracker) = original.update(deltaTracker)
+            override fun extractRenderState(graphics: GuiGraphicsExtractor) = draw(graphics) { original.extractRenderState(graphics) }
+        }
+        *///?} elif >=26 {
+        HudElement { context, tickCounter -> draw(context) { original.extractRenderState(context, tickCounter) } }
+        //?} else {
+        /*HudElement { context, tickCounter -> draw(context) { original.render(context, tickCounter) } }
+        *///?}
 }
 //?} else {
 

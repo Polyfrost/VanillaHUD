@@ -27,7 +27,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.polyfrost.vanillahud.render.HudTransform;
 *///?}
 
-//? if >=26.2 {
+//? if >=26.4 {
+/*import net.minecraft.client.gui.components.PlayerTabOverlay;
+*///?} elif >=26.2 {
 import net.minecraft.client.gui.Hud;
 //?} elif > 1.8.9 {
 /*import net.minecraft.client.gui.Gui;
@@ -35,7 +37,10 @@ import net.minecraft.client.gui.Hud;
 /*import net.minecraft.client.gui.GameGui;
 *///?}
 
-//? if >=26.2 {
+// from 26.4 the list decides on its own whether to show
+//? if >=26.4 {
+/*@Mixin(PlayerTabOverlay.class)
+*///?} elif >=26.2 {
 @Mixin(Hud.class)
 //?} elif > 1.8.9 {
 /*@Mixin(Gui.class)
@@ -64,9 +69,11 @@ public class GuiMixinTabList {
     @ModifyExpressionValue(
             //? if <26 {
             /*method = "renderTabList",
-            *///?} else {
+            *///?} elif <26.4 {
             method = "extractTabList",
-            //?}
+            //?} else {
+            /*method = "extractRenderState",
+            *///?}
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z")
     )
     private boolean vanillahud$displayMode(boolean down) {

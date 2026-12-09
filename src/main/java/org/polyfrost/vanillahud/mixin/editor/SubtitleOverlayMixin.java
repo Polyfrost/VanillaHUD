@@ -55,7 +55,7 @@ public abstract class SubtitleOverlayMixin {
         subtitles.clear();
         SubtitleOverlay self = (SubtitleOverlay) (Object) this;
         for (DemoData.DemoSubtitle demo : DemoData.INSTANCE.demoSubtitles(transform.position(), transform.forward(), transform.right())) {
-            self.onPlaySound(demo.getSound(), demo.getEvent(), demo.getRange());
+            self.onPlaySound(demo.getSound(), demo.getEvent(), demo.getRange()/*? if >=26.4 {*//*, true*//*?}*/);
         }
         original.call(graphics);
         subtitles.clear();

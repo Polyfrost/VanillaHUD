@@ -1,6 +1,7 @@
 package org.polyfrost.vanillahud.mixin.elements;
 
 //? if >=1.21.6 {
+//? if <26.4
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //? if >=26.2 {
@@ -24,7 +25,7 @@ public class LocatorBarMixin {
     @Inject(method = "extractRenderState", at = @At("HEAD"))
     //?} else
     //@Inject(method = "render", at = @At("HEAD"))
-    private void vanillahud$drawn(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
+    private void vanillahud$drawn(GuiGraphicsExtractor graphics/*? if <26.4 {*/, DeltaTracker delta /*?}*/, CallbackInfo ci) {
         HudCapture.locatorDrawn = true;
     }
 }

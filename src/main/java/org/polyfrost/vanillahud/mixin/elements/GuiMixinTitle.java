@@ -1,6 +1,6 @@
 package org.polyfrost.vanillahud.mixin.elements;
 
-//? if > 1.8.9
+//? if > 1.8.9 && <26.4
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 //? if > 1.8.9
@@ -65,7 +65,7 @@ public class GuiMixinTitle {
             *///?}
             at = @At("HEAD")
     )
-    private void vanillahud$foreignProbe(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void vanillahud$foreignProbe(GuiGraphicsExtractor graphics/*? if <26.4 {*/, DeltaTracker deltaTracker /*?}*/, CallbackInfo ci) {
         ForeignTransform.probe(graphics);
     }
     //?}
@@ -90,7 +90,7 @@ public class GuiMixinTitle {
                     /*target = "Lcom/mojang/blaze3d/vertex/PoseStack;scale(FFF)V",
                     *///?}
                     ordinal = 0, shift = At.Shift.AFTER))
-    private void vanillahud$titleScale(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void vanillahud$titleScale(GuiGraphicsExtractor graphics/*? if <26.4 {*/, DeltaTracker deltaTracker /*?}*/, CallbackInfo ci) {
         TitleHud hud = Huds.INSTANCE.getTitle();
         if (hud.isDrawnAsVanilla()) return;
         float scale = hud.getTitleScale();
@@ -111,7 +111,7 @@ public class GuiMixinTitle {
                     /*target = "Lcom/mojang/blaze3d/vertex/PoseStack;scale(FFF)V",
                     *///?}
                     ordinal = 1, shift = At.Shift.AFTER))
-    private void vanillahud$subtitleScale(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void vanillahud$subtitleScale(GuiGraphicsExtractor graphics/*? if <26.4 {*/, DeltaTracker deltaTracker /*?}*/, CallbackInfo ci) {
         SubtitleHud hud = Huds.INSTANCE.getSubtitle();
         if (hud.isDrawnAsVanilla()) return;
         float scale = hud.getSubtitleScale();
