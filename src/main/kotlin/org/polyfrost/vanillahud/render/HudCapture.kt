@@ -200,10 +200,13 @@ object HudCapture {
 
     @JvmStatic
     fun beginFrame() {
-        //? if > 1.8.9 {
-        guiFramePending = true
-        //?} else
+        //? if = 1.8.9
         //swap()
+    }
+
+    @JvmStatic
+    fun endFrame() {
+        guiFramePending = true
     }
 
     @JvmStatic
