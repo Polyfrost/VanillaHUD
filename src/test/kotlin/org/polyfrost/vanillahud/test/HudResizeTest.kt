@@ -31,6 +31,7 @@ import org.polyfrost.vanillahud.hud.VanillaHud
 import org.polyfrost.vanillahud.render.HudCapture
 import org.polyfrost.vanillahud.render.HudTransform
 import org.polyfrost.vanillahud.util.ForceDefaultPosition
+import org.polyfrost.vanillahud.util.ProfileStateFiles
 import java.nio.file.Files
 
 class HudResizeTest {
@@ -59,7 +60,7 @@ class HudResizeTest {
         StatRows.healthRowsOverride = null
         StatRows.mountRowsOverride = null
         HudTransform.resetFrame()
-        Files.deleteIfExists(ConfigManager.active().folder.resolve("vanillahud-customized"))
+        Files.deleteIfExists(ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED))
         ForceDefaultPosition.invalidate()
     }
 
