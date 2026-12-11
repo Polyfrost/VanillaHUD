@@ -466,6 +466,9 @@ class HungerHud : StatBarHud("vanillahud-hunger.json", "Hunger", StatBarHud.ALIG
     override fun rise() = StatRows.mountRise()
     override fun stack() = StatRows.mountRise()
 
+    //? if >=1.21.6
+    override fun drawsPart(part: Int, asked: Boolean) = if (part == 0) asked else StatRows.mountRows() > 0
+
     override val defaultAnchorTarget: VanillaHud? get() = dockedTo<ExperienceBarHud>()
 }
 
