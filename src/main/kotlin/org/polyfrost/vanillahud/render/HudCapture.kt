@@ -1346,15 +1346,24 @@ object HudCapture {
         NodeBox(modifier = hud.hudBackground(PolyModifier.size(width, height))) {
             PolyCanvas(PolyModifier.size(width, height)) { x, y, _, _ ->
                 val ops = layer.shown
-                painting(layer, x, y) {
-                    replay(ops, 0, ops.size) { op, n -> layer.icons.getOrNull(n)?.let { drawIcon(hud, it, op, layer.shownScale) } }
+                val source = layer.hud ?: hud
+                painting(layer, x, y, captureFit(source, hud, width, height)) {
+                    replay(ops, 0, ops.size) { op, n -> layer.icons.getOrNull(n)?.let { drawIcon(source, it, op, layer.shownScale) } }
                 }
             }
         }
     }
 
-    private inline fun RenderContext.painting(layer: Layer, x: Float, y: Float, draw: RenderContext.() -> Unit) {
-        val s = layer.shownScale
+    private fun captureFit(source: VanillaHud, hud: VanillaHud, width: Float, height: Float): Float {
+        if (source === hud) return 1f
+        val w = source.boxWidth
+        val h = source.boxHeight
+        if (w <= 0f || h <= 0f) return 1f
+        return minOf(width / w, height / h)
+    }
+
+    private inline fun RenderContext.painting(layer: Layer, x: Float, y: Float, fit: Float, draw: RenderContext.() -> Unit) {
+        val s = layer.shownScale / fit
         save()
         translate(x, y)
         if (s != 1f) scale(1f / s, 1f / s)
