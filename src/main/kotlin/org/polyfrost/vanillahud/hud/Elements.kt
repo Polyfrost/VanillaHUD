@@ -963,6 +963,8 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
 
     override fun hasBorder() = false
 
+    override val drawsOverOtherHuds: Boolean get() = true
+
     @Slider(
         title = "Tab Player Limit",
         description = "How many players can display on the tab list.",
