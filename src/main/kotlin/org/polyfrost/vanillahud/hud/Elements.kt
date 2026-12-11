@@ -1090,6 +1090,7 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     }
     override val anchorX get() = 0.5f
     override val anchorY get() = 0f
+    override val holdsTopEdge get() = true
 
     private var animOpen = false
     private var animStart = 0L
