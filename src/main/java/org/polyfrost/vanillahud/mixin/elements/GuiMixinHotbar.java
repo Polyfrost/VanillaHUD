@@ -112,7 +112,7 @@ public abstract class GuiMixinHotbar {
             vanillahud$animSlot += ((float) selected - vanillahud$animSlot) * t;
         }
 
-        vanillahud$active = true;
+        vanillahud$active = hud.getAnimation() || hud.showsDemo();
     }
 
     @WrapOperation(
@@ -234,7 +234,7 @@ public abstract class GuiMixinHotbar {
             vanillahud$animSlot += ((float) selected - vanillahud$animSlot) * t;
         }
 
-        vanillahud$active = true;
+        vanillahud$active = hud.getAnimation() || hud.showsDemo();
     }
 
     // the second blit in renderHotbar is the selected slot frame
