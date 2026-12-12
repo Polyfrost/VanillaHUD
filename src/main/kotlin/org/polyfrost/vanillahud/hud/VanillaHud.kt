@@ -24,7 +24,6 @@ import org.polyfrost.oneconfig.api.hud.v1.Font
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.Hud
-import org.polyfrost.oneconfig.api.hud.v1.HudSnapEdge
 import org.polyfrost.oneconfig.api.hud.v1.Section
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
@@ -285,23 +284,6 @@ abstract class VanillaHud(
             sectionChecked = true
         } catch (_: Throwable) {
             measureOwed = true
-        }
-    }
-
-    protected open val holdsTopEdge: Boolean get() = false
-
-    private fun holdTopEdge() {
-        if (!holdsTopEdge || tree == null || !positionSchemaReady || isAnchored) return
-        if (growthAnchor != HudAnchor.Auto && growthAnchor.fractionY() != 0f) return
-        val grow = effectiveGrowthAnchor
-        if (grow.fractionY() == 0f && snapEdgeY == HudSnapEdge.None) return
-        val top = when (grow.fractionX()) {
-            0f -> HudAnchor.TopLeft
-            1f -> HudAnchor.TopRight
-            else -> HudAnchor.Top
-        }
-        withSystemPosition {
-            restoringPosition(keepOnSuccess = true) { setGrowthAnchorKeepingPosition(top) }
         }
     }
 
@@ -970,7 +952,6 @@ abstract class VanillaHud(
                     hud.refreshDetection()
                     if (!hud.measureOwed) {
                         hud.ensureSection()
-                        hud.holdTopEdge()
                         hud.applyForceDefault()
                     }
                     hud.reseedDefaultForScreen(measure = false)
