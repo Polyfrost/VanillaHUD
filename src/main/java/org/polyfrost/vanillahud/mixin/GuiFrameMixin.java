@@ -14,6 +14,8 @@ import net.minecraft.client.gui.Hud;
 /*import net.minecraft.client.gui.GameGui;
 *///?}
 import org.polyfrost.vanillahud.hud.VanillaHud;
+//? if > 1.8.9
+import org.polyfrost.vanillahud.render.HudCapture;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -34,10 +36,20 @@ public class GuiFrameMixin {
     private void vanillahud$beginFrame(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
         VanillaHud.beginFrame(graphics);
     }
+
+    @Inject(method = "render", at = @At("RETURN"))
+    private void vanillahud$endFrame(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
+        HudCapture.endFrame();
+    }
     *///?} elif >=26 {
     @Inject(method = "extractRenderState", at = @At("HEAD"))
     private void vanillahud$beginFrame(GuiGraphicsExtractor graphics/*? if <26.4 {*//*, DeltaTracker delta *//*?}*/, CallbackInfo ci) {
         VanillaHud.beginFrame(graphics);
+    }
+
+    @Inject(method = "extractRenderState", at = @At("RETURN"))
+    private void vanillahud$endFrame(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
+        HudCapture.endFrame();
     }
     //?}
 }
