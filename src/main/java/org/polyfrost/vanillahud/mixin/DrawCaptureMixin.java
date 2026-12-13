@@ -321,7 +321,7 @@ public abstract class DrawCaptureMixin {
     private int vanillahud$sequence(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow, Operation<Integer> original) {
         boolean drop = TextShadowHook.apply(shadow);
         if (HudCapture.text(vanillahud$self(), text, x, y, color, drop)) return x + font.width(text) + (drop ? 1 : 0);
-        if (HudCapture.INSTANCE.getCapturing() && HudCapture.deferText(vanillahud$redraw(font, text, x, y, color, drop))) {
+        if (HudCapture.canDeferText() && HudCapture.deferText(vanillahud$redraw(font, text, x, y, color, drop))) {
             return x + font.width(text) + (drop ? 1 : 0);
         }
         return original.call(font, text, x, y, color, shadow);
