@@ -10,9 +10,11 @@ import net.minecraft.resources.Identifier
 //? if >=1.21.6 {
 //? if >=26.4
 import net.minecraft.client.DeltaTracker
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
+import org.polyfrost.vanillahud.render.HudCapture
 import org.polyfrost.vanillahud.render.HudTransform
 import org.polyfrost.vanillahud.render.TitlePass
 
@@ -48,6 +50,18 @@ object HudElementCompat {
         replace(VanillaHudElements.MOB_EFFECTS) { Huds.statusEffects }
         //?}
         replace(VanillaHudElements.SUBTITLES) { Huds.closedCaptions }
+        if (HudCapture.gnetum) {
+            // Wrapping the hotbar element itself keeps the mark on the hotbar's own Gnetum pass. Done once every
+            // mod has started, so it wraps a hotbar another mod replaced and still runs when that mod draws instead.
+            ClientLifecycleEvents.CLIENT_STARTED.register { _ ->
+                HudElementRegistry.replaceElement(VanillaHudElements.HOTBAR) { original ->
+                    around(original) { context, draw ->
+                        HudCapture.asked(Huds.hotbar, 0)
+                        draw()
+                    }
+                }
+            }
+        }
     }
 
     private fun replace(id: Identifier, hud: () -> VanillaHud) = wrap(id, hud, HudTransform::begin, HudTransform::end)

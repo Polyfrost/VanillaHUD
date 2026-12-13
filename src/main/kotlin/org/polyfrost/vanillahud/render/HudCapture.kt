@@ -420,7 +420,7 @@ object HudCapture {
     // framerate down, so an element that skipped a frame keeps what it drew last time. That goes per
     // part, since the elements feeding one layer, like the food bar and mount health, can land on
     // different passes.
-    private val gnetum = FabricLoader.getInstance().isModLoaded("gnetum")
+    val gnetum = FabricLoader.getInstance().isModLoaded("gnetum")
 
     private fun wouldDraw(hud: VanillaHud) = hud.shouldDraw() && (HudManager.isPreviewing(hud) || hud.hasContent())
 
