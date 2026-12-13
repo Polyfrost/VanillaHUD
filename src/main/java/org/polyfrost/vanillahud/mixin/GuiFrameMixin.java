@@ -48,7 +48,7 @@ public class GuiFrameMixin {
     }
 
     @Inject(method = "extractRenderState", at = @At("RETURN"))
-    private void vanillahud$endFrame(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
+    private void vanillahud$endFrame(GuiGraphicsExtractor graphics/*? if <26.4 {*//*, DeltaTracker delta *//*?}*/, CallbackInfo ci) {
         HudCapture.endFrame();
     }
     //?}
