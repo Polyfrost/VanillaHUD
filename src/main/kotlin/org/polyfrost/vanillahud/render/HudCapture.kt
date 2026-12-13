@@ -160,8 +160,9 @@ object HudCapture {
     }
 
     /** what one of the game's HUD elements drew into a layer, which several of them can feed */
-    private class Part(val layer: Layer) {
+    private class Part(val layer: Layer, val id: Int) {
         var ran = false
+        var asked = false
         var recording = ArrayList<Any>()
         var shown = ArrayList<Any>()
         var texts = ArrayList<Any>()
@@ -302,6 +303,7 @@ object HudCapture {
             l.wasPreviewing = previewing
             val held = !previewChanged && hud != null && gnetum && wouldDraw(hud)
             var ran = false
+            var cleared = false
             val parts = l.partList
             for (i in parts.indices) {
                 val p = parts[i]
@@ -319,11 +321,16 @@ object HudCapture {
                     if (!held) {
                         p.shown.clear()
                         p.shownTexts.clear()
+                    } else if (!previewing && hud?.drawsPart(p.id, p.asked) == false && p.shown.isNotEmpty()) {
+                        p.shown.clear()
+                        p.shownTexts.clear()
+                        cleared = true
                     }
                 }
                 p.ran = false
+                p.asked = false
             }
-            if (held && !ran) continue
+            if (held && !ran && !cleared) continue
             val done = l.spare.also { it.clear() }
             for (i in parts.indices) {
                 val src = parts[i].shown
@@ -421,7 +428,7 @@ object HudCapture {
             l.hud = hud
             hud.capturedDrawsChanged()
         }
-        val p = l.parts[part] ?: Part(l).also {
+        val p = l.parts[part] ?: Part(l, part).also {
             l.parts[part] = it
             l.partList.clear()
             l.partList.addAll(l.parts.values)
@@ -434,6 +441,11 @@ object HudCapture {
         active = l
         //? if = 1.8.9
         //modelViewStale = true
+    }
+
+    @JvmStatic
+    fun asked(hud: VanillaHud, part: Int) {
+        layers[hud.javaClass]?.parts?.get(part)?.asked = true
     }
 
     /** set by the game's locator bar whenever it draws, which tells a draw Gnetum skipped from one that had nothing to show */
