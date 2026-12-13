@@ -35,6 +35,8 @@ import org.polyfrost.oneconfig.api.config.v1.showWhen
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.oneconfig.api.hud.v1.HudSnapEdge
+import org.polyfrost.oneconfig.api.hud.v1.Section
 import org.polyfrost.oneconfig.api.hud.v1.previewValue
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
@@ -1090,6 +1092,13 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     }
     override val anchorX get() = 0.5f
     override val anchorY get() = 0f
+
+    override fun onEditorDragEnd() {
+        super.onEditorDragEnd()
+        if (isAnchored || growthAnchor != HudAnchor.Auto || snapEdgeY != HudSnapEdge.None) return
+        if (section != Section.CenterLeft && section != Section.Center && section != Section.CenterRight) return
+        setSnapEdgesKeepingPosition(snapEdgeX, HudSnapEdge.Start)
+    }
 
     private var animOpen = false
     private var animStart = 0L
