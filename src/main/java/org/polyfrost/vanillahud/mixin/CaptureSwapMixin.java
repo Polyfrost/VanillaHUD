@@ -24,7 +24,7 @@ public class CaptureSwapMixin {
 
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/profiling/ProfilerFiller;pop()V", ordinal = 0))
     private void vanillahud$submitDeferredText(CallbackInfo ci) {
-        if (this.guiRenderState.isHudHidden) return;
+        if (this.guiRenderState.isHudHidden || !HudCapture.hasDeferredText) return;
         HudCapture.forEachDeferredText(this.guiRenderState::addText);
     }
 }
@@ -53,7 +53,7 @@ public class CaptureSwapMixin {
 
     @Inject(method = "extractGui", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/profiling/ProfilerFiller;pop()V", ordinal = 0))
     private void vanillahud$submitDeferredText(CallbackInfo ci) {
-        if (Minecraft.getInstance().options.hideGui) return;
+        if (Minecraft.getInstance().options.hideGui || !HudCapture.hasDeferredText) return;
         HudCapture.forEachDeferredText(this.gameRenderState.guiRenderState::addText);
     }
 }
@@ -82,7 +82,7 @@ public class CaptureSwapMixin {
 
     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;getOverlay()Lnet/minecraft/client/gui/screens/Overlay;", ordinal = 0))
     private void vanillahud$submitDeferredText(CallbackInfo ci) {
-        if (Minecraft.getInstance().options.hideGui) return;
+        if (Minecraft.getInstance().options.hideGui || !HudCapture.hasDeferredText) return;
         HudCapture.forEachDeferredText(this.guiRenderState::submitText);
     }
 }
@@ -110,7 +110,7 @@ public class CaptureSwapMixin {
 
     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;getOverlay()Lnet/minecraft/client/gui/screens/Overlay;", ordinal = 0))
     private void vanillahud$drawDeferredText(CallbackInfo ci, @Local GuiGraphicsExtractor graphics) {
-        if (Minecraft.getInstance().options.hideGui) return;
+        if (Minecraft.getInstance().options.hideGui || !HudCapture.hasDeferredText) return;
         boolean[] drew = {false};
         HudCapture.<Consumer<GuiGraphicsExtractor>>forEachDeferredText(redraw -> {
             redraw.accept(graphics);

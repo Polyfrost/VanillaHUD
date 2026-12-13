@@ -300,6 +300,7 @@ object HudCapture {
         open.clear()
         active = null
         var iconsChanged = false
+        hasDeferredText = false
         for (l in layers.values) {
             val hud = l.hud
             val previewing = hud?.previewing ?: false
@@ -333,6 +334,7 @@ object HudCapture {
                 }
                 p.ran = false
                 p.asked = false
+                if (p.shownTexts.isNotEmpty()) hasDeferredText = true
             }
             if (held && !ran && !cleared) continue
             val done = l.spare.also { it.clear() }
@@ -466,6 +468,13 @@ object HudCapture {
     @JvmStatic
     fun isCapturing(hud: VanillaHud) = open.any { it.layer === layers[hud.javaClass] }
 
+    /** lets callers skip building the text and the submit callback on the usual frame with nothing deferred */
+    @JvmField
+    var hasDeferredText = false
+
+    @JvmStatic
+    fun canDeferText() = active?.hud != null
+
     @JvmStatic
     fun deferText(state: Any): Boolean {
         val l = active ?: return false
@@ -479,9 +488,11 @@ object HudCapture {
         for (l in layers.values) {
             val hud = l.hud ?: continue
             if (hud.isDrawnAsVanilla) continue
-            for (p in l.partList) {
+            val parts = l.partList
+            for (i in parts.indices) {
+                val texts = parts[i].shownTexts
                 @Suppress("UNCHECKED_CAST")
-                for (t in p.shownTexts) action.accept(t as T)
+                for (j in texts.indices) action.accept(texts[j] as T)
             }
         }
     }
