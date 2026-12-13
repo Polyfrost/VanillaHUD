@@ -32,6 +32,7 @@ import org.polyfrost.vanillahud.render.HudCapture
 import org.polyfrost.vanillahud.render.HudTransform
 import org.polyfrost.vanillahud.util.ForceDefaultPosition
 import java.nio.file.Files
+import kotlin.math.ceil
 
 class HudResizeTest {
     companion object {
@@ -345,6 +346,25 @@ class HudResizeTest {
         assertEquals(4f / 3f, HudCapture.snapFar(-1f, 1.3f, 1.5f, 0f), 1e-4f)
         assertEquals(2.5f, HudCapture.snapFar(0f, 1f, 0.4f, 0f), 1e-4f)
         assertEquals(0f, HudCapture.snapFar(0f, 0f, 0.4f, 0f), 1e-4f)
+    }
+
+    @Test
+    fun `a sprite on a half device pixel keeps its width`() {
+        for (i in 0 until 10) {
+            val x0 = 194.5f + 8f * i
+            val near = HudCapture.snapFar(x0 - 1f, x0, 3f, 0f)
+            val far = HudCapture.snapFar(x0, x0 + 9f, 3f, 0f)
+            assertEquals(27f, (far - near) * 3f, 1e-3f)
+        }
+    }
+
+    @Test
+    fun `a sprite edge lands on the first device pixel the gpu covers for an item there`() {
+        for (frac in floatArrayOf(0.25f, 0.49f, 0.5f, 0.51f, 0.75f)) {
+            val device = 583f + frac
+            val covered = ceil(device - 0.5f)
+            assertEquals(covered, HudCapture.snapFar(0f, device / 3f, 3f, 0f) * 3f, 1e-3f, "at $device")
+        }
     }
 
     @Test
