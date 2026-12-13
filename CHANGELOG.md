@@ -1,3 +1,19 @@
+## 3.5.24
+- Fixed the hotbar, hearts, food and experience bar disappearing with Exordium unless a screen was open
+- Fixed the vanilla hotbar staying on screen with Gnetum when a mod such as Steamify replaces the hotbar
+- Fixed old food icons staying under mount hearts with Gnetum
+- Fixed SmoothHud not moving the hotbar selection when VanillaHUD's animation is off
+- Fixed server resource pack fonts in the tab list and scoreboard looking dark
+- Player heads in tab list header and footer lines now keep the tab list's clipping, fade and background
+- Fixed the title shifting for one frame when it changes
+- Fixed HUD sprites drawing one pixel off at some positions
+- Fixed the 1.8.9 boss bar title being cut off at the top, and boss bar jitter on 1.8.9
+- Fixed HUD previews overflowing their tiles in the HUD picker
+- The tab list preview in Edit HUD is collapsed so it no longer covers other HUDs
+- Cloning or exporting the Default profile now keeps the HUD layout
+- Fixed a crash when another mod draws null text
+- Needs OneConfig 1.11.2 and PolyCompose 3.1.5
+
 ## 3.5.23
 - Added support for Minecraft 26.4
 - Updated to OneConfig 1.11.2 and PolyCompose 3.1.5
