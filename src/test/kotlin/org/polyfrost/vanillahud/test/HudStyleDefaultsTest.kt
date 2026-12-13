@@ -21,6 +21,7 @@ import org.polyfrost.vanillahud.hud.TitleHud
 import org.polyfrost.vanillahud.hud.VanillaHud
 import org.polyfrost.vanillahud.render.fontColor
 import org.polyfrost.vanillahud.util.HudConfigMigrator
+import org.polyfrost.vanillahud.util.ProfileStateFiles
 import java.nio.file.Files
 
 class HudStyleDefaultsTest {
@@ -131,11 +132,12 @@ class HudStyleDefaultsTest {
         val folder = ConfigManager.active().folder
         val huds = folder.resolve("huds")
         Files.createDirectories(huds)
-        val stamp = folder.resolve("vanillahud-migration")
+        val stamp = ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION)
         val stampWas = if (Files.exists(stamp)) Files.readString(stamp) else null
         val title = huds.resolve("vanillahud-title.json")
         val subtitle = huds.resolve("vanillahud-subtitle.json")
         try {
+            Files.createDirectories(stamp.parent)
             Files.writeString(stamp, "14")
             Files.writeString(title, """{"textScale":1.0,"padLeft":3.0,"padRight":4.0,"padBottom":6.0}""")
             Files.writeString(subtitle, """{"textScale":2.0,"padLeft":3.0,"padRight":5.0}""")
@@ -168,12 +170,13 @@ class HudStyleDefaultsTest {
         val folder = ConfigManager.active().folder
         val huds = folder.resolve("huds")
         Files.createDirectories(huds)
-        val stamp = folder.resolve("vanillahud-migration")
+        val stamp = ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION)
         val stampWas = if (Files.exists(stamp)) Files.readString(stamp) else null
         val board = huds.resolve("vanillahud-scoreboard.json")
         val bar = huds.resolve("vanillahud-actionbar.json")
         val hotbar = huds.resolve("vanillahud-hotbar.json")
         try {
+            Files.createDirectories(stamp.parent)
             Files.writeString(stamp, "8")
             Files.writeString(board, """{"showBackground":true,"bgRadius":4.0,"rounded":true,"cornerRadius":3.0,"textType":1,"backgroundColor":{"value":[1,2,3,64],"class":"org.polyfrost.compose.render.PolyColor"},"font":{"class":"org.polyfrost.oneconfig.api.hud.v1.Font","value":"Poppins"}}""")
             Files.writeString(bar, """{"showBackground":true,"bgRadius":4.0,"background":false,"paddingX":5.0}""")
@@ -207,11 +210,12 @@ class HudStyleDefaultsTest {
         val folder = ConfigManager.active().folder
         val huds = folder.resolve("huds")
         Files.createDirectories(huds)
-        val stamp = folder.resolve("vanillahud-migration")
+        val stamp = ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION)
         val stampWas = if (Files.exists(stamp)) Files.readString(stamp) else null
         val title = huds.resolve("vanillahud-title.json")
         val board = huds.resolve("vanillahud-scoreboard.json")
         try {
+            Files.createDirectories(stamp.parent)
             Files.writeString(stamp, "13")
             // what 1.8.9 left behind: the old title's OneConfig defaults, still locked to its vanilla origin
             Files.writeString(title, """{"showBackground":true,"bgColor":-2147483648,"bgRadius":4.0,"showShadow":false,"textScale":1.0,"padRight":0.0,"padBottom":0.0,"locked":true,"relativeX":-0.5,"relativeY":-40.0,"hudClass":"org.polyfrost.vanillahud.hud.TitleHud"}""")
