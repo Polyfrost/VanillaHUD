@@ -1,3 +1,6 @@
+## Unreleased changes
+- Chat draws over the hotbar, health, armor, hunger, air, experience, held item tooltip, action bar, title, boss bar, scoreboard and status effect HUDs again, like in vanilla
+
 ## 3.5.24
 - Fixed the hotbar, hearts, food and experience bar disappearing with Exordium unless a screen was open
 - Fixed the vanilla hotbar staying on screen with Gnetum when a mod such as Steamify replaces the hotbar

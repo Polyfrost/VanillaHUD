@@ -61,6 +61,8 @@ import kotlin.math.roundToInt
 class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Category.INFO) {
     override val previewsBehindMenu: Boolean get() = false
 
+    override val drawsUnderChat: Boolean get() = true
+
     @Switch(
         title = "Use Jukebox Rainbow Timer Color",
         description = "Use the rainbow timer color when a jukebox begins playing."
@@ -113,6 +115,8 @@ class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Cate
 }
 
 class BossBarHud : BackdropHud("vanillahud-bossbar.json", "Boss Bar", Category.COMBAT, 0x78000000) {
+    override val drawsUnderChat: Boolean get() = true
+
     @Switch(title = "Show Boss Name")
     var renderText = true
 
@@ -257,6 +261,8 @@ class BossBarHud : BackdropHud("vanillahud-bossbar.json", "Boss Bar", Category.C
 /** an element that can dock to any screen edge, rotating a quarter turn for the left and right ones */
 abstract class RotatableHud(hudId: String, title: String) : VanillaHud(hudId, title, Category.PLAYER) {
     override val composeBackground get() = true
+
+    override val drawsUnderChat: Boolean get() = true
 
     override fun hasContent() = previewing || hasLiveData()
 
@@ -567,6 +573,8 @@ class ExperienceLevelHud : RotatableHud("vanillahud-experience-level.json", "Exp
 class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held Item Tooltip", Category.INFO) {
     override val previewsBehindMenu: Boolean get() = false
 
+    override val drawsUnderChat: Boolean get() = true
+
     @Switch(title = "Fade Out", description = "Hide the item name a few seconds after you switch items. When off, it stays on screen.")
     var fadeOut: Boolean = true
 
@@ -644,6 +652,8 @@ class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held Item
 }
 
 class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Category.INFO) {
+    override val drawsUnderChat: Boolean get() = true
+
     init {
         showBackground = true
         bgColor = 0x4C000000
@@ -1459,6 +1469,8 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
 }
 
 abstract class TitleLineHud(hudId: String, title: String) : BackdropHud(hudId, title, Category.INFO) {
+    override val drawsUnderChat: Boolean get() = true
+
     override val previewsBehindMenu: Boolean get() = false
 
     override val ownScale get() = 1f
@@ -1609,6 +1621,8 @@ class SubtitleHud : TitleLineHud("vanillahud-subtitle.json", "Subtitle") {
 //? if > 1.8.9 {
 class StatusEffectsHud : VanillaHud("vanillahud-statuseffects.json", "Status Effects", Category.PLAYER) {
     override val composeBackground get() = true
+
+    override val drawsUnderChat: Boolean get() = true
 
     override val naturalWidth get() = 50f
     override val naturalHeight get() = 50f
