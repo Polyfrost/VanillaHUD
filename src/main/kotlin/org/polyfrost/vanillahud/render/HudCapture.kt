@@ -154,8 +154,8 @@ object HudCapture {
         private val damage = stack.damage
         private val nbt = stack.nbt
 
-        private fun sameStack(o: Item) = stack === o.stack && size == o.size && damage == o.damage && nbt === o.nbt ||
-            ItemStack.matches(stack, o.stack)
+        private fun sameStack(o: Item) = size == o.size && damage == o.damage &&
+            (if (stack === o.stack) nbt === o.nbt else ItemStack.matches(stack, o.stack))
         *///?} else {
         private fun sameStack(o: Item) = ItemStack.matches(stack, o.stack)
         //?}
