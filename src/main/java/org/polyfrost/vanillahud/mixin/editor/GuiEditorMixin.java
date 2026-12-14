@@ -4,6 +4,10 @@ package org.polyfrost.vanillahud.mixin.editor;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+//? if >=26.4 {
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.client.Minecraft;
+//?}
 //? if > 1.8.9 && <26.4
 //import net.minecraft.client.DeltaTracker;
 //? if > 1.8.9
@@ -250,6 +254,16 @@ public abstract class GuiEditorMixin {
         return original == GameType.SPECTATOR && Huds.INSTANCE.getHeldItemTooltip().getPreviewing() ? GameType.SURVIVAL : original;
     }
     *///?}
+
+    //? if >=26.4 {
+    @WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/Hud;extractSelectedItemName(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private void vanillahud$hideItemNameInSpectator(Hud hud, GuiGraphicsExtractor graphics, Operation<Void> original) {
+        if (Huds.INSTANCE.getHeldItemTooltip().getPreviewing() || Minecraft.getInstance().gameMode.getPlayerMode() != GameType.SPECTATOR) {
+            original.call(hud, graphics);
+        }
+    }
+    //?}
 
     @ModifyExpressionValue(
             //? if <26 {
