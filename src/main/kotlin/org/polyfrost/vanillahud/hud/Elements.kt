@@ -3,6 +3,7 @@
 package org.polyfrost.vanillahud.hud
 
 //? if > 1.8.9 {
+import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.components.LerpingBossEvent
 import net.minecraft.client.multiplayer.PlayerInfo
 import net.minecraft.network.chat.Component
@@ -25,8 +26,14 @@ import net.minecraft.scoreboard.team.Team
 import net.minecraft.text.Text
 import org.polyfrost.vanillahud.compat.SoundFixCaptions
 import org.polyfrost.vanillahud.mixin.compat.soundfix.ISubtitleEntry
+import org.lwjgl.input.Keyboard
 *///?}
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import net.minecraft.world.item.ItemStack
+import org.polyfrost.compose.composables.PolyCanvas
+import org.polyfrost.compose.composables.PolyModifier
+import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.minecraft.mc.McHeadStyle
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -37,6 +44,7 @@ import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.previewValue
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import org.polyfrost.vanillahud.compat.PolytoneXpColor
 import org.polyfrost.vanillahud.compat.TabListCompat
@@ -109,16 +117,16 @@ class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Cate
 class BossBarHud : BackdropHud("vanillahud-bossbar.json", "Boss Bar", Category.COMBAT, 0x78000000) {
     override val drawsUnderChat: Boolean get() = true
 
-    @Switch(title = "Render Text")
+    @Switch(title = "Show Boss Name")
     var renderText = true
 
-    @Switch(title = "Render Health")
+    @Switch(title = "Show Health Bar")
     var renderHealth = true
 
-    @Switch(title = "Smooth Health", description = "Lerps the health bar to make it smoother.")
+    @Switch(title = "Smooth Health", description = "Make the health bar slide smoothly when it changes.")
     var smoothHealth = true
 
-    @Slider(title = "Lerp Speed", description = "How long the health bar takes to catch up, in milliseconds.", min = 1f, max = 1000f)
+    @Slider(title = "Smoothing Time (ms)", description = "How long the health bar takes to catch up.", min = 1f, max = 1000f)
     var lerpSpeed = 100f
 
     //? if <= 1.8.9 {
@@ -157,7 +165,10 @@ class BossBarHud : BackdropHud("vanillahud-bossbar.json", "Boss Bar", Category.C
     override val naturalWidth get() = 182f
     override val naturalHeight get() = 30f
     override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) = half(screenWidth) - half(width.toInt())
+    //? if > 1.8.9 {
     override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = if (renderText) 3f else 12f
+    //?} else
+    //override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = if (renderText) 2f else 12f
 
     override fun Tree.addDependencies() {
         backdropDependencies()
@@ -229,7 +240,7 @@ class BossBarHud : BackdropHud("vanillahud-bossbar.json", "Boss Bar", Category.C
         val names = bossNames()
         val width = if (names.isEmpty() || !renderText) naturalWidth
         else names.fold(naturalWidth) { acc, n -> maxOf(acc, mc.font.width(n).toFloat()) }
-        val height = if (names.isEmpty()) naturalHeight else (if (renderText) 14 else 5).toFloat()
+        val height = if (names.isEmpty()) naturalHeight else (if (renderText) 15 else 5).toFloat()
         return Size(width, height)
     }
     *///?}
@@ -324,6 +335,9 @@ class HotbarHud : RotatableHud("vanillahud-hotbar.json", "Hotbar") {
         description = "Slide the selected-slot highlight between positions instead of snapping."
     )
     var animation = false
+
+    // asked means the hotbar's Fabric element ran: if the capture didn't run with it, another mod drew the hotbar
+    override fun drawsPart(part: Int, asked: Boolean) = !asked
 
     override val naturalWidth get() = 182f
 
@@ -428,7 +442,7 @@ class HealthHud : StatBarHud("vanillahud-health.json", "Health", StatBarHud.ALIG
     @Switch(title = "Animation", description = "Animate the health bar when taking damage / healing.")
     var animation = true
 
-    @RadioButton(title = "Hardcore Hearts", description = "When to render hardcore hearts.", options = arrayOf("Default", "Always Hardcore", "Always Regular"))
+    @RadioButton(title = "Hardcore Hearts", description = "When to show hardcore hearts.", options = arrayOf("Default", "Always Hardcore", "Always Regular"))
     var hardcoreHearts = 0
 
     override fun hasLiveData() = statusBarsShown()
@@ -471,6 +485,9 @@ class HungerHud : StatBarHud("vanillahud-hunger.json", "Hunger", StatBarHud.ALIG
     // a mount's hearts take this bar's place and stack above it, so the topmost row is where the content starts
     override fun rise() = StatRows.mountRise()
     override fun stack() = StatRows.mountRise()
+
+    //? if >=1.21.6
+    override fun drawsPart(part: Int, asked: Boolean) = if (part == 0) asked else StatRows.mountRows() > 0
 
     override val defaultAnchorTarget: VanillaHud? get() = dockedTo<ExperienceBarHud>()
 }
@@ -558,10 +575,10 @@ class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held Item
 
     override val drawsUnderChat: Boolean get() = true
 
-    @Switch(title = "Fade Out")
+    @Switch(title = "Fade Out", description = "Hide the item name a few seconds after you switch items. When off, it stays on screen.")
     var fadeOut: Boolean = true
 
-    @Switch(title = "Instant Fade")
+    @Switch(title = "Instant Fade", description = "Make the item name disappear at once instead of fading away.")
     var instantFade: Boolean = false
 
     init {
@@ -667,8 +684,8 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
     var scoreboardTitle: Boolean = true
 
     @Switch(
-        title = "Persistent Scoreboard Title",
-        description = "Keep rendering the scoreboard title even when there are no score lines."
+        title = "Always Show Scoreboard Title",
+        description = "Show the scoreboard title even when there are no score lines."
     )
     var persistentTitle: Boolean = false
 
@@ -676,9 +693,9 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
     var titleColor = PolyColor(0x66000000)
 
     @Switch(
-        title = "Keep Background Colour",
+        title = "Keep Background Color",
         subcategory = "Background Image",
-        description = "Draw the solid background colours on top of the image instead of replacing them."
+        description = "Draw the background colors on top of the image instead of hiding them."
     )
     var keepBackgroundColor: Boolean = false
 
@@ -695,8 +712,8 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
     @Dropdown(
         title = "Image Scaling",
         subcategory = "Background Image",
-        description = "Stretch distorts the image to the scoreboard, Fill scales it to cover and crops the overflow, Fit scales it to fit inside, Crop draws it at its original size, centred.",
-        options = ["Stretch", "Fill", "Fit", "Crop"]
+        description = "How the image fits the scoreboard.",
+        options = ["Stretch", "Fill and Cut Edges", "Fit Inside", "Original Size"]
     )
     var backgroundImageMode: Int = 0
 
@@ -995,7 +1012,7 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     )
     var animationDuration = 400f
 
-    @Switch(title = "Fix TabList Entry Width", description = "Stop long names from being squashed when the tab list is wider than the screen.")
+    @Switch(title = "Don't Squash Long Names", description = "Stop long names from being squashed when the tab list is wider than the screen.")
     var fixWidth: Boolean = false
 
     @Switch(title = "Show Header")
@@ -1016,15 +1033,15 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     @Switch(title = "Show Player's Ping")
     var showPing: Boolean = true
 
-    @Switch(title = "Use Number Ping")
+    @Switch(title = "Show Ping as Number", description = "Show the ping in ms instead of signal bars.")
     var numberPing: Boolean = true
 
-    @Dropdown(title = "Ping Text", options = ["Small", "Full"])
+    @Dropdown(title = "Ping Number Size", options = ["Small", "Normal"])
     var pingType = 1
 
     @Switch(
-        title = "Hide False Ping",
-        description = "Hides falsified ping numbers such as a ping of 0 or 1 when on Hypixel"
+        title = "Hide Fake Ping",
+        description = "Hide fake ping numbers that some servers send, such as 0 or 1 on Hypixel."
     )
     var hideFalsePing: Boolean = true
 
@@ -1151,6 +1168,74 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     *///?}
 
     override fun hasContent() = shouldShow()
+
+    /** the full preview would cover the other HUDs in the editor, so it only opens while held or selected */
+    val collapsed: Boolean
+        get() = HudManager.isEditorOpen && !HudManager.isSamplingVanilla && !moving && !isSelected(this) && !playerListKeyHeld()
+
+    private var moving = false
+
+    override fun onEditorDragStart() {
+        super.onEditorDragStart()
+        moving = true
+    }
+
+    override fun onEditorDragEnd() {
+        super.onEditorDragEnd()
+        moving = false
+    }
+
+    // the collapsed box shares the top centre with the boss bar, so it is drawn and hit-tested below it instead.
+    // The saved position is untouched: the editor only writes positions back from y for selected or dragged HUDs,
+    // which never collapse. Without the selection API a selected HUD can't be told apart, so nothing is shifted there
+    override var y: Float
+        get() = super.y + collapsedShift()
+        set(v) {
+            super.y = v
+        }
+
+    private fun collapsedShift(): Float {
+        if (selectionGetter == null || !collapsed) return 0f
+        val boss = Huds.bossBar
+        if (!boss.isVisible.value) return 0f
+        val top = super.y
+        val bossBottom = boss.y + boss.scaledHeight
+        val overlaps = boss.x < x + scaledWidth && x < boss.x + boss.scaledWidth && boss.y < top + scaledHeight && top < bossBottom
+        return if (overlaps) bossBottom - top else 0f
+    }
+
+    // the editor screen keeps key presses from reaching the key mapping, so the key is read from OneConfig's input state
+    //? if > 1.8.9 {
+    private fun playerListKeyHeld(): Boolean {
+        val name = mc.options.keyPlayerList.saveString()
+        return name.startsWith("key.keyboard.") && InputConstants.getKey(name).value in KeybindManager.heldKeys
+    }
+
+    private fun playerListKeyName(): String = mc.options.keyPlayerList.translatedKeyMessage.string
+    //?} else {
+    /*private fun playerListKeyHeld(): Boolean = mc.options.playerListKey.keyCode.let { it > 0 && Keyboard.isKeyDown(it) }
+
+    private fun playerListKeyName(): String = Keyboard.getKeyName(mc.options.playerListKey.keyCode) ?: "Tab"
+    *///?}
+
+    private fun placeholderText() = "Tab List (hold ${playerListKeyName()})"
+
+    @Composable
+    override fun Content() {
+        key(recompose) {
+            if (collapsed) {
+                val text = placeholderText()
+                val s = elementScale
+                val pad = PLACEHOLDER_PAD * s
+                PolyCanvas(PolyModifier.size(boxWidth, boxHeight)) { x, y, w, h ->
+                    renderer.rect(x, y, w, h, PLACEHOLDER_BG, 0f)
+                    mcText(text, x + contentOffsetX + pad, y + contentOffsetY + pad, -1, true, s)
+                }
+            } else {
+                HudCapture.Replay(this, boxWidth, boxHeight)
+            }
+        }
+    }
 
     fun foreignBounds(): TabListCompat.Bounds? {
         if (previewing) return null
@@ -1344,19 +1429,33 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     }
 
     override fun measuredWidth(): Float = try {
-        size()?.first ?: naturalWidth
+        if (collapsed) mc.font.width(placeholderText()) + PLACEHOLDER_PAD * 2f
+        else size()?.first ?: naturalWidth
     } catch (_: Throwable) {
         naturalWidth
     }
 
     override fun measuredHeight(): Float = try {
-        size()?.second ?: naturalHeight
+        if (collapsed) mc.font.lineHeight + PLACEHOLDER_PAD * 2f
+        else size()?.second ?: naturalHeight
     } catch (_: Throwable) {
         naturalHeight
     }
 
     private companion object {
         const val PREVIEW_PLAYER_LIMIT = 20
+        const val PLACEHOLDER_PAD = 2f
+        val PLACEHOLDER_BG = 0x80000000.toInt()
+
+        // ponytail: reflection because VanillaHUD builds against OneConfig 1.9.3, call HudManager.editorSelection
+        // directly once deps.oneconfig is 1.9.5 or newer. Older OneConfig only opens the preview while Tab is held
+        private val selectionGetter = try {
+            HudManager::class.java.getMethod("getEditorSelection")
+        } catch (_: NoSuchMethodException) {
+            null
+        }
+
+        fun isSelected(hud: Hud): Boolean = (selectionGetter?.invoke(HudManager) as? Set<*>)?.any { it === hud } == true
 
         // Stable instances so the header/footer measure cache also hits while previewing.
         //? if > 1.8.9 {

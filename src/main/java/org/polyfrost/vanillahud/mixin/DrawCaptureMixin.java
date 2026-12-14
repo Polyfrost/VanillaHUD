@@ -3,12 +3,16 @@ package org.polyfrost.vanillahud.mixin;
 //? if >=1.21.8 {
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+//? if >=26.4 {
+import net.minecraft.client.gui.GuiPipeline;
+//?} else {
+/*import com.mojang.blaze3d.pipeline.RenderPipeline;
+import net.minecraft.client.renderer.RenderPipelines;
+*///?}
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
 import net.minecraft.resources.Identifier;
@@ -22,6 +26,15 @@ import org.polyfrost.vanillahud.render.HudCapture;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import org.spongepowered.asm.mixin.injection.At;
+//? if >=26 {
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
+import net.minecraft.client.renderer.state.gui.GuiTextRenderState;
+//?} else {
+/*import net.minecraft.client.gui.render.state.GuiRenderState;
+import net.minecraft.client.gui.render.state.GuiTextRenderState;
+*///?}
 
 @Mixin(value = GuiGraphicsExtractor.class, priority = 1500)
 public abstract class DrawCaptureMixin {
@@ -35,7 +48,38 @@ public abstract class DrawCaptureMixin {
         return (GuiGraphicsExtractor) (Object) this;
     }
 
-    @WrapMethod(method = "blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIII)V")
+    //? if >=26.4 {
+    @WrapMethod(method = "blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIII)V")
+    private void vanillahud$sprite(GuiPipeline pipeline, TextureAtlasSprite sprite, int x, int y, int w, int h, int color, Operation<Void> original) {
+        if (pipeline == GuiPipeline.TEXTURED && HudCapture.INSTANCE.getCapturing() &&
+                getSpriteScaling(sprite) instanceof GuiSpriteScaling.Stretch &&
+                HudCapture.sprite(vanillahud$self(), sprite, x, y, w, h, color)) return;
+        original.call(pipeline, sprite, x, y, w, h, color);
+    }
+
+    @WrapMethod(method = "blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIIIIIII)V")
+    private void vanillahud$spritePart(GuiPipeline pipeline, TextureAtlasSprite sprite, int texW, int texH, int u, int v, int x, int y, int w, int h, int color, Operation<Void> original) {
+        if (pipeline == GuiPipeline.TEXTURED && HudCapture.sprite(vanillahud$self(), sprite, texW, texH, u, v, w, h, x, y, w, h, color)) return;
+        original.call(pipeline, sprite, texW, texH, u, v, x, y, w, h, color);
+    }
+
+    @WrapMethod(method = "innerBlit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V")
+    private void vanillahud$texture(GuiPipeline pipeline, Identifier id, int x0, int x1, int y0, int y1, float u0, float u1, float v0, float v1, int color, Operation<Void> original) {
+        if (pipeline == GuiPipeline.TEXTURED && HudCapture.texture(vanillahud$self(), id, x0, x1, y0, y1, u0, u1, v0, v1, color)) return;
+        original.call(pipeline, id, x0, x1, y0, y1, u0, u1, v0, v1, color);
+    }
+
+    @WrapMethod(method = "blitNineSlicedSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/client/resources/metadata/gui/GuiSpriteScaling$NineSlice;IIIII)V")
+    private void vanillahud$nineSlice(GuiPipeline pipeline, TextureAtlasSprite sprite, GuiSpriteScaling.NineSlice scaling, int x, int y, int w, int h, int color, Operation<Void> original) {
+        HudCapture.nineSlice = sprite;
+        try {
+            original.call(pipeline, sprite, scaling, x, y, w, h, color);
+        } finally {
+            HudCapture.nineSlice = null;
+        }
+    }
+    //?} else {
+    /*@WrapMethod(method = "blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIII)V")
     private void vanillahud$sprite(RenderPipeline pipeline, TextureAtlasSprite sprite, int x, int y, int w, int h, int color, Operation<Void> original) {
         if (pipeline == RenderPipelines.GUI_TEXTURED && HudCapture.INSTANCE.getCapturing() &&
                 getSpriteScaling(sprite) instanceof GuiSpriteScaling.Stretch &&
@@ -43,19 +87,19 @@ public abstract class DrawCaptureMixin {
         original.call(pipeline, sprite, x, y, w, h, color);
     }
 
-    @WrapMethod(method = "blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIIIIIII)V")
+    @WrapMethod(method = "blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIIIIIII)V")
     private void vanillahud$spritePart(RenderPipeline pipeline, TextureAtlasSprite sprite, int texW, int texH, int u, int v, int x, int y, int w, int h, int color, Operation<Void> original) {
         if (pipeline == RenderPipelines.GUI_TEXTURED && HudCapture.sprite(vanillahud$self(), sprite, texW, texH, u, v, w, h, x, y, w, h, color)) return;
         original.call(pipeline, sprite, texW, texH, u, v, x, y, w, h, color);
     }
 
-    @WrapMethod(method = "innerBlit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V")
+    @WrapMethod(method = "innerBlit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V")
     private void vanillahud$texture(RenderPipeline pipeline, Identifier id, int x0, int x1, int y0, int y1, float u0, float u1, float v0, float v1, int color, Operation<Void> original) {
         if (pipeline == RenderPipelines.GUI_TEXTURED && HudCapture.texture(vanillahud$self(), id, x0, x1, y0, y1, u0, u1, v0, v1, color)) return;
         original.call(pipeline, id, x0, x1, y0, y1, u0, u1, v0, v1, color);
     }
 
-    @WrapMethod(method = "blitNineSlicedSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/client/resources/metadata/gui/GuiSpriteScaling$NineSlice;IIIII)V")
+    @WrapMethod(method = "blitNineSlicedSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/client/resources/metadata/gui/GuiSpriteScaling$NineSlice;IIIII)V")
     private void vanillahud$nineSlice(RenderPipeline pipeline, TextureAtlasSprite sprite, GuiSpriteScaling.NineSlice scaling, int x, int y, int w, int h, int color, Operation<Void> original) {
         HudCapture.nineSlice = sprite;
         try {
@@ -64,26 +108,42 @@ public abstract class DrawCaptureMixin {
             HudCapture.nineSlice = null;
         }
     }
+    *///?}
 
-    //? if >=26 {
-    @WrapMethod(method = "innerTiledBlit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIIIFFFFI)V")
+    //? if >=26.4 {
+    @WrapMethod(method = "innerTiledBlit(Lnet/minecraft/client/gui/GuiPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIIIFFFFI)V")
+    private void vanillahud$tiled(GuiPipeline pipeline, GpuTextureView texture, GpuSampler sampler, int tileW, int tileH, int x0, int y0, int x1, int y1, float u0, float u1, float v0, float v1, int color, Operation<Void> original) {
+        if (pipeline == GuiPipeline.TEXTURED && HudCapture.tiled(vanillahud$self(), tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color)) return;
+        original.call(pipeline, texture, sampler, tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color);
+    }
+    //?} elif >=26 {
+    /*@WrapMethod(method = "innerTiledBlit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIIIFFFFI)V")
     private void vanillahud$tiled(RenderPipeline pipeline, GpuTextureView texture, GpuSampler sampler, int tileW, int tileH, int x0, int y0, int x1, int y1, float u0, float u1, float v0, float v1, int color, Operation<Void> original) {
         if (pipeline == RenderPipelines.GUI_TEXTURED && HudCapture.tiled(vanillahud$self(), tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color)) return;
         original.call(pipeline, texture, sampler, tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color);
     }
-    //?} else {
-    /*@WrapMethod(method = "submitTiledBlit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIIIFFFFI)V")
+    *///?} else {
+    /*@WrapMethod(method = "submitTiledBlit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIIIFFFFI)V")
     private void vanillahud$tiled(RenderPipeline pipeline, GpuTextureView texture, GpuSampler sampler, int tileW, int tileH, int x0, int y0, int x1, int y1, float u0, float u1, float v0, float v1, int color, Operation<Void> original) {
         if (pipeline == RenderPipelines.GUI_TEXTURED && HudCapture.tiled(vanillahud$self(), tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color)) return;
         original.call(pipeline, texture, sampler, tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color);
     }
     *///?}
-    @WrapMethod(method = "fill(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;IIIII)V")
+    //? if >=26.4 {
+    @WrapMethod(method = "fill(Lnet/minecraft/client/gui/GuiPipeline;IIIII)V")
+    private void vanillahud$fill(GuiPipeline pipeline, int x0, int y0, int x1, int y1, int color, Operation<Void> original) {
+        if (HeldTooltipBounds.recording) HeldTooltipBounds.fill(vanillahud$self(), x0, y0, x1, y1, color);
+        if (pipeline == GuiPipeline.DEFAULT && HudCapture.fill(vanillahud$self(), x0, y0, x1, y1, color)) return;
+        original.call(pipeline, x0, y0, x1, y1, color);
+    }
+    //?} else {
+    /*@WrapMethod(method = "fill(Lcom/mojang/blaze3d/pipeline/RenderPipeline;IIIII)V")
     private void vanillahud$fill(RenderPipeline pipeline, int x0, int y0, int x1, int y1, int color, Operation<Void> original) {
         if (HeldTooltipBounds.recording) HeldTooltipBounds.fill(vanillahud$self(), x0, y0, x1, y1, color);
         if (pipeline == RenderPipelines.GUI && HudCapture.fill(vanillahud$self(), x0, y0, x1, y1, color)) return;
         original.call(pipeline, x0, y0, x1, y1, color);
     }
+    *///?}
 
     @WrapMethod(method = "enableScissor")
     private void vanillahud$clipStart(int x0, int y0, int x1, int y1, Operation<Void> original) {
@@ -125,6 +185,21 @@ public abstract class DrawCaptureMixin {
         if (HudCapture.text(vanillahud$self(), text, x, y, color, TextShadowHook.apply(shadow))) return;
         original.call(font, text, x, y, color, shadow);
     }
+
+    //? if >=26 {
+    @WrapOperation(
+            method = "text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/state/gui/GuiRenderState;addText(Lnet/minecraft/client/renderer/state/gui/GuiTextRenderState;)V")
+    )
+    //?} else {
+    /*@WrapOperation(
+            method = "drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/state/GuiRenderState;submitText(Lnet/minecraft/client/gui/render/state/GuiTextRenderState;)V")
+    )
+    *///?}
+    private void vanillahud$deferUncapturedText(GuiRenderState state, GuiTextRenderState text, Operation<Void> original) {
+        if (!HudCapture.deferText(text)) original.call(state, text);
+    }
 }
 //?} elif > 1.8.9 {
 /*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
@@ -139,13 +214,20 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import org.joml.Matrix4f;
 import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.polyfrost.vanillahud.render.HudCapture;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
+import java.util.ArrayDeque;
+import java.util.function.Consumer;
+
 @Mixin(value = GuiGraphicsExtractor.class, priority = 1500)
 public abstract class DrawCaptureMixin {
+    @Unique
+    private final ArrayDeque<int[]> vanillahud$clips = new ArrayDeque<>();
+
     @Unique
     private GuiGraphicsExtractor vanillahud$self() {
         return (GuiGraphicsExtractor) (Object) this;
@@ -208,12 +290,14 @@ public abstract class DrawCaptureMixin {
     @WrapMethod(method = "enableScissor")
     private void vanillahud$clipStart(int x0, int y0, int x1, int y1, Operation<Void> original) {
         HudCapture.clipStart(vanillahud$self(), x0, y0, x1, y1);
+        vanillahud$clips.addLast(new int[]{x0, y0, x1, y1});
         original.call(x0, y0, x1, y1);
     }
 
     @WrapMethod(method = "disableScissor")
     private void vanillahud$clipEnd(Operation<Void> original) {
         HudCapture.clipEnd();
+        vanillahud$clips.pollLast();
         original.call();
     }
 
@@ -237,7 +321,28 @@ public abstract class DrawCaptureMixin {
     private int vanillahud$sequence(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow, Operation<Integer> original) {
         boolean drop = TextShadowHook.apply(shadow);
         if (HudCapture.text(vanillahud$self(), text, x, y, color, drop)) return x + font.width(text) + (drop ? 1 : 0);
+        if (HudCapture.canDeferText() && HudCapture.deferText(vanillahud$redraw(font, text, x, y, color, drop))) {
+            return x + font.width(text) + (drop ? 1 : 0);
+        }
         return original.call(font, text, x, y, color, shadow);
+    }
+
+    @Unique
+    private Consumer<GuiGraphicsExtractor> vanillahud$redraw(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow) {
+        Matrix4f pose = new Matrix4f(vanillahud$self().pose().last().pose());
+        int[][] clips = vanillahud$clips.toArray(new int[0][]);
+        float[] tint = RenderSystem.getShaderColor().clone();
+        return g -> {
+            for (int[] c : clips) g.enableScissor(c[0], c[1], c[2], c[3]);
+            float[] old = RenderSystem.getShaderColor().clone();
+            RenderSystem.setShaderColor(tint[0], tint[1], tint[2], tint[3]);
+            g.pose().pushPose();
+            g.pose().last().pose().set(pose);
+            g.drawString(font, text, x, y, color, shadow);
+            g.pose().popPose();
+            RenderSystem.setShaderColor(old[0], old[1], old[2], old[3]);
+            for (int i = 0; i < clips.length; i++) g.disableScissor();
+        };
     }
 }
 *///?} else {
