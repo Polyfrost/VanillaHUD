@@ -233,19 +233,23 @@ public abstract class GuiEditorMixin {
             //?}
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;getPlayerMode()Lnet/minecraft/world/level/GameType;", ordinal = 0))
     private GameType vanillahud$forceHotbarInSpectator(GameType original) {
-        return original == GameType.SPECTATOR && Huds.INSTANCE.getHotbar().getPreviewing() ? GameType.SURVIVAL : original;
+        if (original != GameType.SPECTATOR) return original;
+        boolean previewing = Huds.INSTANCE.getHotbar().getPreviewing()/*? if >=26.4 {*/ || Huds.INSTANCE.getHeldItemTooltip().getPreviewing()/*?}*/;
+        return previewing ? GameType.SURVIVAL : original;
     }
 
-    @ModifyExpressionValue(
+    //? if <26.4 {
+    /*@ModifyExpressionValue(
             //? if <26 {
-            /*method = "renderHotbarAndDecorations",
-            *///?} else {
+            /^method = "renderHotbarAndDecorations",
+            ^///?} else {
              method = "extractHotbarAndDecorations",
             //?}
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;getPlayerMode()Lnet/minecraft/world/level/GameType;", ordinal = 1))
     private GameType vanillahud$forceItemNameInSpectator(GameType original) {
         return original == GameType.SPECTATOR && Huds.INSTANCE.getHeldItemTooltip().getPreviewing() ? GameType.SURVIVAL : original;
     }
+    *///?}
 
     @ModifyExpressionValue(
             //? if <26 {
