@@ -120,6 +120,7 @@ object HudTransform {
         var elementScale = 1f
         var offX = 0f
         var offY = 0f
+        var lift = 0f
         var rev = 0
         var foreignRev = 0
         var scoreboardRev = 0
@@ -203,6 +204,7 @@ object HudTransform {
             p.elementScale = src.elementScale
             p.offX = src.contentOffsetX
             p.offY = src.contentOffsetY
+            p.lift = src.contentLift()
         }
         p.frame = VanillaHud.frame
         val hud = p.hud
@@ -246,7 +248,7 @@ object HudTransform {
         val pose = graphics.pose()
         val drawn = s * elementScale
         val contentX = gx + p.offX * s
-        val contentY = gy + p.offY * s
+        val contentY = gy + p.offY * s - p.lift
         HudCapture.place(p.hx, p.hy, gx, gy, s, contentX, contentY)
         //? if <=1.21.5 && >1.8.9 {
         /*pose.translate(contentX, contentY, 0f)

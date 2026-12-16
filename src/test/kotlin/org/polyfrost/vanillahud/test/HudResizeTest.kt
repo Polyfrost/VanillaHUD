@@ -195,6 +195,38 @@ class HudResizeTest {
     }
 
     @Test
+    fun `armor placed by hand on top of the hearts goes up with their extra rows`() {
+        screen(640, 360)
+        val huds = cluster()
+        huds.forEach(::settled)
+        val health = huds[1]
+        val armor = huds[2]
+        StatRows.healthRowsOverride = 3
+        measured(huds)
+        assertEquals(0f, armor.contentLift(), 0.01f, "docked armor already sits above the rows")
+
+        StatRows.healthRowsOverride = 1
+        measured(huds)
+        val ax = armor.x
+        val ay = armor.y
+        armor.cancelForceDefault()
+        armor.clearAnchor()
+        armor.movedByUser = true
+        armor.x = ax
+        armor.y = ay
+        StatRows.healthRowsOverride = 3
+        measured(huds)
+        assertEquals(ay, armor.y, 0.01f, "armor placed by hand keeps its box")
+        assertEquals(18f, armor.contentLift(), 0.01f, "content clears the two extra rows")
+
+        armor.y = ay - 100f
+        assertEquals(0f, armor.contentLift(), 0.01f, "armor placed away from the hearts stays put")
+        armor.x = health.x + health.width + 50f
+        armor.y = ay
+        assertEquals(0f, armor.contentLift(), 0.01f, "armor beside the hearts stays put")
+    }
+
+    @Test
     fun `a mount's hearts grow the hunger box and leave the air hanging off it`() {
         screen(640, 360)
         val huds = cluster()

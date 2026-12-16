@@ -752,6 +752,9 @@ abstract class VanillaHud(
             return (maxOf(s.staticW, drawn) - drawn) * alignmentFractionX(s.alignment)
         }
 
+    /** screen-space distance the drawn content is raised above where its box puts it */
+    open fun contentLift(): Float = 0f
+
     val contentOffsetY: Float
         get() {
             val s = layoutStyle

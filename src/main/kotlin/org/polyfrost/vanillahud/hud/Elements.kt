@@ -414,6 +414,27 @@ abstract class StatBarHud(
 
     override fun measuredHeight() = naturalHeight + stack()
 
+    /** the bar the game stacks this one on, whose extra rows push it up */
+    protected open val restsOn: StatBarHud? get() = null
+
+    /**
+     * Docked to [restsOn] this bar already moves with its rows. Placed by hand right on top of it
+     * instead, the rows it grows by would cover this bar, so the content goes up with them like vanilla.
+     */
+    override fun contentLift(): Float {
+        val below = restsOn ?: return 0f
+        if (anchorParent === below || quarterTurns != BOTTOM || below.quarterTurns != BOTTOM) return 0f
+        if (!below.shouldDraw()) return 0f
+        val grown = below.stack()
+        if (grown <= 0f) return 0f
+        if (x >= below.x + below.width || x + width <= below.x) return 0f
+        val scale = below.frameScale * below.elementScale
+        val firstRowTop = below.y + below.height - below.naturalHeight * scale
+        val gap = firstRowTop - (y + height)
+        if (gap < -1f || gap > below.naturalHeight * scale) return 0f
+        return grown * scale
+    }
+
     override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) =
         half(screenWidth) + if (rightSide) 10f else -91f
 
@@ -464,6 +485,8 @@ class ArmorHud : StatBarHud("vanillahud-armor.json", "Armor", StatBarHud.ALIGN_L
     override fun rise() = StatRows.healthRise(previewing)
     override fun stack() = 0f
 
+    override val restsOn: StatBarHud? get() = activeOf<HealthHud>()
+
     override val defaultAnchorTarget: VanillaHud? get() = dockedTo<HealthHud>()
 }
 
@@ -505,6 +528,9 @@ class AirHud : StatBarHud("vanillahud-air.json", "Air", StatBarHud.ALIGN_RIGHT, 
     //?} else
     //override fun rise() = StatRows.healthRise(previewing)
     override fun stack() = 0f
+
+    //? if > 1.8.9
+    override val restsOn: StatBarHud? get() = activeOf<HungerHud>()
 
     override val defaultAnchorTarget: VanillaHud? get() = dockedTo<HungerHud>()
 }
