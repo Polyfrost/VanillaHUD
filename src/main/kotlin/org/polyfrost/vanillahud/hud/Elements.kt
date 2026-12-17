@@ -98,6 +98,8 @@ class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Cate
     override val exampleText get() = previewMessage()
     *///?}
 
+    override fun contentLift(): Float = maxOf(liftOverStatRows(), activeOf<HeldItemTooltipHud>()?.liftOfTextAbove(this) ?: 0f)
+
     override fun hasContent() = previewing || hudAccessor == null || hasLiveData()
 
     override fun measuredWidth(): Float = fontWidth() - 1f
@@ -363,6 +365,24 @@ class HotbarHud : RotatableHud("vanillahud-hotbar.json", "Hotbar") {
     }
 }
 
+private val VanillaHud.screenRight get() = x + boxWidth * frameScale
+private val VanillaHud.screenBottom get() = y + boxHeight * frameScale
+
+private const val TEXT_GAP = 2f
+
+private fun BackdropHud.liftOverStatRows(): Float {
+    val half = maxOf(boxWidth, naturalWidth * elementScale) * frameScale / 2f
+    val centre = (x + screenRight) / 2f
+    val bottom = screenBottom
+    var lift = 0f
+    val huds = HudManager.activeInstances
+    for (i in 0 until huds.size) {
+        val bar = huds[i] as? StatBarHud ?: continue
+        lift = maxOf(lift, bar.coveredByRows(centre - half, centre + half, bottom))
+    }
+    return lift
+}
+
 private fun activeHotbar(): HotbarHud? = activeOf<HotbarHud>()
 
 private inline fun <reified T : Hud> activeOf(): T? {
@@ -414,25 +434,37 @@ abstract class StatBarHud(
 
     override fun measuredHeight() = naturalHeight + stack()
 
-    /** the bar the game stacks this one on, whose extra rows push it up */
     protected open val restsOn: StatBarHud? get() = null
 
-    /**
-     * Docked to [restsOn] this bar already moves with its rows. Placed by hand right on top of it
-     * instead, the rows it grows by would cover this bar, so the content goes up with them like vanilla.
-     */
     override fun contentLift(): Float {
         val below = restsOn ?: return 0f
         if (anchorParent === below || quarterTurns != BOTTOM || below.quarterTurns != BOTTOM) return 0f
         if (!below.shouldDraw()) return 0f
         val grown = below.stack()
         if (grown <= 0f) return 0f
-        if (x >= below.x + below.width || x + width <= below.x) return 0f
+        if (x >= below.screenRight || screenRight <= below.x) return 0f
         val scale = below.frameScale * below.elementScale
-        val firstRowTop = below.y + below.height - below.naturalHeight * scale
-        val gap = firstRowTop - (y + height)
+        val firstRowTop = below.screenBottom - below.naturalHeight * scale
+        val gap = firstRowTop - screenBottom
         if (gap < -1f || gap > below.naturalHeight * scale) return 0f
         return grown * scale
+    }
+
+    private fun raisedByRows(): Float {
+        val below = restsOn?.takeIf { it === anchorParent }
+        return grownBy() + contentLift() + (below?.grownBy() ?: 0f)
+    }
+
+    private fun grownBy() = stack() * frameScale * elementScale
+
+    internal fun coveredByRows(left: Float, right: Float, bottom: Float): Float {
+        if (quarterTurns != BOTTOM || !shouldDraw() || hudAccessor != null && !hasContent()) return 0f
+        if (x >= right || screenRight <= left) return 0f
+        val raised = raisedByRows()
+        if (raised <= 0f) return 0f
+        val top = y - contentLift()
+        if (top + raised < bottom - 1f) return 0f
+        return maxOf(0f, bottom + TEXT_GAP * frameScale - top)
     }
 
     override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) =
@@ -658,6 +690,15 @@ class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held Item
 
     override val exampleText get() = previewItem().legacyHoverName
     *///?}
+
+    override fun contentLift(): Float = liftOverStatRows()
+
+    internal fun liftOfTextAbove(text: VanillaHud): Float {
+        if (!shouldDraw()) return 0f
+        val gap = y - text.screenBottom
+        if (gap < -1f || gap > GLYPH_HEIGHT * frameScale) return 0f
+        return liftOverStatRows()
+    }
 
     override fun hasContent() = previewing || hudAccessor == null || hasLiveData()
 

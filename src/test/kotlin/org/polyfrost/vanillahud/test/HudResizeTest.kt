@@ -17,6 +17,7 @@ import org.polyfrost.oneconfig.api.hud.v1.Section
 import org.polyfrost.oneconfig.internal.ui.hud.resetAllHudProperties
 import org.polyfrost.oneconfig.internal.ui.hud.resetHudPosition
 import org.polyfrost.vanillahud.hud.AirHud
+import org.polyfrost.vanillahud.hud.ActionBarHud
 import org.polyfrost.vanillahud.hud.ArmorHud
 import org.polyfrost.vanillahud.hud.ExperienceBarHud
 import org.polyfrost.vanillahud.hud.ExperienceLevelHud
@@ -224,6 +225,39 @@ class HudResizeTest {
         armor.x = health.x + health.width + 50f
         armor.y = ay
         assertEquals(0f, armor.contentLift(), 0.01f, "armor beside the hearts stays put")
+    }
+
+    @Test
+    fun `the item name and action bar go up with the rows that would cover them`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(HeldItemTooltipHud())
+        val bar = fresh(ActionBarHud())
+        val all = huds + name + bar
+        all.forEach(::settled)
+        val armor = huds[2]
+        name.cancelForceDefault()
+        name.clearAnchor()
+        name.movedByUser = true
+        name.x = 320f - name.boxWidth / 2f
+        name.y = 360f - 59f
+
+        StatRows.healthRowsOverride = 1
+        measured(all)
+        assertEquals(0f, name.contentLift(), 0.01f, "one row leaves the item name alone")
+        assertEquals(0f, bar.contentLift(), 0.01f, "one row leaves the action bar alone")
+
+        for (rows in 2..4) {
+            StatRows.healthRowsOverride = rows
+            measured(all)
+            val nameBottom = name.y + name.boxHeight - name.contentLift()
+            val barBottom = bar.y + bar.boxHeight - bar.contentLift()
+            assertTrue(nameBottom <= armor.y, "item name clears the armor over $rows rows")
+            assertTrue(barBottom <= name.y - name.contentLift(), "action bar clears the item name over $rows rows")
+        }
+
+        name.y = 100f
+        assertEquals(0f, name.contentLift(), 0.01f, "an item name placed away from the bars stays put")
     }
 
     @Test
