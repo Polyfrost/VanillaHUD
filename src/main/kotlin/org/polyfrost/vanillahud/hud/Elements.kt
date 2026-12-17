@@ -378,7 +378,7 @@ private fun BackdropHud.liftOverStatRows(): Float {
     val huds = HudManager.activeInstances
     for (i in 0 until huds.size) {
         val bar = huds[i] as? StatBarHud ?: continue
-        lift = maxOf(lift, bar.coveredByRows(centre - half, centre + half, bottom))
+        lift = maxOf(lift, bar.coveredByRows(centre - half, centre + half, y, bottom))
     }
     return lift
 }
@@ -457,14 +457,14 @@ abstract class StatBarHud(
 
     private fun grownBy() = stack() * frameScale * elementScale
 
-    internal fun coveredByRows(left: Float, right: Float, bottom: Float): Float {
+    internal fun coveredByRows(left: Float, right: Float, textTop: Float, bottom: Float): Float {
         if (quarterTurns != BOTTOM || !shouldDraw() || hudAccessor != null && !hasContent()) return 0f
         if (x >= right || screenRight <= left) return 0f
         val raised = raisedByRows()
         if (raised <= 0f) return 0f
         val top = y - contentLift()
-        if (top + raised < bottom - 1f) return 0f
-        return maxOf(0f, bottom + TEXT_GAP * frameScale - top)
+        if (textTop >= top + raised + naturalHeight * frameScale * elementScale) return 0f
+        return (bottom + TEXT_GAP * frameScale - top).coerceIn(0f, raised)
     }
 
     override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) =

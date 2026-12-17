@@ -252,12 +252,41 @@ class HudResizeTest {
             measured(all)
             val nameBottom = name.y + name.boxHeight - name.contentLift()
             val barBottom = bar.y + bar.boxHeight - bar.contentLift()
+            assertEquals((rows - 1f) * StatRows.healthRowHeight(rows), name.contentLift(), 0.01f, "item name goes up as far as $rows rows do")
             assertTrue(nameBottom <= armor.y, "item name clears the armor over $rows rows")
             assertTrue(barBottom <= name.y - name.contentLift(), "action bar clears the item name over $rows rows")
         }
 
         name.y = 100f
         assertEquals(0f, name.contentLift(), 0.01f, "an item name placed away from the bars stays put")
+    }
+
+    @Test
+    fun `at a bigger scale extra rows never bring the armor closer to the text`() {
+        screen(427, 240)
+        val huds = cluster()
+        val name = fresh(HeldItemTooltipHud())
+        val bar = fresh(ActionBarHud())
+        val all = huds + name + bar
+        all.forEach { it.customScale = 1.5f }
+        all.forEach(::settled)
+        val armor = huds[2]
+        name.cancelForceDefault()
+        name.clearAnchor()
+        name.movedByUser = true
+        name.x = 213.5f - name.boxWidth * 0.75f
+        name.y = 165f
+
+        val gaps = (1..4).map { rows ->
+            StatRows.healthRowsOverride = rows
+            screen(427, 240)
+            all.forEach { it.reseedDefaultForScreen() }
+            armor.y - (name.y - name.contentLift()) to armor.y - (bar.y - bar.contentLift())
+        }
+        for (gap in gaps) {
+            assertEquals(gaps[0].first, gap.first, 0.01f, "item name keeps its distance from the armor")
+            assertEquals(gaps[0].second, gap.second, 0.01f, "action bar keeps its distance from the armor")
+        }
     }
 
     @Test
