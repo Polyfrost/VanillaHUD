@@ -371,6 +371,7 @@ private val VanillaHud.screenBottom get() = y + boxHeight * frameScale
 private const val TEXT_GAP = 2f
 
 private fun BackdropHud.liftOverStatRows(): Float {
+    if (previewing) return 0f
     val half = maxOf(boxWidth, naturalWidth * elementScale) * frameScale / 2f
     val centre = (x + screenRight) / 2f
     val bottom = screenBottom
@@ -434,35 +435,48 @@ abstract class StatBarHud(
 
     override fun measuredHeight() = naturalHeight + stack()
 
-    protected open val restsOn: StatBarHud? get() = null
+    protected open val followsRowsBelow: Boolean get() = false
 
-    override fun contentLift(): Float {
-        val below = restsOn ?: return 0f
-        if (anchorParent === below || quarterTurns != BOTTOM || below.quarterTurns != BOTTOM) return 0f
-        if (!below.shouldDraw()) return 0f
-        val grown = below.stack()
-        if (grown <= 0f) return 0f
-        if (x >= below.screenRight || screenRight <= below.x) return 0f
-        val scale = below.frameScale * below.elementScale
-        val firstRowTop = below.screenBottom - below.naturalHeight * scale
-        val gap = firstRowTop - screenBottom
-        if (gap < -1f || gap > below.naturalHeight * scale) return 0f
-        return grown * scale
+    @Include
+    var anchoredOntoRows = false
+
+    override fun restoreDefaultAnchor() {
+        super.restoreDefaultAnchor()
+        anchorOntoRowsBelow()
+    }
+
+    private fun anchorOntoRowsBelow() {
+        if (!followsRowsBelow || anchoredOntoRows || tree == null || previewing()) return
+        if (pinned || effectiveAnchorParent != null) return
+        val below = defaultAnchorTarget as? StatBarHud ?: return
+        if (below.tree == null || below.stack() > 0f) return
+        if (x >= below.screenRight || screenRight <= below.x) return
+        val gap = below.y - screenBottom
+        if (gap < -1f || gap > below.naturalHeight * below.frameScale * below.elementScale) return
+        val keptX = x
+        val keptY = y
+        withSystemPosition {
+            anchorTo(below, defaultAnchorTargetPoint, defaultAnchorPoint)
+            x = keptX
+            y = keptY
+        }
+        anchoredOntoRows = true
     }
 
     private fun raisedByRows(): Float {
-        val below = restsOn?.takeIf { it === anchorParent }
-        return grownBy() + contentLift() + (below?.grownBy() ?: 0f)
+        val below = (anchorParent as? StatBarHud)?.takeIf { anchorPoint.name.startsWith("Top") }
+        return grownBy() + (below?.grownBy() ?: 0f)
     }
 
     private fun grownBy() = stack() * frameScale * elementScale
 
     internal fun coveredByRows(left: Float, right: Float, textTop: Float, bottom: Float): Float {
         if (quarterTurns != BOTTOM || !shouldDraw() || hudAccessor != null && !hasContent()) return 0f
+        if (isDrawnAsVanilla || (anchorParent as? VanillaHud)?.isDrawnAsVanilla == true) return 0f
         if (x >= right || screenRight <= left) return 0f
         val raised = raisedByRows()
         if (raised <= 0f) return 0f
-        val top = y - contentLift()
+        val top = y
         if (textTop >= top + raised + naturalHeight * frameScale * elementScale) return 0f
         return (bottom + TEXT_GAP * frameScale - top).coerceIn(0f, raised)
     }
@@ -517,7 +531,7 @@ class ArmorHud : StatBarHud("vanillahud-armor.json", "Armor", StatBarHud.ALIGN_L
     override fun rise() = StatRows.healthRise(previewing)
     override fun stack() = 0f
 
-    override val restsOn: StatBarHud? get() = activeOf<HealthHud>()
+    override val followsRowsBelow get() = true
 
     override val defaultAnchorTarget: VanillaHud? get() = dockedTo<HealthHud>()
 }
@@ -562,7 +576,7 @@ class AirHud : StatBarHud("vanillahud-air.json", "Air", StatBarHud.ALIGN_RIGHT, 
     override fun stack() = 0f
 
     //? if > 1.8.9
-    override val restsOn: StatBarHud? get() = activeOf<HungerHud>()
+    override val followsRowsBelow get() = true
 
     override val defaultAnchorTarget: VanillaHud? get() = dockedTo<HungerHud>()
 }
@@ -628,7 +642,7 @@ class ExperienceLevelHud : RotatableHud("vanillahud-experience-level.json", "Exp
     override val defaultAnchorTargetPoint get() = HudAnchor.Top
 }
 
-class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held Item Tooltip", Category.INFO) {
+open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held Item Tooltip", Category.INFO) {
     override val previewsBehindMenu: Boolean get() = false
 
     override val drawsUnderChat: Boolean get() = true
@@ -694,7 +708,7 @@ class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held Item
     override fun contentLift(): Float = liftOverStatRows()
 
     internal fun liftOfTextAbove(text: VanillaHud): Float {
-        if (!shouldDraw()) return 0f
+        if (!shouldDraw() || !hasContent()) return 0f
         val gap = y - text.screenBottom
         if (gap < -1f || gap > GLYPH_HEIGHT * frameScale) return 0f
         return liftOverStatRows()

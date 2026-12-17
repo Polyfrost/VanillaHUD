@@ -16,6 +16,7 @@ import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.Section
 import org.polyfrost.oneconfig.internal.ui.hud.resetAllHudProperties
 import org.polyfrost.oneconfig.internal.ui.hud.resetHudPosition
+import org.polyfrost.vanillahud.api.VanillaHudApi
 import org.polyfrost.vanillahud.hud.AirHud
 import org.polyfrost.vanillahud.hud.ActionBarHud
 import org.polyfrost.vanillahud.hud.ArmorHud
@@ -196,35 +197,56 @@ class HudResizeTest {
     }
 
     @Test
-    fun `armor placed by hand on top of the hearts goes up with their extra rows`() {
+    fun `armor left unanchored on the hearts is anchored to them once and goes up with their rows`() {
         screen(640, 360)
         val huds = cluster()
         huds.forEach(::settled)
         val health = huds[1]
-        val armor = huds[2]
-        StatRows.healthRowsOverride = 3
-        measured(huds)
-        assertEquals(0f, armor.contentLift(), 0.01f, "docked armor already sits above the rows")
-
+        val armor = huds[2] as ArmorHud
         StatRows.healthRowsOverride = 1
         measured(huds)
-        val ax = armor.x
+        val ax = armor.x + 3f
         val ay = armor.y
         armor.cancelForceDefault()
         armor.clearAnchor()
         armor.movedByUser = true
+
+        armor.x = ax
+        armor.y = ay - 100f
+        armor.restoreDefaultAnchor()
+        assertFalse(armor.isAnchored, "armor placed away from the hearts stays unanchored")
+        armor.x = health.x + health.width + 50f
+        armor.y = ay
+        armor.restoreDefaultAnchor()
+        assertFalse(armor.isAnchored, "armor beside the hearts stays unanchored")
+
         armor.x = ax
         armor.y = ay
         StatRows.healthRowsOverride = 3
         measured(huds)
-        assertEquals(ay, armor.y, 0.01f, "armor placed by hand keeps its box")
-        assertEquals(18f, armor.contentLift(), 0.01f, "content clears the two extra rows")
+        armor.restoreDefaultAnchor()
+        assertFalse(armor.isAnchored, "not anchored while the hearts have extra rows")
 
-        armor.y = ay - 100f
-        assertEquals(0f, armor.contentLift(), 0.01f, "armor placed away from the hearts stays put")
-        armor.x = health.x + health.width + 50f
-        armor.y = ay
-        assertEquals(0f, armor.contentLift(), 0.01f, "armor beside the hearts stays put")
+        StatRows.healthRowsOverride = 1
+        measured(huds)
+        val placedX = armor.x
+        val placedY = armor.y
+        armor.restoreDefaultAnchor()
+        assertSame(health, armor.anchorParent, "armor on the hearts is anchored to them")
+        assertEquals(placedX, armor.x, 0.01f, "anchoring keeps the armor's x")
+        assertEquals(placedY, armor.y, 0.01f, "anchoring keeps the armor's y")
+
+        StatRows.healthRowsOverride = 3
+        measured(huds)
+        assertEquals(placedY - 18f, armor.y, 0.01f, "the armor box goes up with two extra rows")
+
+        StatRows.healthRowsOverride = 1
+        measured(huds)
+        assertEquals(placedY, armor.y, 0.01f, "the armor box comes back down with the rows")
+
+        armor.clearAnchor()
+        armor.restoreDefaultAnchor()
+        assertFalse(armor.isAnchored, "an anchor removed afterwards stays removed")
     }
 
     @Test
@@ -259,6 +281,81 @@ class HudResizeTest {
 
         name.y = 100f
         assertEquals(0f, name.contentLift(), 0.01f, "an item name placed away from the bars stays put")
+    }
+
+    @Test
+    fun `the editor preview does not lift the item name or action bar`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(HeldItemTooltipHud())
+        val bar = fresh(ActionBarHud())
+        val all = huds + name + bar
+        all.forEach(::settled)
+        name.cancelForceDefault()
+        name.clearAnchor()
+        name.movedByUser = true
+        name.x = 320f - name.boxWidth / 2f
+        name.y = 360f - 59f
+        StatRows.healthRowsOverride = 3
+        measured(all)
+        assertTrue(name.contentLift() > 0f, "three rows lift the item name in game")
+        editorOpen(true)
+        try {
+            assertEquals(0f, name.contentLift(), 0.01f, "item name stays put in the editor")
+            assertEquals(0f, bar.contentLift(), 0.01f, "action bar stays put in the editor")
+        } finally {
+            editorOpen(false)
+        }
+    }
+
+    @Test
+    fun `the action bar stays put over two rows when no item name is shown`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(NoItemNameHud())
+        val bar = fresh(ActionBarHud())
+        val all = huds + name + bar
+        all.forEach(::settled)
+        name.cancelForceDefault()
+        name.clearAnchor()
+        name.movedByUser = true
+        name.x = 320f - name.boxWidth / 2f
+        name.y = 360f - 59f
+        StatRows.healthRowsOverride = 2
+        measured(all)
+        assertEquals(0f, bar.contentLift(), 0.01f)
+    }
+
+    @Test
+    fun `hearts drawn as vanilla give the text no lift`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(HeldItemTooltipHud())
+        val bar = fresh(ActionBarHud())
+        val all = huds + name + bar
+        all.forEach(::settled)
+        name.cancelForceDefault()
+        name.clearAnchor()
+        name.movedByUser = true
+        name.x = 320f - name.boxWidth / 2f
+        name.y = 360f - 59f
+        StatRows.healthRowsOverride = 3
+        measured(all)
+        VanillaHudApi.setDrawnAsVanilla(huds[1].hudId, true)
+        try {
+            assertEquals(0f, name.contentLift(), 0.01f, "item name stays put")
+            assertEquals(0f, bar.contentLift(), 0.01f, "action bar stays put")
+        } finally {
+            VanillaHudApi.clear()
+        }
+    }
+
+    private fun editorOpen(open: Boolean) {
+        HudManager::class.java.getDeclaredField("isEditorOpen").apply { isAccessible = true }.setBoolean(null, open)
+    }
+
+    private class NoItemNameHud : HeldItemTooltipHud() {
+        override fun hasContent() = false
     }
 
     @Test
