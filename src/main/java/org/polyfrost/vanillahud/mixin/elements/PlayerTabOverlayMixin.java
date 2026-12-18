@@ -276,7 +276,8 @@ public abstract class PlayerTabOverlayMixin {
             at = @At(value = "INVOKE", target = "Ljava/lang/Math;min(II)I", ordinal = 0))
     private int vanillahud$fixWidth(int a, int b, Operation<Integer> original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
-        return !hud.isDrawnAsVanilla() && hud.getFixWidth() ? a : original.call(a, b);
+        if (hud.isDrawnAsVanilla()) return original.call(a, b);
+        return hud.getFixWidth() ? a : original.call(a, hud.rowWidthCap(b + 50));
     }
 
     // captures each slot right edge so the name clip below knows where the ping sits
@@ -612,7 +613,8 @@ public abstract class PlayerTabOverlayMixin {
     @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Ljava/lang/Math;min(II)I", ordinal = 1))
     private int vanillahud$fixWidth(int a, int b, Operation<Integer> original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
-        return !hud.isDrawnAsVanilla() && hud.getFixWidth() ? a : original.call(a, b);
+        if (hud.isDrawnAsVanilla()) return original.call(a, b);
+        return hud.getFixWidth() ? a : original.call(a, hud.rowWidthCap(b + 50));
     }
 
     @Inject(method = "renderPing", at = @At("HEAD"), cancellable = true)
