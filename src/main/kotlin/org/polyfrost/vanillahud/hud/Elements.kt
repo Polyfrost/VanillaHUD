@@ -624,7 +624,7 @@ class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held Item
     //?} else {
     /*// 1.8.9 leaves selectedItem null rather than holding an empty stack
     override fun hasLiveData() = hudAccessor?.let {
-        it.lastToolHighlight != null && (!fadeOut || it.itemSelectedTimer > 0)
+        mc.player?.isSpectator == false && it.lastToolHighlight != null && (!fadeOut || it.itemSelectedTimer > 0)
     } == true
 
     fun previewItem(): ItemStack =
