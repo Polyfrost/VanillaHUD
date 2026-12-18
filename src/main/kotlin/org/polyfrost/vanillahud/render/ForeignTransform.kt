@@ -210,6 +210,7 @@ object ForeignTransform {
         //return graphics.guiHeight()
     }
 
+    @JvmStatic
     fun realGuiWidth(): Int {
         //? if >=1.21.8 {
         return (mc.window as? IWindow)?.realWidth() ?: McWindow.guiWidth()

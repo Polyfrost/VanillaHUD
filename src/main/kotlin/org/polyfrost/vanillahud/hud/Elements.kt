@@ -988,10 +988,10 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         TabListManager.ensureLoaded()
     }
 
-    fun rowWidthCap(screenWidth: Int): Int {
+    @JvmOverloads
+    fun rowWidthCap(screenWidth: Int, fallback: Int = screenWidth - 50): Int {
         val drawn = frameScale * elementScale
-        val cap = screenWidth - 50
-        return if (drawn > 0f && drawn < 1f) (cap / drawn).toInt() else cap
+        return if (drawn > 0f && drawn < 1f) ((screenWidth - 50) / drawn).toInt() else fallback
     }
 
     override fun hasBorder() = false

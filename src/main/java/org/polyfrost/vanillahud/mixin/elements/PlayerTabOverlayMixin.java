@@ -18,12 +18,12 @@ import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hud.TabListHud;
 import org.polyfrost.vanillahud.mixin.access.IPlayerTabOverlay;
+import org.polyfrost.vanillahud.render.ForeignTransform;
 import org.polyfrost.vanillahud.render.HudCapture;
 import org.polyfrost.vanillahud.render.TextBackdrop;
 //? if >=1.21.8 {
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.Scoreboard;
-import org.polyfrost.vanillahud.render.ForeignTransform;
 //?}
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -277,7 +277,7 @@ public abstract class PlayerTabOverlayMixin {
     private int vanillahud$fixWidth(int a, int b, Operation<Integer> original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         if (hud.isDrawnAsVanilla()) return original.call(a, b);
-        return hud.getFixWidth() ? a : original.call(a, hud.rowWidthCap(b + 50));
+        return hud.getFixWidth() ? a : original.call(a, hud.rowWidthCap(ForeignTransform.realGuiWidth(), b));
     }
 
     // captures each slot right edge so the name clip below knows where the ping sits
