@@ -3,7 +3,6 @@ package org.polyfrost.vanillahud.mixin.elements;
 //? if = 1.8.9 {
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.minecraft.client.gui.overlay.PlayerTabOverlay;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.Objective;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
@@ -27,12 +26,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.polyfrost.vanillahud.render.HudTransform;
 *///?}
 
-//? if >=26.4 {
 import net.minecraft.client.gui.components.PlayerTabOverlay;
-//?} elif >=26.2 {
-/*import net.minecraft.client.gui.Hud;
-*///?} else {
+//? if <26.2 {
 /*import net.minecraft.client.gui.Gui;
+*///?} elif <26.4 {
+/*import net.minecraft.client.gui.Hud;
 *///?}
 
 // from 26.4 the list decides on its own whether to show
@@ -120,7 +118,7 @@ public class GuiMixinTabList {
     }
 
     @WrapOperation(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/overlay/PlayerTabOverlay;render(ILnet/minecraft/world/scores/Scoreboard;Lnet/minecraft/world/scores/Objective;)V"))
+            target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;render(ILnet/minecraft/world/scores/Scoreboard;Lnet/minecraft/world/scores/Objective;)V"))
     private void vanillahud$tabList(PlayerTabOverlay overlay, int width, Scoreboard scoreboard,
                                     Objective objective, Operation<Void> original) {
         TabListHud hud = Huds.INSTANCE.getTabList();

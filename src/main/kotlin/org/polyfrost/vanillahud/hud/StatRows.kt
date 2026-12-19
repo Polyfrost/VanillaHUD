@@ -55,10 +55,7 @@ object StatRows {
         null
     }
 
-    //? if > 1.8.9 {
     private fun absorptionOf(player: LivingEntity) = player.absorptionAmount
-    //?} else
-    //private fun absorptionOf(player: LivingEntity) = player.absorption
 
     fun mountRows(): Int {
         mountRowsOverride?.let { return it }

@@ -77,7 +77,7 @@ public abstract class PlayerTabOverlayMixin {
 // The previewed header and footer are picked in the element mixin, next to the show toggles.
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.google.common.collect.Ordering;
-import net.minecraft.client.gui.overlay.PlayerTabOverlay;
+import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hud.TabListHud;
