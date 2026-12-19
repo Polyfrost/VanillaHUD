@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Requires OneConfig 1.12.1 and PolyCompose 3.2.1
+- HUD drawing allocates less with Polydium installed
 
 ## [3.5.27] - 2026-12-24
 
