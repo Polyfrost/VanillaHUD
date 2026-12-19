@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Listed Minecraft 26.4.1 as supported on Modrinth and CurseForge
 - Requires OneConfig 1.12.1 and PolyCompose 3.2.1
+- HUD drawing allocates less with Polydium installed
 
 ### Fixed
 
