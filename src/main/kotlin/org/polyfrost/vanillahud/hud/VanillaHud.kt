@@ -1010,41 +1010,73 @@ private object StyleWrites {
 
 class HudStyle internal constructor() {
     @JvmField var textScale = 1f
+
     @JvmField var padLeft = 0f
+
     @JvmField var padRight = 0f
+
     @JvmField var padTop = 0f
+
     @JvmField var padBottom = 0f
+
     @JvmField var staticWidth = false
+
     @JvmField var staticW = 0f
+
     @JvmField var staticH = 0f
+
     @JvmField var alignment = PolyAlign.Center
+
     @JvmField var bgRadius = 0f
+
     @JvmField var hidden = false
 
     @JvmField var caseType = 0
+
     @JvmField var textBold = false
+
     @JvmField var textItalic = false
+
     @JvmField var textUnderline = false
+
     @JvmField var font = Font.Minecraft
+
     @JvmField var textColor = 0
+
     @JvmField var textChroma = false
+
     @JvmField var textChromaSpeed = 1f
+
     @JvmField var showShadow = false
+
     @JvmField var fullShadow = false
+
     @JvmField var shadowColor = 0
+
     @JvmField var shadowChroma = false
+
     @JvmField var shadowChromaSpeed = 1f
+
     @JvmField var shadowOffsetX = 0f
+
     @JvmField var shadowOffsetY = 0f
+
     @JvmField var prefix = ""
 
     @JvmField var showBackground = false
+
     @JvmField var bgColor = 0
+
     @JvmField var bgChroma = false
+
     @JvmField var bgChromaSpeed = 1f
+
     @JvmField var borderEnabled = false
+
     @JvmField var borderColor = 0
+
     @JvmField var borderChroma = false
+
     @JvmField var borderChromaSpeed = 1f
 }
 

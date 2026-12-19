@@ -45,9 +45,9 @@ import org.joml.Matrix3x2fStack;
 //? if <1.21.6 {
 /*import com.mojang.blaze3d.vertex.PoseStack;
 *///?}
-//? if <1.21.4 {
-/*import com.mojang.blaze3d.systems.RenderSystem;
-*///?}
+   //? if <1.21.4 {
+   /*import com.mojang.blaze3d.systems.RenderSystem;
+   *///?}
 
 @Mixin(value = PlayerTabOverlay.class, priority = 1100)
 public abstract class PlayerTabOverlayMixin {
@@ -62,7 +62,7 @@ public abstract class PlayerTabOverlayMixin {
             at = @At(value = "INVOKE", target = "Ljava/util/stream/Stream;limit(J)Ljava/util/stream/Stream;")
     )
     private Stream<PlayerInfo> vanillahud$selfAtTopAndLimit(Stream<PlayerInfo> stream, long original,
-                                                           Operation<Stream<PlayerInfo>> op) {
+            Operation<Stream<PlayerInfo>> op) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         if (hud.isDrawnAsVanilla()) return op.call(stream, original);
         long limit = hud.getPlayerLimit();
@@ -124,7 +124,7 @@ public abstract class PlayerTabOverlayMixin {
 
     @Unique
     private static void vanillahud$fill(Operation<Void> original, GuiGraphicsExtractor graphics, TabListHud hud, int x0, int y0, int x1, int y1, int color,
-                                        boolean roundTop, boolean roundBottom) {
+            boolean roundTop, boolean roundBottom) {
         if ((color >>> 24) == 0) return;
         TextBackdrop.roundedSegment(graphics, x0, y0, x1, y1, hud.getRadius(), roundTop, roundBottom,
                 (a, b, c, d) -> original.call(graphics, a, b, c, d, color));
@@ -292,8 +292,8 @@ public abstract class PlayerTabOverlayMixin {
                     target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V",
                     ordinal = 2))
     private void vanillahud$captureSlotRight(GuiGraphicsExtractor graphics, int x1, int y1, int x2, int y2, int color,
-                                             Operation<Void> original,
-                                             @Share("vhTabSlotRight") LocalIntRef slotRight) {
+            Operation<Void> original,
+            @Share("vhTabSlotRight") LocalIntRef slotRight) {
         slotRight.set(x2);
         TabListHud hud = Huds.INSTANCE.getTabList();
         if (hud.isDrawnAsVanilla()) {
@@ -332,7 +332,7 @@ public abstract class PlayerTabOverlayMixin {
     }
     *///?} else {
     private void vanillahud$clipName(GuiGraphicsExtractor graphics, Font font, Component name, int x, int y, int color,
-                                     Operation<Void> original, @Share("vhTabSlotRight") LocalIntRef slotRight) {
+            Operation<Void> original, @Share("vhTabSlotRight") LocalIntRef slotRight) {
         int reserve = vanillahud$pingReserve();
         int clipRight = slotRight.get() - reserve;
         boolean clip = reserve > 0 && clipRight > x && x + this.minecraft.font.width(name) > clipRight;
@@ -350,7 +350,7 @@ public abstract class PlayerTabOverlayMixin {
             //?}
     )
     private void vanillahud$inline$ping(GuiGraphicsExtractor graphics, int slotWidth, int xo, int yo, PlayerInfo info,
-                                        Operation<Void> original) {
+            Operation<Void> original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         if (!hud.isDrawnAsVanilla() && !hud.getShowPing()) return;
         if (!hud.isDrawnAsVanilla() && hud.getNumberPing()) {

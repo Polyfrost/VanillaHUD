@@ -49,8 +49,10 @@ import net.minecraft.client.gui.Hud;
 *///?}
 public class GuiMixinTitle {
     //? if > 1.8.9 {
-    @Shadow private Component title;
-    @Shadow private Component subtitle;
+    @Shadow
+    private Component title;
+    @Shadow
+    private Component subtitle;
 
     //? if >=1.21.8 {
     @Inject(
@@ -132,7 +134,7 @@ public class GuiMixinTitle {
     )
     //? if >=1.21.8 {
     private void vanillahud$titleText(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y,
-                                      int width, int color, Operation<Void> original) {
+            int width, int color, Operation<Void> original) {
     //?} else
     //private int vanillahud$titleText(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int width, int color, Operation<Integer> original) {
         if (TitlePass.getCurrent() == TitlePass.SUBTITLE) {
@@ -179,7 +181,7 @@ public class GuiMixinTitle {
     )
     //? if >=1.21.8 {
     private void vanillahud$subtitleText(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y,
-                                      int width, int color, Operation<Void> original) {
+            int width, int color, Operation<Void> original) {
     //?} else
     //private int vanillahud$subtitleText(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int width, int color, Operation<Integer> original) {
         if (TitlePass.getCurrent() == TitlePass.TITLE) {

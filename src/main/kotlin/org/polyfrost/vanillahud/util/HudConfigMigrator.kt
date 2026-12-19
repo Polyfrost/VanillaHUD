@@ -310,18 +310,21 @@ object HudConfigMigrator {
                 if (file == "vanillahud-title.json") obj.addProperty("textScale", float("titleScale", 4f))
                 if (file == "vanillahud-subtitle.json") obj.addProperty("textScale", float("subtitleScale", 2f))
             }
+
             "vanillahud-scoreboard.json" -> {
                 obj.addProperty("showBackground", true)
                 obj.addProperty("bgColor", color("backgroundColor", 0x4C000000))
                 obj.addProperty("bgRadius", radius)
                 obj.addProperty("showShadow", shadow(0))
             }
+
             TAB_FILE -> {
                 obj.addProperty("showBackground", true)
                 obj.addProperty("bgColor", color("bodyBgColor", 0x80000000.toInt()))
                 obj.addProperty("bgRadius", radius)
                 obj.addProperty("showShadow", shadow(1))
             }
+
             "vanillahud-closedcaptions.json" -> {
                 obj.addProperty("showBackground", true)
                 obj.addProperty("bgColor", color("captionBgColor", 0xCC000000.toInt()))
@@ -329,6 +332,7 @@ object HudConfigMigrator {
                 obj.addProperty("bgRadius", 0f)
                 obj.addProperty("showShadow", shadow(1))
             }
+
             else -> {
                 obj.addProperty("showBackground", false)
                 obj.addProperty("bgRadius", 0f)

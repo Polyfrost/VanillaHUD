@@ -79,7 +79,7 @@ public abstract class GuiEditorMixin {
             //? if <26 {
             /*method = "renderArmor",
             *///?} else {
-             method = "extractArmor",
+            method = "extractArmor",
             //?}
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;getArmorValue()I"))
     private static int vanillahud$forceArmor(int original) {
@@ -138,7 +138,7 @@ public abstract class GuiEditorMixin {
             //? if <26 {
             /*method = "renderOverlayMessage"
             *///?} else {
-             method = "extractOverlayMessage"
+            method = "extractOverlayMessage"
             //?}
     )
     private void vanillahud$forceActionBar(GuiGraphicsExtractor graphics/*? if <26.4 {*//*, DeltaTracker delta *//*?}*/, Operation<Void> original) {
@@ -162,7 +162,7 @@ public abstract class GuiEditorMixin {
             //? if <26 {
             /*method = "renderSelectedItemName"
             *///?} else {
-             method = "extractSelectedItemName"
+            method = "extractSelectedItemName"
             //?}
     )
     private void vanillahud$forceItemName(GuiGraphicsExtractor graphics, Operation<Void> original) {
@@ -183,7 +183,7 @@ public abstract class GuiEditorMixin {
             //? if <26 {
             /*method = "renderSelectedItemName",
             *///?} else {
-             method = "extractSelectedItemName",
+            method = "extractSelectedItemName",
             //?}
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;canHurtPlayer()Z"))
     private boolean vanillahud$forceItemNameOffset(boolean original) {
@@ -194,7 +194,7 @@ public abstract class GuiEditorMixin {
             //? if <26 {
             /*method = "renderTitle"
             *///?} else {
-             method = "extractTitle"
+            method = "extractTitle"
             //?}
     )
     private void vanillahud$forceTitle(GuiGraphicsExtractor graphics/*? if <26.4 {*//*, DeltaTracker delta *//*?}*/, Operation<Void> original) {
@@ -224,7 +224,7 @@ public abstract class GuiEditorMixin {
             //? if <26 {
             /*method = "renderHotbarAndDecorations",
             *///?} else {
-             method = "extractHotbarAndDecorations",
+            method = "extractHotbarAndDecorations",
             //?}
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;canHurtPlayer()Z"))
     private boolean vanillahud$forceHealthHungerAir(boolean original) {
@@ -237,7 +237,7 @@ public abstract class GuiEditorMixin {
             *///?} elif <26 {
             /*method = "renderAirBubbles",
             *///?} else {
-             method = "extractAirBubbles",
+            method = "extractAirBubbles",
             //?}
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;getAirSupply()I"))
     private int vanillahud$forceAir(int original) {
@@ -274,7 +274,7 @@ public abstract class GuiEditorMixin {
             //? if <26 {
             /*method = "renderHotbarAndDecorations",
             *///?} else {
-             method = "extractHotbarAndDecorations",
+            method = "extractHotbarAndDecorations",
             //?}
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;hasExperience()Z"))
     private boolean vanillahud$forceXpHasExperience(boolean original) {
@@ -285,7 +285,7 @@ public abstract class GuiEditorMixin {
             //? if <26 {
             /*method = "renderHotbarAndDecorations",
             *///?} else {
-             method = "extractHotbarAndDecorations",
+            method = "extractHotbarAndDecorations",
             //?}
             at = @At(value = "FIELD", target = "Lnet/minecraft/client/player/LocalPlayer;experienceLevel:I", opcode = Opcodes.GETFIELD))
     private int vanillahud$forceXpLevel(int original) {

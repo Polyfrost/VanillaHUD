@@ -106,7 +106,7 @@ public class GuiMixinHeldItemTooltip {
     )
     //? if >=1.21.8 {
     private void vanillahud$itemNameText(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y,
-                                      int width, int color, Operation<Void> original) {
+            int width, int color, Operation<Void> original) {
     //?} else
     //private int vanillahud$itemNameText(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int width, int color, Operation<Integer> original) {
         HeldItemTooltipHud hud = Huds.INSTANCE.getHeldItemTooltip();

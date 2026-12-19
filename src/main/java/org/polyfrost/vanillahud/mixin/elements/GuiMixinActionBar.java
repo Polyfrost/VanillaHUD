@@ -138,7 +138,7 @@ public class GuiMixinActionBar {
     )
     //? if >=1.21.8 {
     private void vanillahud$actionBarText(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y,
-                                      int width, int color, Operation<Void> original) {
+            int width, int color, Operation<Void> original) {
     //?} else
     //private int vanillahud$actionBarText(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int width, int color, Operation<Integer> original) {
         ActionBarHud hud = Huds.INSTANCE.getActionBar();
