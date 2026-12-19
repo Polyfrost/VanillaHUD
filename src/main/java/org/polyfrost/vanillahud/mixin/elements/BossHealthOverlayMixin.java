@@ -120,7 +120,7 @@ public class BossHealthOverlayMixin {
             )
             *///?}
     )
-            //? if <1.21.6 && >1.8.9 {
+    //? if <1.21.6 && >1.8.9 {
     /*private int vanillahud$bossText(GuiGraphicsExtractor graphics, Font font, Component name, int x, int y, int color, Operation<Integer> original) {
         BossBarHud hud = Huds.INSTANCE.getBossBar();
         if (hud.isDrawnAsVanilla()) return original.call(graphics, font, name, x, y, color);

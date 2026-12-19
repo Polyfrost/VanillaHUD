@@ -11,8 +11,10 @@ import org.spongepowered.asm.mixin.injection.At;
 // must run after the handlers of mods that rescale the window, to replace what they returned
 @Mixin(value = Window.class, priority = 2000)
 public class WindowScaleMixin {
-    @Shadow private int guiScaledWidth;
-    @Shadow private int guiScaledHeight;
+    @Shadow
+    private int guiScaledWidth;
+    @Shadow
+    private int guiScaledHeight;
 
     @ModifyReturnValue(method = "getGuiScaledWidth", at = @At("RETURN"))
     private int vanillahud$realWidth(int original) {

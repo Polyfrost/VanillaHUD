@@ -76,6 +76,7 @@ class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Cate
     override val hugsGlyphs get() = true
     override val naturalWidth get() = 60f
     override val naturalHeight get() = GLYPH_HEIGHT.toFloat()
+
     // vanilla centres the font width, which is a pixel wider than the letters
     override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) = half(screenWidth) - half(width.toInt() + 1)
     override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = screenHeight - 72f
@@ -172,6 +173,7 @@ class BossBarHud : BackdropHud("vanillahud-bossbar.json", "Boss Bar", Category.C
     override val naturalWidth get() = 182f
     override val naturalHeight get() = 30f
     override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) = half(screenWidth) - half(width.toInt())
+
     //? if > 1.8.9 {
     override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = if (renderText) 3f else 12f
     //?} else
@@ -581,6 +583,7 @@ class AirHud : StatBarHud("vanillahud-air.json", "Air", StatBarHud.ALIGN_RIGHT, 
     // 1.8.9 draws the bubbles on the armor row, so they follow the hearts instead of the mount
     //? if > 1.8.9 {
     override fun rise() = StatRows.mountRise()
+
     //?} else {
     /*override fun rise() = StatRows.healthRise(previewing)
     override fun raisedByRows() = when {
@@ -673,6 +676,7 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
     override val hugsGlyphs get() = true
     override val naturalWidth get() = 70f
     override val naturalHeight get() = GLYPH_HEIGHT.toFloat()
+
     // vanilla centres the font width, which is a pixel wider than the letters
     override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) = ((screenWidth - width.toInt() - 1) / 2).toFloat()
     override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = screenHeight - 59f + vanillaDrop
@@ -1215,8 +1219,10 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
 
     override val naturalWidth get() = 200f
     override val naturalHeight get() = 100f
+
     // the background is a pixel wider than the text on each side, which vanilla centres
     override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) = half(screenWidth) - half(width.toInt() - 2) - 1f
+
     // vanilla starts the text at 10 and its background a line above that
     override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = 9f
 
@@ -1463,6 +1469,7 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     //? if > 1.8.9 {
     private var hfHeader: Component? = null
     private var hfFooter: Component? = null
+
     //?} else {
     /*private var hfHeader: Component? = null
     private var hfFooter: Component? = null
@@ -1622,6 +1629,7 @@ abstract class TitleLineHud(hudId: String, title: String) : BackdropHud(hudId, t
     abstract val autoTitleScale: Boolean
     abstract val scale: Float
     protected abstract val placeholder: String
+
     //? if > 1.8.9 {
     protected abstract fun live(): Component?
 
@@ -1651,12 +1659,14 @@ abstract class TitleLineHud(hudId: String, title: String) : BackdropHud(hudId, t
 
     private fun previewString(): String = previewText()
     *///?}
+
     /** where vanilla draws the line from the screen centre, before [scale] applies to it as it does to the text */
     protected abstract val fontY: Float
 
     override val hugsGlyphs get() = true
     override val naturalWidth get() = 120f
     override val naturalHeight get() = GLYPH_HEIGHT * scale
+
     // vanilla halves the font width, a pixel wider than the letters, before scaling it
     override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) =
         half(screenWidth) - half((width / scale).roundToInt() + 1) * scale
@@ -1966,6 +1976,7 @@ object Huds {
     private val scoreboardProvider = ScoreboardHud()
     private val tabListProvider = TabListHud()
     private val bossBarProvider = BossBarHud()
+
     //? if > 1.8.9
     private val statusEffectsProvider = StatusEffectsHud()
     private val closedCaptionsProvider = ClosedCaptionsHud()
@@ -1984,6 +1995,7 @@ object Huds {
     val scoreboard: ScoreboardHud get() = HudTransform.live(scoreboardProvider)
     val tabList: TabListHud get() = HudTransform.live(tabListProvider)
     val bossBar: BossBarHud get() = HudTransform.live(bossBarProvider)
+
     //? if > 1.8.9
     val statusEffects: StatusEffectsHud get() = HudTransform.live(statusEffectsProvider)
     val closedCaptions: ClosedCaptionsHud get() = HudTransform.live(closedCaptionsProvider)

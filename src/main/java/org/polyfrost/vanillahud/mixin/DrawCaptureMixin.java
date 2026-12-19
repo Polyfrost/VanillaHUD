@@ -53,7 +53,8 @@ public abstract class DrawCaptureMixin {
     private void vanillahud$sprite(GuiPipeline pipeline, TextureAtlasSprite sprite, int x, int y, int w, int h, int color, Operation<Void> original) {
         if (pipeline == GuiPipeline.TEXTURED && HudCapture.INSTANCE.getCapturing() &&
                 getSpriteScaling(sprite) instanceof GuiSpriteScaling.Stretch &&
-                HudCapture.sprite(vanillahud$self(), sprite, x, y, w, h, color)) return;
+                HudCapture.sprite(vanillahud$self(), sprite, x, y, w, h, color))
+            return;
         original.call(pipeline, sprite, x, y, w, h, color);
     }
 

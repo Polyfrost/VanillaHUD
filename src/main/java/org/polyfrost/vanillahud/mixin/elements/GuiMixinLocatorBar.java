@@ -69,12 +69,14 @@ public class GuiMixinLocatorBar {
         //if (bar instanceof LocatorBarRenderer && !HudCapture.locatorDrawn) HudCapture.skipped(hud, 1);
     }
 
-    @Unique private ContextualBar vanillahud$locator;
+    @Unique
+    private ContextualBar vanillahud$locator;
 
     @Unique
     private void vanillahud$drawLocatorOverlay(ExperienceBarHud hud, GuiGraphicsExtractor graphics/*? if <26.4 {*//*, DeltaTracker delta *//*?}*/) {
         if (!vanillahud$overlaysLocator(hud)
-                || !Minecraft.getInstance().player.connection.getWaypointManager().hasWaypoints()) return;
+                || !Minecraft.getInstance().player.connection.getWaypointManager().hasWaypoints())
+            return;
         boolean nested = HudCapture.isCapturing(hud);
         if (!nested) HudTransform.begin(graphics, hud, 1);
         if (vanillahud$locator == null) {

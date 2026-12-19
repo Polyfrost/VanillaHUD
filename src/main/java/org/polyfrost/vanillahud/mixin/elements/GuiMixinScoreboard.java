@@ -68,7 +68,7 @@ public class GuiMixinScoreboard {
 
     @Unique
     private static void vanillahud$fill(Operation<Void> original, GuiGraphicsExtractor graphics, ScoreboardHud hud, int x0, int y0, int x1, int y1, int color,
-                                        boolean roundTop, boolean roundBottom) {
+            boolean roundTop, boolean roundBottom) {
         if ((color >>> 24) == 0) return;
         TextBackdrop.roundedSegment(graphics, x0, y0, x1, y1, hud.getRadius(), roundTop, roundBottom,
                 (a, b, c, d) -> original.call(graphics, a, b, c, d, color));

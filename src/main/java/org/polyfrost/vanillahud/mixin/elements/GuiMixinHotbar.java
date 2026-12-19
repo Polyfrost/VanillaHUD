@@ -75,14 +75,19 @@ public abstract class GuiMixinHotbar {
     @Shadow
     protected abstract Player getCameraPlayer();
 
-    @Unique private static final Identifier VANILLAHUD$SELECTION = Identifier.withDefaultNamespace("hud/hotbar_selection");
+    @Unique
+    private static final Identifier VANILLAHUD$SELECTION = Identifier.withDefaultNamespace("hud/hotbar_selection");
 
     // half an item icon so the counter rotation can pivot on the icon centre
-    @Unique private static final float VANILLAHUD$ITEM_HALF = 8f;
+    @Unique
+    private static final float VANILLAHUD$ITEM_HALF = 8f;
 
-    @Unique private boolean vanillahud$active;
-    @Unique private float vanillahud$animSlot;
-    @Unique private boolean vanillahud$animInit;
+    @Unique
+    private boolean vanillahud$active;
+    @Unique
+    private float vanillahud$animSlot;
+    @Unique
+    private boolean vanillahud$animInit;
 
     @Unique
     private void vanillahud$setup(DeltaTracker deltaTracker, HotbarHud hud) {
@@ -208,8 +213,8 @@ public abstract class GuiMixinHotbar {
         HudTransform.end(LegacyDrawContext.INSTANCE);
     }
 
-     // 1.8.9 has no delta tracker to ask, so the slide is paced off wall clock time converted
-     // into ticks to match the easing the newer versions use.
+    // 1.8.9 has no delta tracker to ask, so the slide is paced off wall clock time converted
+    // into ticks to match the easing the newer versions use.
     @Unique
     private void vanillahud$setup(HotbarHud hud) {
         Player player = Minecraft.getInstance().player;
