@@ -3,7 +3,7 @@ package org.polyfrost.vanillahud.compat
 //? if = 1.8.9 {
 /*import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
-import net.minecraft.client.sound.SoundCategory
+import net.minecraft.sounds.SoundSource
 import net.minecraft.client.sound.SoundPool
 import net.minecraft.client.sound.instance.SimpleSoundInstance
 import net.minecraft.resources.Identifier
@@ -30,29 +30,29 @@ object SoundFixCaptions {
     }
 
     fun texts(): List<String> =
-        overlay?.audibleSubtitles?.mapNotNull { (it as? ISubtitleEntry)?.subtitleText }.orEmpty()
+        overlay?.`vanillahud$getAudibleSubtitles`()?.mapNotNull { (it as? ISubtitleEntry)?.`vanillahud$getSubtitleText`() }.orEmpty()
 
-    fun audible(): List<*>? = overlay?.audibleSubtitles
+    fun audible(): List<*>? = overlay?.`vanillahud$getAudibleSubtitles`()
 
-    fun hasLiveData() = overlay?.let { it.showSubtitles && it.subtitles.isNotEmpty() } == true
+    fun hasLiveData() = overlay?.let { it.`vanillahud$getShowSubtitles`() && it.`vanillahud$getSubtitles`().isNotEmpty() } == true
 
     @JvmStatic
     fun render(hud: ISubtitlesHud, previewing: Boolean, draw: Runnable) {
         val player = Minecraft.getInstance().player
         if (!previewing || player == null) {
             if (audibleHoldsDemoEntries) {
-                hud.audibleSubtitles.clear()
+                hud.`vanillahud$getAudibleSubtitles`().clear()
                 audibleHoldsDemoEntries = false
             }
             draw.run()
             return
         }
         audibleHoldsDemoEntries = true
-        val realSubtitles = ArrayList(hud.subtitles)
-        val realShowSubtitles = hud.showSubtitles
-        hud.subtitles.clear()
-        hud.showSubtitles = true
-        val yaw = Math.toRadians(player.yaw.toDouble())
+        val realSubtitles = ArrayList(hud.`vanillahud$getSubtitles`())
+        val realShowSubtitles = hud.`vanillahud$getShowSubtitles`()
+        hud.`vanillahud$getSubtitles`().clear()
+        hud.`vanillahud$setShowSubtitles`(true)
+        val yaw = Math.toRadians(player.yRot.toDouble())
         val forwardX = -sin(yaw)
         val forwardZ = cos(yaw)
         val rightX = -cos(yaw)
@@ -65,14 +65,14 @@ object SoundFixCaptions {
                 id, 1f, 1f,
                 (player.x + offsetX * DEMO_DISTANCE).toFloat(), player.y.toFloat(), (player.z + offsetZ * DEMO_DISTANCE).toFloat(),
             )
-            hud.playSound(sound, SoundPool(id, 1.0, 1.0, SoundCategory.MASTER), Float.POSITIVE_INFINITY)
+            hud.`vanillahud$playSound`(sound, SoundPool(id, 1.0, 1.0, SoundSource.MASTER), Float.POSITIVE_INFINITY)
         }
         try {
             draw.run()
         } finally {
-            hud.subtitles.clear()
-            hud.subtitles.addAll(realSubtitles)
-            hud.showSubtitles = realShowSubtitles
+            hud.`vanillahud$getSubtitles`().clear()
+            hud.`vanillahud$getSubtitles`().addAll(realSubtitles)
+            hud.`vanillahud$setShowSubtitles`(realShowSubtitles)
         }
     }
 

@@ -78,7 +78,7 @@ public abstract class PlayerTabOverlayMixin {
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.google.common.collect.Ordering;
 import net.minecraft.client.gui.overlay.PlayerTabOverlay;
-import net.minecraft.client.network.PlayerInfo;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hud.TabListHud;
 import org.spongepowered.asm.mixin.Mixin;

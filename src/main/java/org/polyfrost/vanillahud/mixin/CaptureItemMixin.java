@@ -24,12 +24,4 @@ public abstract class CaptureItemMixin {
         original.call(font, stack, x, y, text);
     }
 }
-*///?} else {
-import net.minecraft.client.Minecraft;
-import org.spongepowered.asm.mixin.Mixin;
-
-// only 1.8.9 needs this hook, see DrawCaptureMixin
-@Mixin(Minecraft.class)
-public abstract class CaptureItemMixin {
-}
-//?}
+*///?}

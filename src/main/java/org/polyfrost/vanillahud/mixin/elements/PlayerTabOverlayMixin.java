@@ -3,6 +3,7 @@ package org.polyfrost.vanillahud.mixin.elements;
 //? if > 1.8.9 {
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
@@ -17,7 +18,6 @@ import net.minecraft.resources.Identifier;
 import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hud.TabListHud;
-import org.polyfrost.vanillahud.mixin.access.IPlayerTabOverlay;
 import org.polyfrost.vanillahud.render.HudCapture;
 import org.polyfrost.vanillahud.render.TextBackdrop;
 //? if >=1.21.8 {
@@ -29,7 +29,9 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.injection.*;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
@@ -117,7 +119,7 @@ public abstract class PlayerTabOverlayMixin {
 
     @Unique
     private boolean vanillahud$footerPending(TabListHud hud) {
-        return hud.getShowFooter() && (hud.getPreviewing() || ((IPlayerTabOverlay) (Object) this).getFooter() != null);
+        return hud.getShowFooter() && (hud.getPreviewing() || ((PlayerTabOverlay) (Object) this).footer != null);
     }
 
     @Unique
@@ -340,28 +342,20 @@ public abstract class PlayerTabOverlayMixin {
     }
     //?}
 
-    @Inject(
+    @WrapMethod(
             //? if <26 {
-            /*method = "renderPingIcon",
+            /*method = "renderPingIcon"
             *///?} else {
-            method = "extractPingIcon",
+            method = "extractPingIcon"
             //?}
-            at = @At("HEAD"), cancellable = true
     )
-    private void vanillahud$ping(GuiGraphicsExtractor graphics, int slotWidth, int xo, int yo, PlayerInfo info,
-                                 CallbackInfo ci) {
+    private void vanillahud$inline$ping(GuiGraphicsExtractor graphics, int slotWidth, int xo, int yo, PlayerInfo info,
+                                        Operation<Void> original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
-        if (hud.isDrawnAsVanilla()) return;
-        if (!hud.getShowPing()) {
-            ci.cancel();
-            return;
-        }
-        if (hud.getNumberPing()) {
+        if (!hud.isDrawnAsVanilla() && !hud.getShowPing()) return;
+        if (!hud.isDrawnAsVanilla() && hud.getNumberPing()) {
             int ping = info.getLatency();
-            if (hud.hidesPing(ping)) {
-                ci.cancel();
-                return;
-            }
+            if (hud.hidesPing(ping)) return;
             int color = hud.pingColor(ping);
             String str = String.valueOf(ping);
             int w = this.minecraft.font.width(str);
@@ -401,8 +395,9 @@ public abstract class PlayerTabOverlayMixin {
                 pose.popMatrix();
             }
             *///?}
-            ci.cancel();
+            return;
         }
+        original.call(graphics, slotWidth, xo, yo, info);
     }
 
     @WrapWithCondition(
@@ -450,11 +445,11 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.overlay.PlayerTabOverlay;
-import net.minecraft.client.network.PlayerInfo;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.render.model.PlayerModelPart;
-import net.minecraft.scoreboard.Scoreboard;
-import net.minecraft.scoreboard.ScoreboardObjective;
-import net.minecraft.text.Text;
+import net.minecraft.world.scores.Scoreboard;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import org.objectweb.asm.Opcodes;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
@@ -470,11 +465,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = PlayerTabOverlay.class, priority = 1100)
 public abstract class PlayerTabOverlayMixin {
-    @Unique
-    private static void vanillahud$fill(Operation<Void> original, TabListHud hud, int x0, int y0, int x1, int y1, int color) {
-        vanillahud$fill(original, hud, x0, y0, x1, y1, color, false, false);
-    }
-
     @Unique
     private static void vanillahud$fill(Operation<Void> original, TabListHud hud, int x0, int y0, int x1, int y1, int color,
                                         boolean roundTop, boolean roundBottom) {
@@ -512,9 +502,9 @@ public abstract class PlayerTabOverlayMixin {
     }
 
     @ModifyExpressionValue(method = "render", at = @At(value = "FIELD",
-            target = "Lnet/minecraft/client/gui/overlay/PlayerTabOverlay;header:Lnet/minecraft/text/Text;",
+            target = "Lnet/minecraft/client/gui/overlay/PlayerTabOverlay;header:Lnet/minecraft/network/chat/Component;",
             opcode = Opcodes.GETFIELD))
-    private Text vanillahud$header(Text original) {
+    private Component vanillahud$header(Component original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         if (hud.isDrawnAsVanilla()) return original;
         if (!hud.getShowHeader()) return null;
@@ -522,11 +512,11 @@ public abstract class PlayerTabOverlayMixin {
     }
 
     @ModifyExpressionValue(method = "render", at = @At(value = "FIELD",
-            target = "Lnet/minecraft/client/gui/overlay/PlayerTabOverlay;footer:Lnet/minecraft/text/Text;",
+            target = "Lnet/minecraft/client/gui/overlay/PlayerTabOverlay;footer:Lnet/minecraft/network/chat/Component;",
             opcode = Opcodes.GETFIELD))
-    private Text vanillahud$footer(Text original) {
+    private Component vanillahud$footer(Component original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
-        Text footer = hud.isDrawnAsVanilla() ? original : !hud.getShowFooter() ? null : hud.getPreviewing() ? hud.previewFooter(original) : original;
+        Component footer = hud.isDrawnAsVanilla() ? original : !hud.getShowFooter() ? null : hud.getPreviewing() ? hud.previewFooter(original) : original;
         this.vanillahud$hasFooter = footer != null;
         return footer;
     }
@@ -615,34 +605,28 @@ public abstract class PlayerTabOverlayMixin {
         return !hud.isDrawnAsVanilla() && hud.getFixWidth() ? a : original.call(a, b);
     }
 
-    @Inject(method = "renderPing", at = @At("HEAD"), cancellable = true)
-    private void vanillahud$ping(int slotWidth, int xo, int yo, PlayerInfo info, CallbackInfo ci) {
+    @WrapMethod(method = "renderPing")
+    private void vanillahud$inline$ping(int slotWidth, int xo, int yo, PlayerInfo info, Operation<Void> original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
-        if (hud.isDrawnAsVanilla()) return;
-        if (!hud.getShowPing()) {
-            ci.cancel();
+        if (!hud.isDrawnAsVanilla() && !hud.getShowPing()) return;
+        if (!hud.isDrawnAsVanilla() && hud.getNumberPing()) {
+            int ping = info.getPing();
+            if (hud.hidesPing(ping)) return;
+
+            Font font = Minecraft.getInstance().font;
+            String str = String.valueOf(ping);
+            int width = font.width(str);
+            int color = hud.pingColor(ping);
+            if (hud.getPingType() == 1) {
+                font.drawWithShadow(str, (float) (xo + slotWidth - width - 1), (float) yo, color);
+            } else {
+                float x = (float) (2 * (xo + slotWidth) - width - 2);
+                float y = (float) (2 * yo + 4);
+                this.vanillahud$smallPings.add(() -> font.drawWithShadow(str, x, y, color));
+            }
             return;
         }
-        if (!hud.getNumberPing()) return;
-
-        int ping = info.getPing();
-        if (hud.hidesPing(ping)) {
-            ci.cancel();
-            return;
-        }
-
-        Font font = Minecraft.getInstance().font;
-        String str = String.valueOf(ping);
-        int width = font.width(str);
-        int color = hud.pingColor(ping);
-        if (hud.getPingType() == 1) {
-            font.drawWithShadow(str, (float) (xo + slotWidth - width - 1), (float) yo, color);
-        } else {
-            float x = (float) (2 * (xo + slotWidth) - width - 2);
-            float y = (float) (2 * yo + 4);
-            this.vanillahud$smallPings.add(() -> font.drawWithShadow(str, x, y, color));
-        }
-        ci.cancel();
+        original.call(slotWidth, xo, yo, info);
     }
 
     @Unique
@@ -666,7 +650,7 @@ public abstract class PlayerTabOverlayMixin {
     }
 
     @WrapMethod(method = "render", order = 2000)
-    private void vanillahud$drawSmallPings(int width, Scoreboard scoreboard, ScoreboardObjective objective, Operation<Void> original) {
+    private void vanillahud$drawSmallPings(int width, Scoreboard scoreboard, Objective objective, Operation<Void> original) {
         this.vanillahud$smallPings.clear();
         try {
             original.call(width, scoreboard, objective);

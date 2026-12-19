@@ -81,7 +81,10 @@ public abstract class DrawCaptureMixin {
     //?} else {
     /*@WrapMethod(method = "blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIII)V")
     private void vanillahud$sprite(RenderPipeline pipeline, TextureAtlasSprite sprite, int x, int y, int w, int h, int color, Operation<Void> original) {
-        if (pipeline == RenderPipelines.GUI_TEXTURED && HudCapture.INSTANCE.getCapturing() &&
+        // pipelines are singletons, so identity is the exact and cheapest check
+        @SuppressWarnings("ReferenceEquality")
+        boolean textured = pipeline == RenderPipelines.GUI_TEXTURED;
+        if (textured && HudCapture.INSTANCE.getCapturing() &&
                 getSpriteScaling(sprite) instanceof GuiSpriteScaling.Stretch &&
                 HudCapture.sprite(vanillahud$self(), sprite, x, y, w, h, color)) return;
         original.call(pipeline, sprite, x, y, w, h, color);
@@ -89,13 +92,19 @@ public abstract class DrawCaptureMixin {
 
     @WrapMethod(method = "blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIIIIIII)V")
     private void vanillahud$spritePart(RenderPipeline pipeline, TextureAtlasSprite sprite, int texW, int texH, int u, int v, int x, int y, int w, int h, int color, Operation<Void> original) {
-        if (pipeline == RenderPipelines.GUI_TEXTURED && HudCapture.sprite(vanillahud$self(), sprite, texW, texH, u, v, w, h, x, y, w, h, color)) return;
+        // pipelines are singletons, so identity is the exact and cheapest check
+        @SuppressWarnings("ReferenceEquality")
+        boolean textured = pipeline == RenderPipelines.GUI_TEXTURED;
+        if (textured && HudCapture.sprite(vanillahud$self(), sprite, texW, texH, u, v, w, h, x, y, w, h, color)) return;
         original.call(pipeline, sprite, texW, texH, u, v, x, y, w, h, color);
     }
 
     @WrapMethod(method = "innerBlit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V")
     private void vanillahud$texture(RenderPipeline pipeline, Identifier id, int x0, int x1, int y0, int y1, float u0, float u1, float v0, float v1, int color, Operation<Void> original) {
-        if (pipeline == RenderPipelines.GUI_TEXTURED && HudCapture.texture(vanillahud$self(), id, x0, x1, y0, y1, u0, u1, v0, v1, color)) return;
+        // pipelines are singletons, so identity is the exact and cheapest check
+        @SuppressWarnings("ReferenceEquality")
+        boolean textured = pipeline == RenderPipelines.GUI_TEXTURED;
+        if (textured && HudCapture.texture(vanillahud$self(), id, x0, x1, y0, y1, u0, u1, v0, v1, color)) return;
         original.call(pipeline, id, x0, x1, y0, y1, u0, u1, v0, v1, color);
     }
 
@@ -119,13 +128,19 @@ public abstract class DrawCaptureMixin {
     //?} elif >=26 {
     /*@WrapMethod(method = "innerTiledBlit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIIIFFFFI)V")
     private void vanillahud$tiled(RenderPipeline pipeline, GpuTextureView texture, GpuSampler sampler, int tileW, int tileH, int x0, int y0, int x1, int y1, float u0, float u1, float v0, float v1, int color, Operation<Void> original) {
-        if (pipeline == RenderPipelines.GUI_TEXTURED && HudCapture.tiled(vanillahud$self(), tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color)) return;
+        // pipelines are singletons, so identity is the exact and cheapest check
+        @SuppressWarnings("ReferenceEquality")
+        boolean textured = pipeline == RenderPipelines.GUI_TEXTURED;
+        if (textured && HudCapture.tiled(vanillahud$self(), tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color)) return;
         original.call(pipeline, texture, sampler, tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color);
     }
     *///?} else {
     /*@WrapMethod(method = "submitTiledBlit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIIIFFFFI)V")
     private void vanillahud$tiled(RenderPipeline pipeline, GpuTextureView texture, GpuSampler sampler, int tileW, int tileH, int x0, int y0, int x1, int y1, float u0, float u1, float v0, float v1, int color, Operation<Void> original) {
-        if (pipeline == RenderPipelines.GUI_TEXTURED && HudCapture.tiled(vanillahud$self(), tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color)) return;
+        // pipelines are singletons, so identity is the exact and cheapest check
+        @SuppressWarnings("ReferenceEquality")
+        boolean textured = pipeline == RenderPipelines.GUI_TEXTURED;
+        if (textured && HudCapture.tiled(vanillahud$self(), tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color)) return;
         original.call(pipeline, texture, sampler, tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color);
     }
     *///?}
@@ -140,7 +155,10 @@ public abstract class DrawCaptureMixin {
     /*@WrapMethod(method = "fill(Lcom/mojang/blaze3d/pipeline/RenderPipeline;IIIII)V")
     private void vanillahud$fill(RenderPipeline pipeline, int x0, int y0, int x1, int y1, int color, Operation<Void> original) {
         if (HeldTooltipBounds.recording) HeldTooltipBounds.fill(vanillahud$self(), x0, y0, x1, y1, color);
-        if (pipeline == RenderPipelines.GUI && HudCapture.fill(vanillahud$self(), x0, y0, x1, y1, color)) return;
+        // pipelines are singletons, so identity is the exact and cheapest check
+        @SuppressWarnings("ReferenceEquality")
+        boolean untextured = pipeline == RenderPipelines.GUI;
+        if (untextured && HudCapture.fill(vanillahud$self(), x0, y0, x1, y1, color)) return;
         original.call(pipeline, x0, y0, x1, y1, color);
     }
     *///?}
@@ -283,7 +301,10 @@ public abstract class DrawCaptureMixin {
 
     @WrapMethod(method = "fill(Lnet/minecraft/client/renderer/RenderType;IIIIII)V")
     private void vanillahud$fill(RenderType type, int x0, int y0, int x1, int y1, int z, int color, Operation<Void> original) {
-        if ((type == RenderType.gui() || type == RenderType.guiOverlay()) && HudCapture.fill(vanillahud$self(), x0, y0, x1, y1, color)) return;
+        // render types are singletons, so identity is the exact and cheapest check
+        @SuppressWarnings("ReferenceEquality")
+        boolean gui = type == RenderType.gui() || type == RenderType.guiOverlay();
+        if (gui && HudCapture.fill(vanillahud$self(), x0, y0, x1, y1, color)) return;
         original.call(type, x0, y0, x1, y1, z, color);
     }
 

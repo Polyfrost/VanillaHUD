@@ -26,7 +26,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //? if = 1.8.9 {
 /*import org.polyfrost.vanillahud.compat.LegacyDrawContext;
 import org.polyfrost.vanillahud.render.HudTransform;
-import net.minecraft.client.render.platform.GlStateManager;
+import com.mojang.blaze3d.platform.GlStateManager;
 *///?}
 
 //? if <1.21.4 && >1.8.9 {
@@ -38,18 +38,14 @@ import org.polyfrost.vanillahud.render.TitlePass;
 
 //? if >=26.2 {
 import net.minecraft.client.gui.Hud;
-//?} elif > 1.8.9 {
+//?} else {
 /*import net.minecraft.client.gui.Gui;
-*///?} else {
-/*import net.minecraft.client.gui.GameGui;
 *///?}
 
 //? if >=26.2 {
 @Mixin(Hud.class)
-//?} elif > 1.8.9 {
+//?} else {
 /*@Mixin(Gui.class)
-*///?} else {
-/*@Mixin(GameGui.class)
 *///?}
 public class GuiMixinTitle {
     //? if > 1.8.9 {
@@ -256,13 +252,13 @@ public class GuiMixinTitle {
     // transform brackets the region: it opens on the title block's own pushMatrix and closes
     // after the matching popMatrix. Verified against the 1.8.9 bytecode.
     @Inject(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/render/platform/GlStateManager;pushMatrix()V", ordinal = 1))
+            target = "Lcom/mojang/blaze3d/platform/GlStateManager;pushMatrix()V", ordinal = 1))
     private void vanillahud$titleBegin(float tickDelta, CallbackInfo ci) {
         HudTransform.begin(LegacyDrawContext.INSTANCE, Huds.INSTANCE.getTitle());
     }
 
     @Inject(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/render/platform/GlStateManager;popMatrix()V", ordinal = 3,
+            target = "Lcom/mojang/blaze3d/platform/GlStateManager;popMatrix()V", ordinal = 3,
             shift = At.Shift.AFTER))
     private void vanillahud$titleEnd(float tickDelta, CallbackInfo ci) {
         HudTransform.end(LegacyDrawContext.INSTANCE);
@@ -286,11 +282,12 @@ public class GuiMixinTitle {
         }
         GlStateManager.enableBlend();
         int width = font.width(subtitle);
+        int left = -width / 2;
         if (!vanilla) {
             if (hud.getInstantFade()) color |= 0xFF000000;
-            TextBackdrop.draw(ctx, hud, -width / 2, 5, width, 9, color);
+            TextBackdrop.draw(ctx, hud, left, 5, width, 9, color);
         }
-        font.draw(subtitle, (float) (-width / 2), 5.0F, color, vanilla ? vanillahud$subtitleShadow : hud.getTextShadow());
+        font.draw(subtitle, (float) left, 5.0F, color, vanilla ? vanillahud$subtitleShadow : hud.getTextShadow());
         ctx.pose().popMatrix();
         HudTransform.end(ctx);
     }
@@ -303,7 +300,10 @@ public class GuiMixinTitle {
             target = "Lnet/minecraft/client/gui/Font;draw(Ljava/lang/String;FFIZ)I"))
     private int vanillahud$titleDraw(Font font, String text, float x, float y, int color, boolean shadow,
                                      Operation<Integer> original) {
-        if (text == this.subtitle) {
+        // vanilla passes this exact field, and a title equal to the subtitle must not count as it
+        @SuppressWarnings("ReferenceEquality")
+        boolean isSubtitle = text == this.subtitle;
+        if (isSubtitle) {
             vanillahud$subtitleColor = color;
             vanillahud$subtitleShadow = shadow;
             return 0;
@@ -317,7 +317,7 @@ public class GuiMixinTitle {
     }
 
     @Inject(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/render/platform/GlStateManager;scalef(FFF)V", ordinal = 0,
+            target = "Lcom/mojang/blaze3d/platform/GlStateManager;scalef(FFF)V", ordinal = 0,
             shift = At.Shift.AFTER))
     private void vanillahud$titleScale(float tickDelta, CallbackInfo ci) {
         TitleHud hud = Huds.INSTANCE.getTitle();

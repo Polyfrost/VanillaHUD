@@ -136,12 +136,12 @@ object DemoData {
     )
 }
 //?} else {
-/*import net.minecraft.item.Items
-import net.minecraft.scoreboard.Scoreboard
-import net.minecraft.scoreboard.ScoreboardObjective
+/*import net.minecraft.world.item.Items
+import net.minecraft.world.scores.Scoreboard
+import net.minecraft.world.scores.Objective
 import net.minecraft.scoreboard.criterion.ScoreboardCriterion
 import net.minecraft.text.LiteralText
-import net.minecraft.text.Text
+import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 
 // 1.8.9 has no subtitles and no HUD status effects, so only the scoreboard and the boss bar
@@ -155,10 +155,10 @@ object DemoData {
     private const val GOLD = "\u00a76"
     private const val LIGHT_PURPLE = "\u00a7d"
 
-    private var scoreboardObjective: ScoreboardObjective? = null
+    private var scoreboardObjective: Objective? = null
 
     @JvmStatic
-    fun demoScoreboardObjective(): ScoreboardObjective? {
+    fun demoScoreboardObjective(): Objective? {
         scoreboardObjective?.let { return it }
         return try {
             val scoreboard = Scoreboard()
@@ -176,7 +176,7 @@ object DemoData {
         }
     }
 
-    private fun putScore(scoreboard: Scoreboard, objective: ScoreboardObjective, name: String, value: Int) {
+    private fun putScore(scoreboard: Scoreboard, objective: Objective, name: String, value: Int) {
         scoreboard.getScore(name, objective).set(value)
     }
 
@@ -195,13 +195,13 @@ object DemoData {
     fun demoBossName(): String = "Boss Bar"
 
     // stable instances so the measure cache and the renderer agree on the previewed header
-    private val tabHeader: Text = LiteralText("Tab List")
-    private val tabFooter: Text = LiteralText("VanillaHUD")
+    private val tabHeader: Component = LiteralText("Tab List")
+    private val tabFooter: Component = LiteralText("VanillaHUD")
 
     @JvmStatic
-    fun demoTabHeader(): Text = tabHeader
+    fun demoTabHeader(): Component = tabHeader
 
     @JvmStatic
-    fun demoTabFooter(): Text = tabFooter
+    fun demoTabFooter(): Component = tabFooter
 }
 *///?}

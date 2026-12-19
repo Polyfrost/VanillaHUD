@@ -1,8 +1,6 @@
 package org.polyfrost.vanillahud.test
 
-//? if > 1.8.9
-import net.minecraft.SharedConstants
-import net.minecraft.server.Bootstrap
+import org.polyfrost.gradle.test.TestBootstrap
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -91,11 +89,7 @@ class TabRecentreTest {
 
     @Test
     fun `oneconfig loads the dropped x as dead centre`() {
-        //? if > 1.8.9 {
-        SharedConstants.tryDetectVersion()
-        Bootstrap.bootStrap()
-        //?} else
-        //LegacyBootstrap.once()
+        TestBootstrap.run()
         HudManager.guiScreenWidth = 504f
         HudManager.guiScreenHeight = 317f
         val folder = ConfigManager.active().folder

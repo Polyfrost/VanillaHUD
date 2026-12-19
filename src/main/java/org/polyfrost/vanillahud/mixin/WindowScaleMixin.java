@@ -24,11 +24,4 @@ public class WindowScaleMixin {
         return ForeignTransform.realWindow ? this.guiScaledHeight : original;
     }
 }
-//?} else {
-/*import net.minecraft.client.Minecraft;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(Minecraft.class)
-public class WindowScaleMixin {
-}
-*///?}
+//?}

@@ -1,7 +1,7 @@
 package org.polyfrost.vanillahud.compat
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.render.vertex.BufferBuilder
+/*import com.mojang.blaze3d.vertex.BufferBuilder
 import net.minecraft.client.render.vertex.BufferUploader
 import net.minecraft.client.render.vertex.DefaultVertexFormat
 import org.lwjgl.opengl.GL11

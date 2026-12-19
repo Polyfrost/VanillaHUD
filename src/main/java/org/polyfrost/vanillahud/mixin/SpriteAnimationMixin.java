@@ -40,11 +40,4 @@ public abstract class SpriteAnimationMixin implements AnimatedSprite {
         return this.vanillahud$animationState;
     }
 }
-//?} else {
-/*import net.minecraft.client.gui.GameGui;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(GameGui.class)
-public abstract class SpriteAnimationMixin {
-}
-*///?}
+//?}

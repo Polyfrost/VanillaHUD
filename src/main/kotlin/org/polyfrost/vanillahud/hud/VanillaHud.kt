@@ -7,6 +7,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 //?} else {
 /*import org.polyfrost.vanillahud.compat.GuiGraphicsExtractor
 *///?}
+//? if >=26.2 {
+import net.minecraft.client.gui.Hud as McHud
+//?} else
+//import net.minecraft.client.gui.Gui as McHud
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -29,7 +33,6 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import org.polyfrost.vanillahud.api.VanillaHudApi
 import org.polyfrost.vanillahud.compat.ForeignAttribution
-import org.polyfrost.vanillahud.mixin.access.IGui
 import org.polyfrost.vanillahud.render.ForeignPlacement
 import org.polyfrost.vanillahud.render.ForeignTransform
 import org.polyfrost.vanillahud.render.HudCapture
@@ -522,12 +525,12 @@ abstract class VanillaHud(
         placing++
         try {
             val scale = effectiveScale
-            if (screenSame && layoutWidth * scale == seed!!.hudW && layoutHeight * scale == seed.hudH) {
+            if (screenSame && layoutWidth * scale == seed.hudW && layoutHeight * scale == seed.hudH) {
                 measureOwed = false
                 return
             }
             syncRenderedSize()
-            if (screenSame && renderedW == seed!!.hudW && renderedH == seed.hudH) return
+            if (screenSame && renderedW == seed.hudW && renderedH == seed.hudH) return
             val wasDefault = isAtDefaultPosition()
             captureDefaults()
             if (wasDefault) {
@@ -772,12 +775,12 @@ abstract class VanillaHud(
         measureOwed = false
     }
 
-    protected val hudAccessor: IGui?
+    protected val hudAccessor: McHud?
         get() = try {
             //? if >=26.2 {
-            mc.gui.hud as? IGui
+            mc.gui.hud
             //?} else {
-            /*mc.gui as? IGui
+            /*mc.gui
             *///?}
         } catch (_: Throwable) {
             null
@@ -801,6 +804,7 @@ abstract class VanillaHud(
     private var measuredValid = false
     private var measured: Any? = null
 
+    // each caller measures one kind of value, so the stored value is the T it measured last
     @Suppress("UNCHECKED_CAST")
     protected inline fun <T : Any> measureOnce(key: () -> Long, crossinline measure: () -> T?): T? {
         val base = measureKey()
