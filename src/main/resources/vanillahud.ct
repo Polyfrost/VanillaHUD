@@ -1,0 +1,96 @@
+classTweaker v1 official
+
+#? if > 1.8.9 {
+accessible class net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture
+accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture frames Ljava/util/List;
+accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture frameRowSize I
+accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture interpolateFrames Z
+accessible class net/minecraft/client/renderer/texture/SpriteContents$FrameInfo
+accessible field net/minecraft/client/renderer/texture/SpriteContents$FrameInfo index I
+accessible field net/minecraft/client/renderer/texture/SpriteContents$FrameInfo time I
+inject-interface net/minecraft/client/renderer/texture/SpriteContents org/polyfrost/vanillahud/render/AnimatedSprite
+accessible field net/minecraft/client/gui/components/BossHealthOverlay events Ljava/util/Map;
+accessible class net/minecraft/client/gui/components/SubtitleOverlay$Subtitle
+accessible field net/minecraft/client/gui/components/SubtitleOverlay$Subtitle text Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/components/SubtitleOverlay audibleSubtitles Ljava/util/List;
+accessible field net/minecraft/client/gui/components/SubtitleOverlay subtitles Ljava/util/List;
+accessible method net/minecraft/client/gui/components/PlayerTabOverlay getPlayerInfos ()Ljava/util/List;
+accessible field net/minecraft/client/gui/components/PlayerTabOverlay header Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/components/PlayerTabOverlay footer Lnet/minecraft/network/chat/Component;
+#?} else {
+#accessible field net/minecraft/client/gui/overlay/PlayerTabOverlay header Lnet/minecraft/network/chat/Component;
+#accessible field net/minecraft/client/gui/overlay/PlayerTabOverlay footer Lnet/minecraft/network/chat/Component;
+#accessible field net/minecraft/client/gui/overlay/PlayerTabOverlay PLAYER_ORDERING Lcom/google/common/collect/Ordering;
+#?}
+
+#? if >= 1.21.11 {
+accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimationState frame I
+accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimationState subFrame I
+#?} else if > 1.8.9 {
+#accessible class net/minecraft/client/renderer/texture/SpriteContents$Ticker
+#accessible field net/minecraft/client/renderer/texture/SpriteContents$Ticker frame I
+#accessible field net/minecraft/client/renderer/texture/SpriteContents$Ticker subFrame I
+#?}
+
+#? if >= 1.21.8 {
+accessible field com/mojang/blaze3d/platform/Window guiScaledWidth I
+accessible field com/mojang/blaze3d/platform/Window guiScaledHeight I
+#?}
+
+#? if >= 26.2 {
+accessible field net/minecraft/client/gui/Hud title Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/Hud subtitle Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/Hud titleTime I
+accessible field net/minecraft/client/gui/Hud overlayMessageString Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/Hud overlayMessageTime I
+accessible field net/minecraft/client/gui/Hud toolHighlightTimer I
+accessible field net/minecraft/client/gui/Hud lastToolHighlight Lnet/minecraft/world/item/ItemStack;
+accessible field net/minecraft/client/gui/Hud subtitleOverlay Lnet/minecraft/client/gui/components/SubtitleOverlay;
+#?} else if > 1.8.9 {
+#accessible field net/minecraft/client/gui/Gui title Lnet/minecraft/network/chat/Component;
+#accessible field net/minecraft/client/gui/Gui subtitle Lnet/minecraft/network/chat/Component;
+#accessible field net/minecraft/client/gui/Gui titleTime I
+#accessible field net/minecraft/client/gui/Gui overlayMessageString Lnet/minecraft/network/chat/Component;
+#accessible field net/minecraft/client/gui/Gui overlayMessageTime I
+#accessible field net/minecraft/client/gui/Gui toolHighlightTimer I
+#accessible field net/minecraft/client/gui/Gui lastToolHighlight Lnet/minecraft/world/item/ItemStack;
+#accessible field net/minecraft/client/gui/Gui subtitleOverlay Lnet/minecraft/client/gui/components/SubtitleOverlay;
+#?} else {
+#accessible field net/minecraft/client/gui/Gui title Ljava/lang/String;
+#accessible field net/minecraft/client/gui/Gui subtitle Ljava/lang/String;
+#accessible field net/minecraft/client/gui/Gui titleTime I
+#accessible field net/minecraft/client/gui/Gui overlayMessage Ljava/lang/String;
+#accessible field net/minecraft/client/gui/Gui overlayMessageCooldown I
+#accessible field net/minecraft/client/gui/Gui itemSelectedTimer I
+#accessible field net/minecraft/client/gui/Gui selectedItem Lnet/minecraft/world/item/ItemStack;
+#?}
+
+#? if >= 26.4 {
+accessible method net/minecraft/client/gui/Hud extractOverlayMessage (Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V
+accessible method net/minecraft/client/gui/Hud extractTitle (Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V
+accessible method net/minecraft/client/gui/Hud extractEffects (Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V
+accessible method net/minecraft/client/gui/Hud extractSelectedItemName (Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V
+accessible method net/minecraft/client/gui/Hud displayScoreboardSidebar (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/scores/Objective;)V
+accessible method net/minecraft/client/gui/components/PlayerTabOverlay extractContents (Lnet/minecraft/client/gui/GuiGraphicsExtractor;ILnet/minecraft/world/scores/Scoreboard;Lnet/minecraft/world/scores/Objective;)V
+#?} else if >= 26.2 {
+#accessible method net/minecraft/client/gui/Hud extractOverlayMessage (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V
+#accessible method net/minecraft/client/gui/Hud extractTitle (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V
+#accessible method net/minecraft/client/gui/Hud extractEffects (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V
+#accessible method net/minecraft/client/gui/Hud extractSelectedItemName (Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V
+#accessible method net/minecraft/client/gui/Hud displayScoreboardSidebar (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/scores/Objective;)V
+#?} else if >= 26 {
+#accessible method net/minecraft/client/gui/Gui extractOverlayMessage (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V
+#accessible method net/minecraft/client/gui/Gui extractTitle (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V
+#accessible method net/minecraft/client/gui/Gui extractEffects (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V
+#accessible method net/minecraft/client/gui/Gui extractSelectedItemName (Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V
+#accessible method net/minecraft/client/gui/Gui displayScoreboardSidebar (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/scores/Objective;)V
+#?} else if > 1.8.9 {
+#accessible method net/minecraft/client/gui/Gui renderOverlayMessage (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V
+#accessible method net/minecraft/client/gui/Gui renderTitle (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V
+#accessible method net/minecraft/client/gui/Gui renderEffects (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V
+#accessible method net/minecraft/client/gui/Gui renderSelectedItemName (Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V
+#accessible method net/minecraft/client/gui/Gui displayScoreboardSidebar (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/scores/Objective;)V
+#?} else {
+#accessible method net/minecraft/client/gui/Gui renderBossBars ()V
+#accessible method net/minecraft/client/gui/Gui renderScoreboardObjective (Lnet/minecraft/world/scores/Objective;Lnet/minecraft/client/render/Window;)V
+#?}

@@ -1,8 +1,6 @@
 package org.polyfrost.vanillahud.test
 
-//? if > 1.8.9
-import net.minecraft.SharedConstants
-import net.minecraft.server.Bootstrap
+import org.polyfrost.gradle.test.TestBootstrap
 import com.google.gson.JsonParser
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -29,11 +27,7 @@ class HudStyleDefaultsTest {
         @JvmStatic
         @BeforeAll
         fun boot() {
-            //? if > 1.8.9 {
-            SharedConstants.tryDetectVersion()
-            Bootstrap.bootStrap()
-            //?} else
-            //LegacyBootstrap.once()
+            TestBootstrap.run()
         }
     }
 

@@ -9,7 +9,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 //? if >=1.21.8 {
 import org.joml.Matrix3x2f
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
-import org.polyfrost.vanillahud.mixin.access.IWindow
 //?}
 import org.polyfrost.compose.minecraft.platform.McWindow
 import org.polyfrost.vanillahud.hud.VanillaHud
@@ -195,17 +194,19 @@ object ForeignTransform {
     //?}
 
     @JvmStatic
-    fun realGuiWidth(graphics: GuiGraphicsExtractor): Int {
+    // older versions read the size from the draw context
+    fun realGuiWidth(@Suppress("UnusedParameter") graphics: GuiGraphicsExtractor): Int {
         //? if >=1.21.8 {
-        return (mc.window as? IWindow)?.realWidth() ?: graphics.guiWidth()
+        return mc.window.guiScaledWidth
         //?} else
         //return graphics.guiWidth()
     }
 
     @JvmStatic
-    fun realGuiHeight(graphics: GuiGraphicsExtractor): Int {
+    // older versions read the size from the draw context
+    fun realGuiHeight(@Suppress("UnusedParameter") graphics: GuiGraphicsExtractor): Int {
         //? if >=1.21.8 {
-        return (mc.window as? IWindow)?.realHeight() ?: graphics.guiHeight()
+        return mc.window.guiScaledHeight
         //?} else
         //return graphics.guiHeight()
     }
@@ -213,14 +214,14 @@ object ForeignTransform {
     @JvmStatic
     fun realGuiWidth(): Int {
         //? if >=1.21.8 {
-        return (mc.window as? IWindow)?.realWidth() ?: McWindow.guiWidth()
+        return mc.window.guiScaledWidth
         //?} else
         //return McWindow.guiWidth()
     }
 
     fun realGuiHeight(): Int {
         //? if >=1.21.8 {
-        return (mc.window as? IWindow)?.realHeight() ?: McWindow.guiHeight()
+        return mc.window.guiScaledHeight
         //?} else
         //return McWindow.guiHeight()
     }

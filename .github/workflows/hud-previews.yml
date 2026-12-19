@@ -59,7 +59,7 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/mmcp.jar" "https://maven.deftu.dev/releases/dev/deftu/$name/$MMCP_VERSION/$name-$MMCP_VERSION.jar"
 
           JAVA_TOOL_OPTIONS="-Dfabric.noGui=true -Dmmcp.port=25599 -Dfabric.addMods=$RUNNER_TEMP/mmcp.jar" \
-            xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew ":${{ matrix.version }}:runClient" > client.log 2>&1 &
+            xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew ":${{ matrix.version }}-$loader:runClient" > client.log 2>&1 &
           client=$!
           python3 scripts/check-hud-previews.py http://127.0.0.1:25599/mcp shots &
           check=$!

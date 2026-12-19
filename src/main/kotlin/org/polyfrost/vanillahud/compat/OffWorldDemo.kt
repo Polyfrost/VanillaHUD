@@ -7,8 +7,10 @@ import net.minecraft.client.gui.GuiPipeline
 //?} elif >=1.21.6 {
 /*import net.minecraft.client.renderer.RenderPipelines
 *///?}
-//? if >=26
+//? if >=26 {
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.item.Items
+//?}
 import net.minecraft.world.scores.Scoreboard
 //? if >=26
 import org.polyfrost.compose.minecraft.mc.McItemIcons
@@ -16,8 +18,8 @@ import org.polyfrost.vanillahud.render.TitlePass
 //?} else {
 /*import net.minecraft.client.gui.GuiElement
 import net.minecraft.client.render.Window
-import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.scoreboard.Scoreboard
+import com.mojang.blaze3d.platform.GlStateManager
+import net.minecraft.world.scores.Scoreboard
 import org.lwjgl.opengl.GL11
 import org.polyfrost.vanillahud.hud.TitleLineHud
 import org.polyfrost.vanillahud.render.ScoreboardBackground
@@ -30,8 +32,6 @@ import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import org.polyfrost.vanillahud.hud.Huds
 import org.polyfrost.vanillahud.hud.StatBarHud
 import org.polyfrost.vanillahud.hud.VanillaHud
-import org.polyfrost.vanillahud.mixin.access.IGui
-import org.polyfrost.vanillahud.mixin.access.IPlayerTabOverlay
 import org.polyfrost.vanillahud.render.HudCapture
 import org.polyfrost.vanillahud.render.HudTransform
 import org.polyfrost.vanillahud.util.DemoData
@@ -172,7 +172,7 @@ object OffWorldDemo {
     // from 26.1 a stack can't be made until the item components are bound, which only joining a world does on its own
     private fun itemsReady(): Boolean {
         //? if >=26 {
-        if (!Items.DIAMOND_SWORD.builtInRegistryHolder().areComponentsBound()) {
+        if (!BuiltInRegistries.ITEM.wrapAsHolder(Items.DIAMOND_SWORD).areComponentsBound()) {
             McItemIcons.requestAvailability()
             return false
         }
@@ -194,32 +194,34 @@ object OffWorldDemo {
         val gui = mc.gui.hud
         //?} else
         //val gui = mc.gui
-        val access = gui as IGui
         //? if >=1.21.4 && <26.4 {
         /*val delta = mc.deltaTracker
         *///?} elif <1.21.4 {
         /*val delta = mc.timer
         *///?}
         element(graphics, Huds.bossBar) { gui.bossOverlay./*? if >=26 {*/extractRenderState/*?} else {*//*render*//*?}*/(graphics) }
-        element(graphics, Huds.actionBar) { access.invokeOverlayMessage(graphics/*? if <26.4 {*//*, delta*//*?}*/) }
-        if (itemsReady()) element(graphics, Huds.heldItemTooltip) { access.invokeSelectedItemName(graphics) }
-        element(graphics, Huds.closedCaptions) { access.subtitleOverlay./*? if >=26 {*/extractRenderState/*?} else {*//*render*//*?}*/(graphics) }
+        //~ if >=26 'gui.render' -> 'gui.extract'
+        element(graphics, Huds.actionBar) { gui.extractOverlayMessage(graphics/*? if <26.4 {*//*, delta*//*?}*/) }
+        //~ if >=26 'gui.render' -> 'gui.extract'
+        if (itemsReady()) element(graphics, Huds.heldItemTooltip) { gui.extractSelectedItemName(graphics) }
+        element(graphics, Huds.closedCaptions) { gui.subtitleOverlay./*? if >=26 {*/extractRenderState/*?} else {*//*render*//*?}*/(graphics) }
         //? if >=26 {
-        placed(graphics, Huds.statusEffects) { access.invokeEffects(graphics/*? if <26.4 {*//*, delta*//*?}*/) }
+        placed(graphics, Huds.statusEffects) { gui.extractEffects(graphics/*? if <26.4 {*//*, delta*//*?}*/) }
         //?} else
-        //preview(graphics, Huds.statusEffects) { access.invokeEffects(graphics, delta) }
+        //preview(graphics, Huds.statusEffects) { gui.renderEffects(graphics, delta) }
         attempt(graphics, Huds.title) {
             //? if >=1.21.6 {
-            TitlePass.draw(graphics) { access.invokeTitle(graphics/*? if <26.4 {*//*, delta*//*?}*/) }
+            //~ if >=26 'gui.render' -> 'gui.extract'
+            TitlePass.draw(graphics) { gui.extractTitle(graphics/*? if <26.4 {*//*, delta*//*?}*/) }
             //?} else
-            //access.invokeTitle(graphics, delta)
+            //gui.renderTitle(graphics, delta)
         }
         placed(graphics, Huds.scoreboard) {
-            Huds.scoreboard.previewObjective()?.let { access.invokeScoreboardSidebar(graphics, it) }
+            Huds.scoreboard.previewObjective()?.let { gui.displayScoreboardSidebar(graphics, it) }
         }
         if (!Huds.tabList.collapsed) placed(graphics, Huds.tabList) {
             //? if >=26.4 {
-            (gui.tabList as IPlayerTabOverlay).invokeExtractContents(graphics, graphics.guiWidth(), Scoreboard(), null)
+            gui.tabList.extractContents(graphics, graphics.guiWidth(), Scoreboard(), null)
             //?} elif >=26 {
             /*gui.tabList.extractRenderState(graphics, graphics.guiWidth(), Scoreboard(), null)
             *///?} else
@@ -240,20 +242,19 @@ object OffWorldDemo {
     }
 
     private fun elements(graphics: GuiGraphicsExtractor) {
-        val access = mc.gui as IGui
         val window = Window(mc)
-        preview(graphics, Huds.bossBar) { access.invokeBossBars() }
+        preview(graphics, Huds.bossBar) { mc.gui.renderBossBars() }
         preview(graphics, Huds.heldItemTooltip) { mc.gui.renderSelectedItemName(window) }
         if (SoundFixCaptions.loaded) placed(graphics, Huds.closedCaptions) { SoundFixCaptions.drawDemo(graphics, Huds.closedCaptions) }
         placed(graphics, Huds.scoreboard) {
             drewScoreboardImage = scoreboardImage(graphics)
-            Huds.scoreboard.previewObjective()?.let { access.invokeScoreboardSidebar(it, window) }
+            Huds.scoreboard.previewObjective()?.let { mc.gui.renderScoreboardObjective(it, window) }
         }
         if (!Huds.tabList.collapsed) placed(graphics, Huds.tabList) {
-            mc.gui.playerTabOverlay.render(graphics.guiWidth(), Scoreboard(), null)
+            mc.gui.tabList.render(graphics.guiWidth(), Scoreboard(), null)
         }
 
-        // GameGui.render draws these three inline
+        // Gui.render draws these three inline
         placed(graphics, Huds.actionBar) {
             val hud = Huds.actionBar
             val text = hud.previewMessage()

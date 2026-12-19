@@ -7,6 +7,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 //? if >=26.4 {
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 //?}
 //? if > 1.8.9 && <26.4
 //import net.minecraft.client.DeltaTracker;
@@ -14,10 +15,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //? if >=26.2 {
 import net.minecraft.client.gui.Hud;
-//?} elif > 1.8.9 {
+//?} else {
 /*import net.minecraft.client.gui.Gui;
-*///?} else {
-/*import net.minecraft.client.gui.GameGui;
 *///?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -38,10 +37,8 @@ import java.util.Collection;
 
 //? if >=26.2 {
 @Mixin(Hud.class)
-//?} elif > 1.8.9 {
+//?} else {
 /*@Mixin(Gui.class)
-*///?} else {
-/*@Mixin(GameGui.class)
 *///?}
 public abstract class GuiEditorMixin {
 
@@ -258,8 +255,9 @@ public abstract class GuiEditorMixin {
     //? if >=26.4 {
     @WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/Hud;extractSelectedItemName(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
-    private void vanillahud$hideItemNameInSpectator(Hud hud, GuiGraphicsExtractor graphics, Operation<Void> original) {
-        if (Huds.INSTANCE.getHeldItemTooltip().getPreviewing() || Minecraft.getInstance().gameMode.getPlayerMode() != GameType.SPECTATOR) {
+    private void vanillahud$inline$hideItemNameInSpectator(Hud hud, GuiGraphicsExtractor graphics, Operation<Void> original) {
+        MultiPlayerGameMode gameMode = Minecraft.getInstance().gameMode;
+        if (Huds.INSTANCE.getHeldItemTooltip().getPreviewing() || gameMode == null || gameMode.getPlayerMode() != GameType.SPECTATOR) {
             original.call(hud, graphics);
         }
     }
@@ -360,7 +358,7 @@ public abstract class GuiEditorMixin {
             //?}
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z"))
     private boolean vanillahud$forceTabListKey(boolean original) {
-        return Huds.INSTANCE.getTabList().getPreviewing() && !Huds.INSTANCE.getTabList().getCollapsed() || original;
+        return (Huds.INSTANCE.getTabList().getPreviewing() && !Huds.INSTANCE.getTabList().getCollapsed()) || original;
     }
 
     @ModifyExpressionValue(
@@ -400,7 +398,7 @@ public abstract class GuiEditorMixin {
     }
 }
 //?} else {
-/*// 1.8.9 has no extract pass: the action bar and the title are drawn inline in GameGui.render
+/*// 1.8.9 has no extract pass: the action bar and the title are drawn inline in Gui.render
 // and the rest hang off sub methods, so the demo state is swapped in around the method that
 // draws each element and the expressions that gate it are forced open. Every target below
 // was read off the 1.8.9 bytecode.
@@ -408,9 +406,9 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.gui.BossBar;
-import net.minecraft.client.gui.GameGui;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.render.Window;
-import net.minecraft.scoreboard.ScoreboardObjective;
+import net.minecraft.world.scores.Objective;
 import net.minecraft.world.item.ItemStack;
 import org.objectweb.asm.Opcodes;
 import org.polyfrost.oneconfig.api.hud.v1.HudPreview;
@@ -423,7 +421,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(GameGui.class)
+@Mixin(Gui.class)
 public abstract class GuiEditorMixin {
 
     @Shadow private String overlayMessage;
@@ -498,19 +496,19 @@ public abstract class GuiEditorMixin {
 
     // the held item name sits behind a video setting as well as its own timer
     @ModifyExpressionValue(method = "render", at = @At(value = "FIELD",
-            target = "Lnet/minecraft/client/options/GameOptions;itemInHandTooltips:Z", opcode = Opcodes.GETFIELD))
+            target = "Lnet/minecraft/client/Options;itemInHandTooltips:Z", opcode = Opcodes.GETFIELD))
     private boolean vanillahud$forceItemNameEnabled(boolean original) {
         return Huds.INSTANCE.getHeldItemTooltip().getPreviewing() || original;
     }
 
     @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/ClientPlayerInteractionManager;hidesGui()Z", ordinal = 0))
+            target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;hidesGui()Z", ordinal = 0))
     private boolean vanillahud$forceHotbarInSpectator(boolean original) {
         return original && !Huds.INSTANCE.getHotbar().getPreviewing();
     }
 
     @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/ClientPlayerInteractionManager;hidesGui()Z", ordinal = 1))
+            target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;hidesGui()Z", ordinal = 1))
     private boolean vanillahud$forceItemNameInSpectator(boolean original) {
         return original && !Huds.INSTANCE.getHeldItemTooltip().getPreviewing();
     }
@@ -583,19 +581,19 @@ public abstract class GuiEditorMixin {
     }
 
     @ModifyExpressionValue(method = "renderStatusBars", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/entity/living/player/HungerManager;getFoodLevel()I"))
+            target = "Lnet/minecraft/world/food/FoodData;getFoodLevel()I"))
     private int vanillahud$forceFood(int original) {
         return vanillahud$editing() ? vanillahud$held("food", original, original > 0, 20) : original;
     }
 
     @ModifyExpressionValue(method = "renderStatusBars", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/entity/living/player/HungerManager;getLastFoodLevel()I"))
+            target = "Lnet/minecraft/world/food/FoodData;getLastFoodLevel()I"))
     private int vanillahud$forceLastFood(int original) {
         return vanillahud$editing() ? vanillahud$held("lastFood", original, original > 0, 20) : original;
     }
 
     @ModifyExpressionValue(method = "renderStatusBars", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/entity/living/player/HungerManager;getSaturationLevel()F"))
+            target = "Lnet/minecraft/world/food/FoodData;getSaturationLevel()F"))
     private float vanillahud$forceSaturation(float original) {
         return vanillahud$editing() ? vanillahud$held("saturation", original, true, 5F) : original;
     }
@@ -613,7 +611,7 @@ public abstract class GuiEditorMixin {
     }
 
     @ModifyExpressionValue(method = "renderItemSlot", at = @At(value = "FIELD",
-            target = "Lnet/minecraft/entity/living/player/PlayerInventory;items:[Lnet/minecraft/world/item/ItemStack;", opcode = Opcodes.GETFIELD))
+            target = "Lnet/minecraft/world/entity/player/Inventory;items:[Lnet/minecraft/world/item/ItemStack;", opcode = Opcodes.GETFIELD))
     private ItemStack[] vanillahud$forceHotbarItems(ItemStack[] original) {
         return Huds.INSTANCE.getHotbar().showsDemo() ? DemoData.demoHotbar() : original;
     }
@@ -640,9 +638,9 @@ public abstract class GuiEditorMixin {
     // the tab list is hidden unless the key is held, and hidden again on a single player
     // integrated server with no tab objective
     @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/options/KeyBinding;isPressed()Z"))
+            target = "Lnet/minecraft/client/KeyMapping;isDown()Z"))
     private boolean vanillahud$forceTabListKey(boolean original) {
-        return Huds.INSTANCE.getTabList().getPreviewing() && !Huds.INSTANCE.getTabList().getCollapsed() || original;
+        return (Huds.INSTANCE.getTabList().getPreviewing() && !Huds.INSTANCE.getTabList().getCollapsed()) || original;
     }
 
     @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
@@ -653,9 +651,9 @@ public abstract class GuiEditorMixin {
 
     // ordinal 1 is the sidebar lookup: 0 is the team coloured slot and 2 feeds the tab list
     @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/scoreboard/Scoreboard;getDisplayObjective(I)Lnet/minecraft/scoreboard/ScoreboardObjective;",
+            target = "Lnet/minecraft/world/scores/Scoreboard;getDisplayObjective(I)Lnet/minecraft/world/scores/Objective;",
             ordinal = 1))
-    private ScoreboardObjective vanillahud$forceScoreboard(ScoreboardObjective original) {
+    private Objective vanillahud$forceScoreboard(Objective original) {
         return vanillahud$editing() ? Huds.INSTANCE.getScoreboard().previewObjective() : original;
     }
 

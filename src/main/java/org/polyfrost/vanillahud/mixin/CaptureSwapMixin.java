@@ -155,7 +155,7 @@ public class CaptureSwapMixin {
     }
 }
 *///?} else {
-/*import net.minecraft.client.render.GameRenderer;
+/*import net.minecraft.client.renderer.GameRenderer;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
 import org.polyfrost.vanillahud.compat.OffWorldDemo;
 import org.spongepowered.asm.mixin.Mixin;

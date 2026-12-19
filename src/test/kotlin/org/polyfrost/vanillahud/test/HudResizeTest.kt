@@ -1,8 +1,6 @@
 package org.polyfrost.vanillahud.test
 
-//? if > 1.8.9
-import net.minecraft.SharedConstants
-import net.minecraft.server.Bootstrap
+import org.polyfrost.gradle.test.TestBootstrap
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -45,11 +43,7 @@ class HudResizeTest {
         @JvmStatic
         @BeforeAll
         fun boot() {
-            //? if > 1.8.9 {
-            SharedConstants.tryDetectVersion()
-            Bootstrap.bootStrap()
-            //?} else
-            //LegacyBootstrap.once()
+            TestBootstrap.run()
             TitlePositionTest.clearStoredTrees()
             ForceDefaultPosition.invalidate()
         }
@@ -77,6 +71,7 @@ class HudResizeTest {
     private fun <T : VanillaHud> fresh(hud: T): T {
         HudManager.activeInstances.removeAll { it::class == hud::class }
         ConfigManager.active().delete("huds/${hud.id}")
+        // make() returns a new instance of the hud's own class
         @Suppress("UNCHECKED_CAST")
         val instance = hud.make() as T
         instance.useGuiScale = true
@@ -233,7 +228,7 @@ class HudResizeTest {
     }
 
     @Test
-    fun `the item name's background goes up with its text`() {
+    fun `the item name background goes up with its text`() {
         screen(640, 360)
         val huds = cluster()
         val name = fresh(HeldItemTooltipHud())
@@ -416,13 +411,15 @@ class HudResizeTest {
     }
 
     @Test
-    fun `a mount's hearts grow the hunger box and leave the air hanging off it`() {
+    fun `mount hearts grow the hunger box and leave the air hanging off it`() {
         screen(640, 360)
         val huds = cluster()
         huds.forEach(::settled)
         val hunger = huds[3]
         val air = huds[4]
+        //? if > 1.8.9 {
         val gap = hunger.y - air.y
+        //?}
         val bottom = hunger.y + hunger.height
 
         StatRows.mountRowsOverride = 2

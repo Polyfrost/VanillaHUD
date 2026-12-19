@@ -1,16 +1,14 @@
 package org.polyfrost.vanillahud.mixin.elements;
 
-//? if > 1.8.9 {
+//? if >=1.21.6 {
 import org.spongepowered.asm.mixin.Mixin;
 
-//? if >=1.21.6 {
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.Minecraft;
-//? if > 1.8.9 && <26.4
+//? if <26.4
 //import net.minecraft.client.DeltaTracker;
-//? if > 1.8.9
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.contextualbar.ContextualBar;
 //? if >=26.2 {
@@ -28,25 +26,19 @@ import org.polyfrost.vanillahud.render.HudCapture;
 import org.polyfrost.vanillahud.render.HudTransform;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-//?}
 
 //? if >=26.2 {
 import net.minecraft.client.gui.Hud;
-//?} elif > 1.8.9 {
+//?} else {
 /*import net.minecraft.client.gui.Gui;
-*///?} else {
-/*import net.minecraft.client.gui.GameGui;
 *///?}
 
 //? if >=26.2 {
 @Mixin(Hud.class)
-//?} elif > 1.8.9 {
+//?} else {
 /*@Mixin(Gui.class)
-*///?} else {
-/*@Mixin(GameGui.class)
 *///?}
 public class GuiMixinLocatorBar {
-    //? if >=1.21.6 {
     @WrapOperation(
             //? if >=26.4 {
             method = "extractHotbarAndDecorations",
@@ -155,14 +147,5 @@ public class GuiMixinLocatorBar {
         original.call(bar, graphics/*? if <26.4 {*//*, delta *//*?}*/);
         player.experienceProgress = progress;
     }
-    //?}
 }
-//?} else {
-/*// the locator bar arrived in 1.21.6
-import net.minecraft.client.gui.GameGui;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(GameGui.class)
-public class GuiMixinLocatorBar {
-}
-*///?}
+//?}
