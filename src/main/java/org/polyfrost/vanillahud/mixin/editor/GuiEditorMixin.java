@@ -309,7 +309,7 @@ public abstract class GuiEditorMixin {
     }
     //?}
 
-    // PlayerTabOverlayMixin forces these from 26.4 on, where the list decides on its own whether to show
+    // From 26.4, PlayerTabOverlayMixin forces the local-server check and GuiMixinTabList forces the key
     //? if <26.4 {
     /*@ModifyExpressionValue(
             //? if <26 {
