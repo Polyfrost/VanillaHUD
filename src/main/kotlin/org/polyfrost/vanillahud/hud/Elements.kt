@@ -7,10 +7,10 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.scores.Objective
 import net.minecraft.world.scores.PlayerTeam
+import net.minecraft.client.gui.components.PlayerTabOverlay
 //? if > 1.8.9 {
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.components.LerpingBossEvent
-import net.minecraft.client.gui.components.PlayerTabOverlay
 import net.minecraft.world.effect.MobEffectInstance
 import net.minecraft.world.scores.DisplaySlot
 import net.minecraft.world.scores.PlayerScoreEntry
@@ -18,7 +18,6 @@ import net.fabricmc.loader.api.FabricLoader
 //?} else {
 /*import net.minecraft.block.material.Material
 import net.minecraft.client.gui.BossBar
-import net.minecraft.client.gui.overlay.PlayerTabOverlay
 import net.minecraft.scoreboard.ScoreboardScore
 import org.polyfrost.vanillahud.compat.SoundFixCaptions
 import org.polyfrost.vanillahud.mixin.compat.soundfix.ISubtitleEntry
@@ -564,10 +563,7 @@ class ExperienceLevelHud : RotatableHud("vanillahud-experience-level.json", "Exp
     override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) = half(screenWidth) - naturalWidth / 2f
     override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = screenHeight - 35f
 
-    //? if > 1.8.9 {
     override fun hasLiveData() = experienceShown() && (mc.player?.experienceLevel ?: 0) > 0
-    //?} else
-    //override fun hasLiveData() = experienceShown() && (mc.player?.xpLevel ?: 0) > 0
 
     override val homeAnchorX get() = 0.5f
     override val homeAnchorY get() = 1f
@@ -1257,11 +1253,8 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     private fun tabOverlay(): PlayerTabOverlay? = try {
         //? if >=26.2 {
         mc.gui.hud.tabList
-        //?} elif > 1.8.9 {
-        /*mc.gui.tabList
-        *///?} else {
-        /*mc.gui.playerTabOverlay
-        *///?}
+        //?} else
+        //mc.gui.tabList
     } catch (_: Throwable) {
         null
     }

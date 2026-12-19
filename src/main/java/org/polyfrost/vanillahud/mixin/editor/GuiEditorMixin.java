@@ -514,7 +514,7 @@ public abstract class GuiEditorMixin {
     }
 
     @ModifyExpressionValue(method = "renderStatusBars", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/entity/player/Player;getAbsorption()F"))
+            target = "Lnet/minecraft/world/entity/player/Player;getAbsorptionAmount()F"))
     private float vanillahud$forceAbsorption(float original) {
         return vanillahud$editing() ? vanillahud$held("absorption", original, true, 0F) : original;
     }
@@ -575,7 +575,7 @@ public abstract class GuiEditorMixin {
 
     // both reads gate the level text, so neither carries an ordinal on purpose
     @ModifyExpressionValue(method = "renderXpBar", at = @At(value = "FIELD",
-            target = "Lnet/minecraft/client/player/LocalPlayer;xpLevel:I", opcode = Opcodes.GETFIELD))
+            target = "Lnet/minecraft/client/player/LocalPlayer;experienceLevel:I", opcode = Opcodes.GETFIELD))
     private int vanillahud$forceXpLevel(int original) {
         return vanillahud$editing() ? vanillahud$held("xpLevel", original, original > 0, 30) : original;
     }

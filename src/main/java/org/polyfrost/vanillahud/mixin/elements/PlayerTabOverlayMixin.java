@@ -444,7 +444,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.overlay.PlayerTabOverlay;
+import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.render.model.PlayerModelPart;
 import net.minecraft.world.scores.Scoreboard;
@@ -502,7 +502,7 @@ public abstract class PlayerTabOverlayMixin {
     }
 
     @ModifyExpressionValue(method = "render", at = @At(value = "FIELD",
-            target = "Lnet/minecraft/client/gui/overlay/PlayerTabOverlay;header:Lnet/minecraft/network/chat/Component;",
+            target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;header:Lnet/minecraft/network/chat/Component;",
             opcode = Opcodes.GETFIELD))
     private Component vanillahud$header(Component original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
@@ -512,7 +512,7 @@ public abstract class PlayerTabOverlayMixin {
     }
 
     @ModifyExpressionValue(method = "render", at = @At(value = "FIELD",
-            target = "Lnet/minecraft/client/gui/overlay/PlayerTabOverlay;footer:Lnet/minecraft/network/chat/Component;",
+            target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;footer:Lnet/minecraft/network/chat/Component;",
             opcode = Opcodes.GETFIELD))
     private Component vanillahud$footer(Component original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
@@ -522,7 +522,7 @@ public abstract class PlayerTabOverlayMixin {
     }
 
     @WrapOperation(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/overlay/PlayerTabOverlay;fill(IIIII)V", ordinal = 0))
+            target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;fill(IIIII)V", ordinal = 0))
     private void vanillahud$headerBg(int x0, int y0, int x1, int y1, int color, Operation<Void> original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         if (hud.isDrawnAsVanilla()) {
@@ -535,7 +535,7 @@ public abstract class PlayerTabOverlayMixin {
     }
 
     @WrapOperation(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/overlay/PlayerTabOverlay;fill(IIIII)V", ordinal = 1))
+            target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;fill(IIIII)V", ordinal = 1))
     private void vanillahud$bodyBg(int x0, int y0, int x1, int y1, int color, Operation<Void> original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         if (hud.isDrawnAsVanilla()) {
@@ -550,7 +550,7 @@ public abstract class PlayerTabOverlayMixin {
     }
 
     @WrapOperation(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/overlay/PlayerTabOverlay;fill(IIIII)V", ordinal = 2))
+            target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;fill(IIIII)V", ordinal = 2))
     private void vanillahud$widget(int x0, int y0, int x1, int y1, int color, Operation<Void> original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         if (hud.isDrawnAsVanilla()) {
@@ -565,7 +565,7 @@ public abstract class PlayerTabOverlayMixin {
     }
 
     @WrapOperation(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/overlay/PlayerTabOverlay;fill(IIIII)V", ordinal = 3))
+            target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;fill(IIIII)V", ordinal = 3))
     private void vanillahud$footerBg(int x0, int y0, int x1, int y1, int color, Operation<Void> original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         if (hud.isDrawnAsVanilla()) {

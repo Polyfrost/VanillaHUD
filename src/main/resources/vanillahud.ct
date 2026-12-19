@@ -15,13 +15,12 @@ accessible field net/minecraft/client/gui/components/SubtitleOverlay$Subtitle te
 accessible field net/minecraft/client/gui/components/SubtitleOverlay audibleSubtitles Ljava/util/List;
 accessible field net/minecraft/client/gui/components/SubtitleOverlay subtitles Ljava/util/List;
 accessible method net/minecraft/client/gui/components/PlayerTabOverlay getPlayerInfos ()Ljava/util/List;
+#?} else {
+#accessible field net/minecraft/client/gui/components/PlayerTabOverlay PLAYER_ORDERING Lcom/google/common/collect/Ordering;
+#?}
+
 accessible field net/minecraft/client/gui/components/PlayerTabOverlay header Lnet/minecraft/network/chat/Component;
 accessible field net/minecraft/client/gui/components/PlayerTabOverlay footer Lnet/minecraft/network/chat/Component;
-#?} else {
-#accessible field net/minecraft/client/gui/overlay/PlayerTabOverlay header Lnet/minecraft/network/chat/Component;
-#accessible field net/minecraft/client/gui/overlay/PlayerTabOverlay footer Lnet/minecraft/network/chat/Component;
-#accessible field net/minecraft/client/gui/overlay/PlayerTabOverlay PLAYER_ORDERING Lcom/google/common/collect/Ordering;
-#?}
 
 #? if >= 1.21.11 {
 accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimationState frame I
