@@ -160,12 +160,4 @@ public class GuiMixinClosedCaptions {
     }
     //?}
 }
-//?} else {
-/*// 1.8.9 has no subtitles
-import net.minecraft.client.gui.GameGui;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(GameGui.class)
-public class GuiMixinClosedCaptions {
-}
-*///?}
+//?}

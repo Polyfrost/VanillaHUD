@@ -30,18 +30,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 //? if >=26.2 {
 import net.minecraft.client.gui.Hud;
-//?} elif > 1.8.9 {
+//?} else {
 /*import net.minecraft.client.gui.Gui;
-*///?} else {
-/*import net.minecraft.client.gui.GameGui;
 *///?}
 
 //? if >=26.2 {
 @Mixin(Hud.class)
-//?} elif > 1.8.9 {
+//?} else {
 /*@Mixin(Gui.class)
-*///?} else {
-/*@Mixin(GameGui.class)
 *///?}
 public class GuiMixinStatusEffects {
     //? if >=1.21.8 {
@@ -83,12 +79,4 @@ public class GuiMixinStatusEffects {
     }
     //?}
 }
-//?} else {
-/*// 1.8.9 has no status effect icons on the HUD
-import net.minecraft.client.gui.GameGui;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(GameGui.class)
-public class GuiMixinStatusEffects {
-}
-*///?}
+//?}

@@ -22,14 +22,13 @@
             }
         ]
     },
+    "accessWidener": "vanillahud.ct",
     "mixins": [
-        "mixins.vanillahud.soundfix.json",
         "mixins.vanillahud.json"
     ],
     "depends": {
         "minecraft": "${minecraft_version_range}",
         "fabricloader": ">=${loader_version}",
-        "fabric-api": "*",
         "oneconfigv1": ">=${oneconfig_version}",
         "polycompose": ">=${polycompose_version}"
     },

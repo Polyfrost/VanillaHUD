@@ -1,6 +1,7 @@
 package org.polyfrost.vanillahud.mixin.elements;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -9,10 +10,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //? if >=26.2 {
 import net.minecraft.client.gui.Hud;
-//?} elif > 1.8.9 {
+//?} else {
 /*import net.minecraft.client.gui.Gui;
-*///?} else {
-/*import net.minecraft.client.gui.GameGui;
 *///?}
 //? if > 1.8.9 {
 import net.minecraft.network.chat.Component;
@@ -20,11 +19,8 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.numbers.BlankFormat;
 import net.minecraft.network.chat.numbers.NumberFormat;
 import net.minecraft.network.chat.numbers.StyledFormat;
-import net.minecraft.world.scores.Objective;
 //?} else {
-/*import net.minecraft.client.gui.GameGui;
-import net.minecraft.client.render.Window;
-import net.minecraft.scoreboard.ScoreboardObjective;
+/*import net.minecraft.client.render.Window;
 import net.minecraft.scoreboard.ScoreboardScore;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
 import org.polyfrost.vanillahud.hud.ScoreboardHud;
@@ -33,6 +29,7 @@ import org.polyfrost.vanillahud.render.HudTransform;
 import org.polyfrost.vanillahud.render.ScoreboardBackground;
 import org.polyfrost.vanillahud.render.TextBackdrop;
 *///?}
+import net.minecraft.world.scores.Objective;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.render.ForeignTransform;
 //? if > 1.8.9 {
@@ -48,17 +45,14 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 //? if <1.21.4 && >1.8.9 {
-/*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import net.minecraft.client.DeltaTracker;
+/*import net.minecraft.client.DeltaTracker;
 import org.polyfrost.vanillahud.render.HudTransform;
 *///?}
 
 //? if >=26.2 {
 @Mixin(Hud.class)
-//?} elif > 1.8.9 {
+//?} else {
 /*@Mixin(Gui.class)
-*///?} else {
-/*@Mixin(GameGui.class)
 *///?}
 public class GuiMixinScoreboard {
     //? if > 1.8.9 {
@@ -73,7 +67,7 @@ public class GuiMixinScoreboard {
 
     @Unique
     private static void vanillahud$fill(Operation<Void> original, GuiGraphicsExtractor graphics, ScoreboardHud hud, int x0, int y0, int x1, int y1, int color,
-                                        boolean roundTop, boolean roundBottom) {
+            boolean roundTop, boolean roundBottom) {
         if ((color >>> 24) == 0) return;
         TextBackdrop.roundedSegment(graphics, x0, y0, x1, y1, hud.getRadius(), roundTop, roundBottom,
                 (a, b, c, d) -> original.call(graphics, a, b, c, d, color));
@@ -97,17 +91,16 @@ public class GuiMixinScoreboard {
     }
     //?}
 
-    @Inject(method = "displayScoreboardSidebar", at = @At("HEAD"), cancellable = true)
-    private void vanillahud$scoreboard$persistent(GuiGraphicsExtractor graphics, Objective objective, CallbackInfo ci) {
+    @WrapMethod(method = "displayScoreboardSidebar")
+    private void vanillahud$inline$persistent(GuiGraphicsExtractor graphics, Objective objective, Operation<Void> original) {
         this.vanillahud$scoreboardTop = Integer.MIN_VALUE;
         ScoreboardHud hud = Huds.INSTANCE.getScoreboard();
-        if (hud.isDrawnAsVanilla()) return;
-        hud.refreshSidebar(objective);
-        if (!hud.getSidebarHasRows() && !(hud.getPersistentTitle() && hud.getScoreboardTitle())) {
-            ci.cancel();
-            return;
+        if (!hud.isDrawnAsVanilla()) {
+            hud.refreshSidebar(objective);
+            if (!hud.getSidebarHasRows() && !(hud.getPersistentTitle() && hud.getScoreboardTitle())) return;
+            this.vanillahud$showScorePoints = hud.getSidebarShowsPoints();
         }
-        this.vanillahud$showScorePoints = hud.getSidebarShowsPoints();
+        original.call(graphics, objective);
     }
 
     @Unique
@@ -251,7 +244,7 @@ public class GuiMixinScoreboard {
         return hud.isDrawnAsVanilla() ? dropShadow : hud.getTextShadow();
     }
     //?} else {
-    /*// 1.8.9 renders the whole sidebar in GameGui.renderScoreboardObjective, one row at a time,
+    /*// 1.8.9 renders the whole sidebar in Gui.renderScoreboardObjective, one row at a time,
     // and draws the title in the last iteration. Read off the bytecode, the calls in there are:
     //   fill   0 = row background, 1 = title background, 2 = the strip between title and rows
     //   draw   0 = entry name,     1 = score points,     2 = title
@@ -263,7 +256,7 @@ public class GuiMixinScoreboard {
     private boolean vanillahud$showScorePoints;
 
     @Inject(method = "renderScoreboardObjective", at = @At("HEAD"))
-    private void vanillahud$scorePointsOnce(ScoreboardObjective objective, Window window, CallbackInfo ci) {
+    private void vanillahud$scorePointsOnce(Objective objective, Window window, CallbackInfo ci) {
         ScoreboardHud hud = Huds.INSTANCE.getScoreboard();
         hud.refreshSidebar(objective);
         this.vanillahud$showScorePoints = hud.getSidebarShowsPoints();
@@ -274,8 +267,8 @@ public class GuiMixinScoreboard {
 
     // wraps the call so argentum's deferred batch still draws inside the transform
     @WrapOperation(method = "render", order = 2000, at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GameGui;renderScoreboardObjective(Lnet/minecraft/scoreboard/ScoreboardObjective;Lnet/minecraft/client/render/Window;)V"))
-    private void vanillahud$scoreboard(GameGui gui, ScoreboardObjective objective, Window window, Operation<Void> original) {
+            target = "Lnet/minecraft/client/gui/Gui;renderScoreboardObjective(Lnet/minecraft/world/scores/Objective;Lnet/minecraft/client/render/Window;)V"))
+    private void vanillahud$scoreboard(Gui gui, Objective objective, Window window, Operation<Void> original) {
         ScoreboardHud hud = Huds.INSTANCE.getScoreboard();
         if (!hud.shouldDraw()) return;
 
@@ -350,7 +343,7 @@ public class GuiMixinScoreboard {
     }
 
     @WrapOperation(method = "renderScoreboardObjective", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GameGui;fill(IIIII)V", ordinal = 0))
+            target = "Lnet/minecraft/client/gui/Gui;fill(IIIII)V", ordinal = 0))
     private void vanillahud$rowBackground(int x0, int y0, int x1, int y1, int color, Operation<Void> original) {
         ScoreboardHud hud = Huds.INSTANCE.getScoreboard();
         if (hud.isDrawnAsVanilla()) {
@@ -369,7 +362,7 @@ public class GuiMixinScoreboard {
     }
 
     @WrapOperation(method = "renderScoreboardObjective", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GameGui;fill(IIIII)V", ordinal = 1))
+            target = "Lnet/minecraft/client/gui/Gui;fill(IIIII)V", ordinal = 1))
     private void vanillahud$titleBackground(int x0, int y0, int x1, int y1, int color, Operation<Void> original) {
         ScoreboardHud hud = Huds.INSTANCE.getScoreboard();
         if (hud.isDrawnAsVanilla()) {
@@ -382,7 +375,7 @@ public class GuiMixinScoreboard {
     }
 
     @WrapOperation(method = "renderScoreboardObjective", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GameGui;fill(IIIII)V", ordinal = 2))
+            target = "Lnet/minecraft/client/gui/Gui;fill(IIIII)V", ordinal = 2))
     private void vanillahud$titleGap(int x0, int y0, int x1, int y1, int color, Operation<Void> original) {
         ScoreboardHud hud = Huds.INSTANCE.getScoreboard();
         if (hud.isDrawnAsVanilla()) {

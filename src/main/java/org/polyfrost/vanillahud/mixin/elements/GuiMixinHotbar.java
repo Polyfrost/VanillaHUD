@@ -17,7 +17,7 @@ import org.polyfrost.vanillahud.render.HudTransform;
 import org.polyfrost.vanillahud.util.DemoData;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.gen.Invoker;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
 //? if >=26.4 {
@@ -36,18 +36,14 @@ import org.polyfrost.vanillahud.compat.LegacyDrawContext;
 
 //? if >=26.2 {
 import net.minecraft.client.gui.Hud;
-//?} elif > 1.8.9 {
+//?} else {
 /*import net.minecraft.client.gui.Gui;
-*///?} else {
-/*import net.minecraft.client.gui.GameGui;
 *///?}
 
 //? if >=26.2 {
 @Mixin(Hud.class)
-//?} elif > 1.8.9 {
+//?} else {
 /*@Mixin(Gui.class)
-*///?} else {
-/*@Mixin(GameGui.class)
 *///?}
 public abstract class GuiMixinHotbar {
     //? if > 1.8.9 {
@@ -76,21 +72,26 @@ public abstract class GuiMixinHotbar {
         HudTransform.end(graphics);
     }
 
-    @Invoker("getCameraPlayer")
-    abstract Player vanillahud$getCameraPlayer();
+    @Shadow
+    protected abstract Player getCameraPlayer();
 
-    @Unique private static final Identifier VANILLAHUD$SELECTION = Identifier.withDefaultNamespace("hud/hotbar_selection");
+    @Unique
+    private static final Identifier VANILLAHUD$SELECTION = Identifier.withDefaultNamespace("hud/hotbar_selection");
 
     // half an item icon so the counter rotation can pivot on the icon centre
-    @Unique private static final float VANILLAHUD$ITEM_HALF = 8f;
+    @Unique
+    private static final float VANILLAHUD$ITEM_HALF = 8f;
 
-    @Unique private boolean vanillahud$active;
-    @Unique private float vanillahud$animSlot;
-    @Unique private boolean vanillahud$animInit;
+    @Unique
+    private boolean vanillahud$active;
+    @Unique
+    private float vanillahud$animSlot;
+    @Unique
+    private boolean vanillahud$animInit;
 
     @Unique
     private void vanillahud$setup(DeltaTracker deltaTracker, HotbarHud hud) {
-        Player player = vanillahud$getCameraPlayer();
+        Player player = getCameraPlayer();
         int selected;
         if (player == null || hud.showsDemo()) {
             selected = 0;
@@ -212,8 +213,8 @@ public abstract class GuiMixinHotbar {
         HudTransform.end(LegacyDrawContext.INSTANCE);
     }
 
-     // 1.8.9 has no delta tracker to ask, so the slide is paced off wall clock time converted
-     // into ticks to match the easing the newer versions use.
+    // 1.8.9 has no delta tracker to ask, so the slide is paced off wall clock time converted
+    // into ticks to match the easing the newer versions use.
     @Unique
     private void vanillahud$setup(HotbarHud hud) {
         Player player = Minecraft.getInstance().player;
@@ -240,9 +241,9 @@ public abstract class GuiMixinHotbar {
     // the second blit in renderHotbar is the selected slot frame
     @WrapOperation(
             method = "renderHotbar",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GameGui;drawTexture(IIIIII)V", ordinal = 1)
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;drawTexture(IIIIII)V", ordinal = 1)
     )
-    private void vanillahud$selection(GameGui self, int x, int y, int u, int v, int width, int height,
+    private void vanillahud$selection(Gui self, int x, int y, int u, int v, int width, int height,
                                       Operation<Void> original) {
         if (vanillahud$active) {
             x = LegacyDrawContext.INSTANCE.guiWidth() / 2 - 92 + Math.round(vanillahud$animSlot * 20f);
@@ -253,9 +254,9 @@ public abstract class GuiMixinHotbar {
     // items and their overlays are counter rotated so only the slot frames follow the rotation
     @WrapOperation(
             method = "renderHotbar",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GameGui;renderItemSlot(IIIFLnet/minecraft/world/entity/player/Player;)V")
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;renderItemSlot(IIIFLnet/minecraft/world/entity/player/Player;)V")
     )
-    private void vanillahud$slot(GameGui self, int slot, int x, int y, float tickDelta, Player player,
+    private void vanillahud$slot(Gui self, int slot, int x, int y, float tickDelta, Player player,
                                  Operation<Void> original) {
         HotbarHud hud = Huds.INSTANCE.getHotbar();
         if (hud.isDrawnAsVanilla()) {

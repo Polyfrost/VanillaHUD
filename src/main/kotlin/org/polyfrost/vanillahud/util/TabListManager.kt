@@ -10,11 +10,7 @@ import kotlinx.serialization.json.jsonPrimitive
 /*import com.google.gson.JsonParser
 *///?}
 import net.minecraft.client.Minecraft
-//? if > 1.8.9 {
 import net.minecraft.client.multiplayer.PlayerInfo
-//?} else {
-/*import net.minecraft.client.network.PlayerInfo
-*///?}
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 import org.polyfrost.oneconfig.utils.v1.NetworkUtils
 import java.util.UUID
@@ -68,7 +64,7 @@ object TabListManager {
             val input = NetworkUtils.getString(DEV_LIST_URL) ?: return
             //? if > 1.8.9 {
             val uuids = Json.parseToJsonElement(input).jsonArray
-                .map { UUID.fromString(it.jsonObject["id"]!!.jsonPrimitive.content) }
+                .map { UUID.fromString(it.jsonObject.getValue("id").jsonPrimitive.content) }
             //?} else {
             /*// kotlinx-serialization-json is not on the 1.8.9 classpath, but Minecraft's own gson is
             val uuids = JsonParser.parseString(input).asJsonArray

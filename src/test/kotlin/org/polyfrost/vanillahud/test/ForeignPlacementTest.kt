@@ -30,8 +30,8 @@ class ForeignPlacementTest {
         override val quarterTurns get() = turns
         override val anchorX get() = 0.5f
         override val anchorY get() = 1f
-        override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) = ((screenWidth - BAR_W) / 2).toFloat()
-        override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = (screenHeight - BAR_H).toFloat()
+        override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) = (screenWidth - BAR_W) / 2
+        override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = screenHeight - BAR_H
 
         override fun defaultOriginX(screenWidth: Int, screenHeight: Int) =
             vanillaOriginX(screenWidth, screenHeight) + (naturalWidth - width) / 2f

@@ -15,7 +15,7 @@ import net.minecraft.world.BossEvent;
 //?} else {
 /*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import net.minecraft.client.gui.BossBar;
-import net.minecraft.client.gui.GameGui;
+import net.minecraft.client.gui.Gui;
 import org.polyfrost.oneconfig.api.hud.v1.HudManager;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
 import org.polyfrost.vanillahud.render.HudTransform;
@@ -45,7 +45,7 @@ import org.polyfrost.vanillahud.render.HudTransform;
 //? if > 1.8.9 {
 @Mixin(BossHealthOverlay.class)
 //?} else {
-/*@Mixin(GameGui.class)
+/*@Mixin(Gui.class)
 *///?}
 public class BossHealthOverlayMixin {
     //? if >=1.21.8 {
@@ -120,7 +120,7 @@ public class BossHealthOverlayMixin {
             )
             *///?}
     )
-            //? if <1.21.6 && >1.8.9 {
+    //? if <1.21.6 && >1.8.9 {
     /*private int vanillahud$bossText(GuiGraphicsExtractor graphics, Font font, Component name, int x, int y, int color, Operation<Integer> original) {
         BossBarHud hud = Huds.INSTANCE.getBossBar();
         if (hud.isDrawnAsVanilla()) return original.call(graphics, font, name, x, y, color);
@@ -207,8 +207,8 @@ public class BossHealthOverlayMixin {
     }
 
     @WrapOperation(method = "renderBossBars", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GameGui;drawTexture(IIIIII)V"))
-    private void vanillahud$bossHealth(GameGui self, int x, int y, int u, int v, int width, int height,
+            target = "Lnet/minecraft/client/gui/Gui;drawTexture(IIIIII)V"))
+    private void vanillahud$bossHealth(Gui self, int x, int y, int u, int v, int width, int height,
                                        Operation<Void> original) {
         BossBarHud hud = Huds.INSTANCE.getBossBar();
         if (hud.isDrawnAsVanilla() || HudManager.isSamplingVanilla) {

@@ -7,6 +7,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 //?} else {
 /*import org.polyfrost.vanillahud.compat.GuiGraphicsExtractor
 *///?}
+//? if >=26.2 {
+import net.minecraft.client.gui.Hud as McHud
+//?} else
+//import net.minecraft.client.gui.Gui as McHud
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -29,7 +33,6 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import org.polyfrost.vanillahud.api.VanillaHudApi
 import org.polyfrost.vanillahud.compat.ForeignAttribution
-import org.polyfrost.vanillahud.mixin.access.IGui
 import org.polyfrost.vanillahud.render.ForeignPlacement
 import org.polyfrost.vanillahud.render.ForeignTransform
 import org.polyfrost.vanillahud.render.HudCapture
@@ -522,12 +525,12 @@ abstract class VanillaHud(
         placing++
         try {
             val scale = effectiveScale
-            if (screenSame && layoutWidth * scale == seed!!.hudW && layoutHeight * scale == seed.hudH) {
+            if (screenSame && layoutWidth * scale == seed.hudW && layoutHeight * scale == seed.hudH) {
                 measureOwed = false
                 return
             }
             syncRenderedSize()
-            if (screenSame && renderedW == seed!!.hudW && renderedH == seed.hudH) return
+            if (screenSame && renderedW == seed.hudW && renderedH == seed.hudH) return
             val wasDefault = isAtDefaultPosition()
             captureDefaults()
             if (wasDefault) {
@@ -772,12 +775,12 @@ abstract class VanillaHud(
         measureOwed = false
     }
 
-    protected val hudAccessor: IGui?
+    protected val hudAccessor: McHud?
         get() = try {
             //? if >=26.2 {
-            mc.gui.hud as? IGui
+            mc.gui.hud
             //?} else {
-            /*mc.gui as? IGui
+            /*mc.gui
             *///?}
         } catch (_: Throwable) {
             null
@@ -801,6 +804,7 @@ abstract class VanillaHud(
     private var measuredValid = false
     private var measured: Any? = null
 
+    // each caller measures one kind of value, so the stored value is the T it measured last
     @Suppress("UNCHECKED_CAST")
     protected inline fun <T : Any> measureOnce(key: () -> Long, crossinline measure: () -> T?): T? {
         val base = measureKey()
@@ -1006,41 +1010,73 @@ private object StyleWrites {
 
 class HudStyle internal constructor() {
     @JvmField var textScale = 1f
+
     @JvmField var padLeft = 0f
+
     @JvmField var padRight = 0f
+
     @JvmField var padTop = 0f
+
     @JvmField var padBottom = 0f
+
     @JvmField var staticWidth = false
+
     @JvmField var staticW = 0f
+
     @JvmField var staticH = 0f
+
     @JvmField var alignment = PolyAlign.Center
+
     @JvmField var bgRadius = 0f
+
     @JvmField var hidden = false
 
     @JvmField var caseType = 0
+
     @JvmField var textBold = false
+
     @JvmField var textItalic = false
+
     @JvmField var textUnderline = false
+
     @JvmField var font = Font.Minecraft
+
     @JvmField var textColor = 0
+
     @JvmField var textChroma = false
+
     @JvmField var textChromaSpeed = 1f
+
     @JvmField var showShadow = false
+
     @JvmField var fullShadow = false
+
     @JvmField var shadowColor = 0
+
     @JvmField var shadowChroma = false
+
     @JvmField var shadowChromaSpeed = 1f
+
     @JvmField var shadowOffsetX = 0f
+
     @JvmField var shadowOffsetY = 0f
+
     @JvmField var prefix = ""
 
     @JvmField var showBackground = false
+
     @JvmField var bgColor = 0
+
     @JvmField var bgChroma = false
+
     @JvmField var bgChromaSpeed = 1f
+
     @JvmField var borderEnabled = false
+
     @JvmField var borderColor = 0
+
     @JvmField var borderChroma = false
+
     @JvmField var borderChromaSpeed = 1f
 }
 

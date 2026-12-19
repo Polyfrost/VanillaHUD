@@ -119,11 +119,4 @@ public class CaptureSwapMixin {
         if (drew[0]) RenderSystem.clear(GlConst.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
     }
 }
-*///?} else {
-/*import net.minecraft.client.Minecraft;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(Minecraft.class)
-public class CaptureSwapMixin {
-}
 *///?}

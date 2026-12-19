@@ -9,6 +9,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(targets = "io.github.moehreag.soundfix.subtitles.SubtitlesHud$Subtitle", remap = false)
 public interface ISubtitleEntry {
     @Accessor("text")
-    String getSubtitleText();
+    String vanillahud$getSubtitleText();
 }
 *///?}
