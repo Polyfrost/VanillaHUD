@@ -10,7 +10,7 @@ import kotlin.math.abs
 
 // HOPEFULLY fixes old hud configs
 object HudConfigMigrator {
-    private const val SCHEMA_VERSION = 18
+    private const val SCHEMA_VERSION = 19
 
     private const val CUSTOM_SCOREBOARD_FILE = "vanillahud-customscoreboard.json"
 
@@ -46,6 +46,14 @@ object HudConfigMigrator {
         "experienceBar" to "vanillahud-experience.json",
         "experienceLevel" to "vanillahud-experience-level.json",
     )
+
+    /** huds that each have a spot of their own, so several in one corner were never put there by hand */
+    private val CORNER_WITNESSES = listOf(
+        HOTBAR_FILE, TAB_FILE, "vanillahud-actionbar.json", "vanillahud-bossbar.json", "vanillahud-itemtooltip.json",
+        "vanillahud-scoreboard.json", "vanillahud-statuseffects.json", "vanillahud-closedcaptions.json",
+    )
+
+    private const val CORNER_WITNESSES_NEEDED = 4
 
     private val ROTATION_KEYS = listOf("side", "reverseDirection")
 
@@ -147,6 +155,7 @@ object HudConfigMigrator {
         if (from < 15) rescaleTitlePadding(folder)
         if (from in 9..16) restoreHotbarShadow(folder)
         if (from < 18) reseedStrandedBars(folder)
+        if (from < 19) reseedCorneredHuds(folder)
 
         writeStamp(ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION))
     }
@@ -453,6 +462,36 @@ object HudConfigMigrator {
             unmarkCustomized(folder, file)
         }
     }
+
+    /**
+     * OneConfig puts a hud without a saved position at 0,0 and, with its menu open, saved that as player-moved,
+     * so a profile switched to from the menu kept every hud in the top left corner
+     */
+    internal fun reseedCorneredHuds(folder: Path) {
+        val hudsDir = folder.resolve("huds")
+        val cornered = CORNER_WITNESSES.count { file ->
+            readObject(hudsDir.resolve(file))?.let { isCornered(it) && number(it, "relativeX") == 0f } == true
+        }
+        if (cornered < CORNER_WITNESSES_NEEDED) return
+        Files.newDirectoryStream(hudsDir, "vanillahud-*.json").use { files ->
+            for (path in files) try {
+                val obj = readObject(path) ?: continue
+                val file = path.fileName.toString()
+                if (isCornered(obj)) {
+                    for (key in POSITION_KEYS) obj.remove(key)
+                    writeObject(path, obj)
+                } else if (file !in SPLIT_FROM_HOTBAR) continue
+                unmarkCustomized(folder, file)
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
+    /** the bars hang above the hotbar, which puts them past the top edge */
+    private fun isCornered(obj: JsonObject): Boolean =
+        enumValue(obj, "section") == "TopLeft" && (number(obj, "relativeY") ?: 0f) <= 0f
+
+    private fun number(obj: JsonObject, key: String): Float? = obj.get(key)?.takeIf { it.isJsonPrimitive }?.asFloat
 
     /** the experience level's outline moved from vanilla's draws to the hud's own shadow and colour options */
     private fun resetLevelText(folder: Path) {
