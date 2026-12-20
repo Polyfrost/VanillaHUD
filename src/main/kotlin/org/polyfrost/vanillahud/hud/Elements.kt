@@ -436,8 +436,8 @@ private fun experienceShown() = mc.gameMode?.hasExperience() == true
 
 private val detailArmorBarLoaded = FabricLoader.getInstance().let { it.isModLoaded("detailab") || it.isModLoaded("detailabreconst") }
 //?} else {
-/*private fun statusBarsShown() = mc.interactionManager?.hasStatusBars() == true
-private fun experienceShown() = mc.interactionManager?.hasXpBar() == true
+/*private fun statusBarsShown() = mc.gameMode?.hasStatusBars() == true
+private fun experienceShown() = mc.gameMode?.hasXpBar() == true
 *///?}
 
 abstract class StatBarHud(
