@@ -46,7 +46,7 @@ abstract class VanillaHud(
     private var shownSize = 0L
 
     /** read by [Content] so a bump recomposes it, which contentChanged() alone does not do */
-    private var recompose by mutableIntStateOf(0)
+    protected var recompose by mutableIntStateOf(0)
 
     init {
         currentSchema = posSchema
@@ -582,6 +582,8 @@ abstract class VanillaHud(
     open fun hasContent(): Boolean = true
 
     protected open fun hasLiveData(): Boolean = false
+
+    open fun drawsPart(part: Int, asked: Boolean): Boolean = true
 
     protected open val exampleText: String? get() = null
 

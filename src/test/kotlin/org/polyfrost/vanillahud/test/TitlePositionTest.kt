@@ -28,6 +28,7 @@ import org.polyfrost.vanillahud.hud.TitleHud
 import org.polyfrost.vanillahud.hud.VanillaHud
 import org.polyfrost.vanillahud.util.ForceDefaultPosition
 import org.polyfrost.vanillahud.util.HudConfigMigrator
+import org.polyfrost.vanillahud.util.ProfileStateFiles
 import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
@@ -62,7 +63,7 @@ class TitlePositionTest {
             clearStoredTrees()
             HudConfigMigrator.migrate()
             clearStoredTrees()
-            Files.deleteIfExists(ConfigManager.active().folder.resolve("vanillahud-customized"))
+            Files.deleteIfExists(ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED))
             ForceDefaultPosition.invalidate()
             probePermissions()
         }
@@ -621,7 +622,7 @@ class TitlePositionTest {
     @Test
     fun `a hud customized in an earlier launch is not converted on the next one`() {
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -828,7 +829,7 @@ class TitlePositionTest {
     @Test
     fun `a hud hung off another one is recorded as the user's rather than reset to its default`() {
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.deleteIfExists(file)
@@ -1006,7 +1007,7 @@ class TitlePositionTest {
     fun `a list of customized huds that cannot be read is not taken for an empty one`() {
         requirePermissionEnforcement()
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -1052,7 +1053,7 @@ class TitlePositionTest {
     fun `a list that cannot be read does not force every hud back to its default`() {
         requirePermissionEnforcement()
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -1084,7 +1085,7 @@ class TitlePositionTest {
     fun `a drag made while the list could not be read survives the next invalidate`() {
         requirePermissionEnforcement()
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -1121,7 +1122,7 @@ class TitlePositionTest {
     fun `taking hold of a hud drops its queued reset even when the customized list cannot be read`() {
         requirePermissionEnforcement()
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -1214,7 +1215,7 @@ class TitlePositionTest {
     @Test
     fun `a hud the user dragged still measures its offsets from the edge its defaults were captured under`() {
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -1249,7 +1250,7 @@ class TitlePositionTest {
     @Test
     fun `a hud the user dropped against an edge keeps growing out of that edge`() {
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -1354,7 +1355,7 @@ class TitlePositionTest {
     fun `a drag the disk would not take is not lost to the next invalidate`() {
         requirePermissionEnforcement()
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -1393,7 +1394,7 @@ class TitlePositionTest {
     fun `a drag the disk would not take reaches it once it will`() {
         requirePermissionEnforcement()
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -1432,7 +1433,7 @@ class TitlePositionTest {
     @Test
     fun `a push the disk would not take keeps the drag it was carrying`() {
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             unwritableList(file)
@@ -1466,7 +1467,7 @@ class TitlePositionTest {
     fun `a disk that keeps refusing the drag list is not asked again on every tick`() {
         requirePermissionEnforcement()
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -1533,7 +1534,7 @@ class TitlePositionTest {
     fun `a drag the disk would not take belongs to the profile it was made in`() {
         requirePermissionEnforcement()
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         val was = ConfigManager.activeProfile()
         try {
@@ -1557,7 +1558,7 @@ class TitlePositionTest {
             drag(other)
             ForceDefaultPosition.tick()
 
-            val written = Files.readAllLines(ConfigManager.active().folder.resolve("vanillahud-customized"))
+            val written = Files.readAllLines(ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED))
             assertTrue(other.hudId in written, "a drag made in this profile has to be recorded in it")
             assertFalse(
                 dragged.hudId in written,
@@ -1678,7 +1679,7 @@ class TitlePositionTest {
     @Test
     fun `a conversion whose own measure threw does not cost a measure a pass`() {
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -1821,7 +1822,7 @@ class TitlePositionTest {
     fun `a drag the disk would not take reaches it once the user has let go`() {
         requirePermissionEnforcement()
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             val hud = fresh(RelockRetryHud())
@@ -1858,7 +1859,7 @@ class TitlePositionTest {
     @Test
     fun `a profile switch drops the customized list before the next client tick`() {
         val hud = ProfileListHud()
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         val was = ConfigManager.activeProfile()
         try {
@@ -2122,7 +2123,7 @@ class TitlePositionTest {
     fun `a disk that keeps refusing to hand over the drag list is not read again on every tick`() {
         requirePermissionEnforcement()
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         var now = 0L
         try {
@@ -2423,7 +2424,7 @@ class TitlePositionTest {
 
     @Test
     fun `a list already read is not read off the disk again`() {
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         val hud = CachedListHud()
         try {
@@ -2447,7 +2448,7 @@ class TitlePositionTest {
 
     @Test
     fun `an id padded with whitespace still names the hud it was written for`() {
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         val hud = PaddedIdHud()
         try {
@@ -2466,7 +2467,7 @@ class TitlePositionTest {
     @Test
     fun `a hud is handed to the reset queue once a profile rather than once a tick`() {
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -2496,7 +2497,7 @@ class TitlePositionTest {
     @Test
     fun `a hud the list already names does not cost a write a tick`() {
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -2526,7 +2527,7 @@ class TitlePositionTest {
     @Test
     fun `a backlog dropped by the profile it belonged to is not written into the next one`() {
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         val was = ConfigManager.activeProfile()
         try {
@@ -2541,7 +2542,7 @@ class TitlePositionTest {
 
             ForceDefaultPosition.tick()
             assertFalse(
-                Files.exists(ConfigManager.active().folder.resolve("vanillahud-customized")),
+                Files.exists(ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)),
                 "a flush with nothing left to push must not write the file at all",
             )
         } finally {
@@ -2559,7 +2560,7 @@ class TitlePositionTest {
     @Test
     fun `a write that found the profile switched under it is dropped`() {
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         val was = ConfigManager.activeProfile()
         try {
