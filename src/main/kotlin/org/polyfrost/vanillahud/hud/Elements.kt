@@ -430,15 +430,11 @@ private inline fun <reified T : RotatableHud> RotatableHud.dockedTo(): T? {
     return activeOf<T>()?.takeIf { it.quarterTurns == RotatableHud.BOTTOM }
 }
 
-//? if > 1.8.9 {
 private fun statusBarsShown() = mc.gameMode?.canHurtPlayer() == true
 private fun experienceShown() = mc.gameMode?.hasExperience() == true
 
+//? if > 1.8.9
 private val detailArmorBarLoaded = FabricLoader.getInstance().let { it.isModLoaded("detailab") || it.isModLoaded("detailabreconst") }
-//?} else {
-/*private fun statusBarsShown() = mc.gameMode?.hasStatusBars() == true
-private fun experienceShown() = mc.gameMode?.hasXpBar() == true
-*///?}
 
 abstract class StatBarHud(
     hudId: String,

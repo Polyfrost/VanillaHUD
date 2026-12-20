@@ -531,7 +531,7 @@ public abstract class GuiEditorMixin {
     // vanilla drops the name by 14 when the status bars are hidden, so the preview keeps the
     // in game offset the same way the newer versions force canHurtPlayer
     @ModifyExpressionValue(method = "renderSelectedItemName", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;hasStatusBars()Z"))
+            target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;canHurtPlayer()Z"))
     private boolean vanillahud$forceItemNameOffset(boolean original) {
         return Huds.INSTANCE.getHeldItemTooltip().getPreviewing() || original;
     }
@@ -539,13 +539,13 @@ public abstract class GuiEditorMixin {
     // the bottom cluster: the status bars and the experience bar are gated on the game mode,
     // and the armour row, the air row and the level only draw when the player has them
     @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;hasStatusBars()Z"))
+            target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;canHurtPlayer()Z"))
     private boolean vanillahud$forceStatusBars(boolean original) {
         return vanillahud$statusBars() || original;
     }
 
     @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;hasXpBar()Z"))
+            target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;hasExperience()Z"))
     private boolean vanillahud$forceXpBar(boolean original) {
         return vanillahud$editing() || original;
     }
