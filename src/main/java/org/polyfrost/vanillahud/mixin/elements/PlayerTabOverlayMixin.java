@@ -45,9 +45,9 @@ import org.joml.Matrix3x2fStack;
 //? if <1.21.6 {
 /*import com.mojang.blaze3d.vertex.PoseStack;
 *///?}
-   //? if <1.21.4 {
-   /*import com.mojang.blaze3d.systems.RenderSystem;
-   *///?}
+//? if <1.21.4 {
+/*import com.mojang.blaze3d.systems.RenderSystem;
+*///?}
 
 @Mixin(value = PlayerTabOverlay.class, priority = 1100)
 public abstract class PlayerTabOverlayMixin {
