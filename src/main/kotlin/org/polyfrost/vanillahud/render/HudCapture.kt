@@ -973,13 +973,8 @@ object HudCapture {
         //? if >=1.21.6 {
         if (color ushr 24 == 0) return true
         //?}
-        val defaultFont = Style.EMPTY.font
         val runs = StyleRuns()
-        text.accept { _, style, codepoint ->
-            if (style.font == defaultFont) runs.add(style, codepoint)
-            else if (!runs.sprite(style)) runs.custom = true
-            !runs.custom
-        }
+        text.accept { _, style, codepoint -> runs.accept(style, codepoint) }
         if (runs.custom) return false
         //? if >=1.21.6 {
         val argb = color
@@ -1068,7 +1063,13 @@ object HudCapture {
             //return false
         }
 
-        fun add(style: Style, codepoint: Int) {
+        fun accept(style: Style, codepoint: Int): Boolean {
+            if (style.font == Style.EMPTY.font) add(style, codepoint)
+            else if (!sprite(style)) custom = true
+            return !custom
+        }
+
+        private fun add(style: Style, codepoint: Int) {
             val last = this.style
             if (last == null || last != style) {
                 flush()
@@ -1291,10 +1292,8 @@ object HudCapture {
     fun fontWidth(width: Int, text: FormattedText): Int {
         val hud = restyledHud() ?: return width
         val runs = StyleRuns()
-        StringDecomposer.iterateFormatted(text, Style.EMPTY) { _, style, codepoint ->
-            if (!runs.sprite(style)) runs.add(style, codepoint)
-            true
-        }
+        StringDecomposer.iterateFormatted(text, Style.EMPTY) { _, style, codepoint -> runs.accept(style, codepoint) }
+        if (runs.custom) return width
         return widthOf(hud, runs.finish()) + runs.spriteWidth
     }
 
@@ -1302,10 +1301,8 @@ object HudCapture {
     fun fontWidth(width: Int, text: FormattedCharSequence): Int {
         val hud = restyledHud() ?: return width
         val runs = StyleRuns()
-        text.accept { _, style, codepoint ->
-            if (!runs.sprite(style)) runs.add(style, codepoint)
-            true
-        }
+        text.accept { _, style, codepoint -> runs.accept(style, codepoint) }
+        if (runs.custom) return width
         return widthOf(hud, runs.finish()) + runs.spriteWidth
     }
     //?}
