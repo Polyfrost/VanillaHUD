@@ -161,7 +161,8 @@ class HudStyleDefaultsTest {
     fun `text keeps the opacity the game's font would give it`() {
         assertEquals(0xFFFFFFFF.toInt(), fontColor(0x00FFFFFF, blending = true), "the 1.8.9 boss bar passes no alpha")
         assertEquals(0xFFFFFFFF.toInt(), fontColor(0x20FFFFFF, blending = false), "the 1.8.9 scoreboard draws with blending off")
-        assertEquals(0xFFFFFFFF.toInt(), fontColor(0x20FFFFFF, blending = true), "nor does the editor's preview change that")
+        assertEquals(0xFFFFFFFF.toInt(), fontColor(0x20FFFFFF, blending = true, scoreboard = true), "nor does the editor's preview change that")
+        assertEquals(0x20FFFFFF, fontColor(0x20FFFFFF, blending = true), "a fading white title passes through the scoreboard's colour")
         assertEquals(0x80FFFFFF.toInt(), fontColor(0x80FFFFFF.toInt(), blending = true), "a fade keeps its alpha")
     }
 
