@@ -502,7 +502,7 @@ class TitlePositionTest {
         VanillaHud.refreshAll()
 
         bar.section = Section.Center
-        bar.y = LAPTOP_H / 2f - bar.height / 2f
+        bar.y = LAPTOP_H / 2f - bar.scaledHeight / 2f
         bar.onEditorDragEnd()
         assertEquals(HudSnapEdge.None, bar.snapEdgeY)
     }
