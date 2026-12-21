@@ -3,9 +3,15 @@ package org.polyfrost.vanillahud.util
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.google.gson.JsonSyntaxException
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import java.nio.charset.CharacterCodingException
 import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.NoSuchFileException
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.BasicFileAttributes
 import kotlin.math.abs
 
 // HOPEFULLY fixes old hud configs
@@ -54,6 +60,8 @@ object HudConfigMigrator {
     )
 
     private const val CORNER_WITNESSES_NEEDED = 4
+
+    private val BARS_ABOVE_HOTBAR = SPLIT_FROM_HOTBAR.keys + "vanillahud-mount.json"
 
     private val ROTATION_KEYS = listOf("side", "reverseDirection")
 
@@ -155,9 +163,14 @@ object HudConfigMigrator {
         if (from < 15) rescaleTitlePadding(folder)
         if (from in 9..16) restoreHotbarShadow(folder)
         if (from < 18) reseedStrandedBars(folder)
-        if (from < 19) reseedCorneredHuds(folder)
+        val repaired = from >= 19 || try {
+            reseedCorneredHuds(folder)
+            true
+        } catch (_: Throwable) {
+            false
+        }
 
-        writeStamp(ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION))
+        writeStamp(ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION), if (repaired) SCHEMA_VERSION else 18)
     }
 
     private fun moveLegacyFolder(folder: Path) {
@@ -469,29 +482,33 @@ object HudConfigMigrator {
      */
     internal fun reseedCorneredHuds(folder: Path) {
         val hudsDir = folder.resolve("huds")
-        val cornered = CORNER_WITNESSES.count { file ->
-            try {
-                readObject(hudsDir.resolve(file))?.let { isCornered(it) && number(it, "relativeX") == 0f } == true
-            } catch (_: Throwable) {
-                false
-            }
+        val witnesses = CORNER_WITNESSES.count { file ->
+            val obj = readObjectOrRetry(hudsDir.resolve(file))
+            obj != null && isCornered(obj) && number(obj, "relativeY") == 0f
         }
-        if (cornered < CORNER_WITNESSES_NEEDED) return
+        if (witnesses < CORNER_WITNESSES_NEEDED) return
+        val stuck = HashSet<String>()
         Files.newDirectoryStream(hudsDir, "vanillahud-*.json").use { files ->
-            for (path in files) try {
-                val obj = readObject(path) ?: continue
+            for (path in files) {
+                val obj = readObjectOrRetry(path) ?: continue
                 val file = path.fileName.toString()
-                if (isCornered(obj) || file in SPLIT_FROM_HOTBAR) unmarkCustomized(folder, file)
-            } catch (_: Throwable) {
+                if (isCornered(obj) && (number(obj, "relativeY") == 0f || file in BARS_ABOVE_HOTBAR)) stuck.add(file)
             }
         }
+        removeCustomized(folder, stuck)
     }
 
-    /** the bars hang above the hotbar, which puts them past the top edge */
     private fun isCornered(obj: JsonObject): Boolean =
-        enumValue(obj, "section") == "TopLeft" && (number(obj, "relativeY") ?: 0f) <= 0f
+        sectionName(obj) == "TopLeft" && number(obj, "relativeX") == 0f && (number(obj, "relativeY") ?: return false) <= 0f
 
-    private fun number(obj: JsonObject, key: String): Float? = obj.get(key)?.takeIf { it.isJsonPrimitive }?.asFloat
+    private fun sectionName(obj: JsonObject): String? {
+        val e = obj.get("section") ?: return null
+        val value = if (e.isJsonObject) e.asJsonObject.get("value") else e
+        return value?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
+    }
+
+    private fun number(obj: JsonObject, key: String): Float? =
+        obj.get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asFloat
 
     /** the experience level's outline moved from vanilla's draws to the hud's own shadow and colour options */
     private fun resetLevelText(folder: Path) {
@@ -559,6 +576,52 @@ object HudConfigMigrator {
             Files.createDirectories(path.parent)
             Files.write(path, kept)
         } catch (_: Throwable) {
+        }
+    }
+
+    private fun removeCustomized(folder: Path, hudIds: Set<String>) {
+        if (hudIds.isEmpty()) return
+        val current = ProfileStateFiles.path(folder, ProfileStateFiles.CUSTOMIZED)
+        val legacy = folder.resolve(ProfileStateFiles.CUSTOMIZED)
+        val file = listOf(current, legacy).firstOrNull { existsOrRetry(it) } ?: return
+        val target = file.toRealPath()
+        val kept = Files.readAllLines(target).filter { it.trim() !in hudIds }
+        val out = if (file == legacy) current else target
+        Files.createDirectories(out.parent)
+        val temp = Files.createTempFile(out.parent, out.fileName.toString(), ".tmp")
+        try {
+            Files.write(temp, kept)
+            Files.move(temp, out, StandardCopyOption.ATOMIC_MOVE)
+        } finally {
+            Files.deleteIfExists(temp)
+        }
+    }
+
+    private fun existsOrRetry(path: Path): Boolean = try {
+        Files.readAttributes(path, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+        true
+    } catch (_: NoSuchFileException) {
+        false
+    }
+
+    private fun isRegularFileOrRetry(path: Path): Boolean = try {
+        Files.readAttributes(path, BasicFileAttributes::class.java).isRegularFile
+    } catch (e: NoSuchFileException) {
+        if (Files.isSymbolicLink(path)) throw e
+        false
+    }
+
+    private fun readObjectOrRetry(path: Path): JsonObject? {
+        if (!isRegularFileOrRetry(path)) return null
+        val text = try {
+            Files.readString(path)
+        } catch (_: CharacterCodingException) {
+            return null
+        }
+        return try {
+            JsonParser.parseString(text).takeIf { it.isJsonObject }?.asJsonObject
+        } catch (_: JsonSyntaxException) {
+            null
         }
     }
 
@@ -648,10 +711,10 @@ object HudConfigMigrator {
         0
     }
 
-    private fun writeStamp(path: Path) {
+    private fun writeStamp(path: Path, version: Int = SCHEMA_VERSION) {
         try {
             Files.createDirectories(path.parent)
-            Files.writeString(path, SCHEMA_VERSION.toString())
+            Files.writeString(path, version.toString())
         } catch (_: Throwable) {
         }
     }
