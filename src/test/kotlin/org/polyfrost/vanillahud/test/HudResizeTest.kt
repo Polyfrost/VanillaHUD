@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.hud.v1.Hud
+import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.Section
 import org.polyfrost.oneconfig.internal.ui.hud.resetAllHudProperties
@@ -210,6 +211,7 @@ class HudResizeTest {
         name.movedByUser = true
         name.x = 320f - name.boxWidth / 2f
         name.y = 360f - 59f
+        name.movedByUser = false
 
         StatRows.healthRowsOverride = 1
         measured(all)
@@ -226,7 +228,7 @@ class HudResizeTest {
             assertTrue(barBottom <= name.y - name.boxLift(), "action bar clears the item name over $rows rows")
         }
 
-        name.y = 100f
+        name.movedByUser = true
         assertEquals(0f, name.boxLift(), 0.01f, "an item name placed away from the bars stays put")
     }
 
@@ -243,6 +245,7 @@ class HudResizeTest {
         name.movedByUser = true
         name.x = 320f - name.boxWidth / 2f
         name.y = 360f - 59f
+        name.movedByUser = false
         StatRows.healthRowsOverride = 3
         measured(all)
         val lift = name.boxLift()
@@ -265,6 +268,7 @@ class HudResizeTest {
         name.movedByUser = true
         name.x = 320f - name.boxWidth / 2f
         name.y = 360f - 59f
+        name.movedByUser = false
         StatRows.healthRowsOverride = 3
         measured(all)
         assertTrue(name.boxLift() > 0f, "three rows lift the item name in game")
@@ -278,22 +282,50 @@ class HudResizeTest {
     }
 
     @Test
-    fun `the action bar stays put over extra rows when no item name is shown`() {
+    fun `the action bar still clears the rows when no item name is shown`() {
         screen(640, 360)
         val huds = cluster()
         val name = fresh(NoItemNameHud())
         val bar = fresh(ActionBarHud())
         val all = huds + name + bar
         all.forEach(::settled)
+        val armor = huds[2]
         name.cancelForceDefault()
         name.clearAnchor()
         name.movedByUser = true
         name.x = 320f - name.boxWidth / 2f
         name.y = 360f - 59f
+        name.movedByUser = false
+        for (rows in 1..4) {
+            StatRows.healthRowsOverride = rows
+            measured(all)
+            assertTrue(bar.y + bar.boxHeight - bar.boxLift() <= armor.y, "action bar clears the armor over $rows rows")
+        }
+    }
+
+    @Test
+    fun `the item name clears armor hung off the middle of the hearts`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(HeldItemTooltipHud())
+        val all = huds + name
+        all.forEach(::settled)
+        val health = huds[1]
+        val armor = huds[2]
+        armor.anchorTo(health, HudAnchor.Left)
+        StatRows.healthRowsOverride = 1
+        measured(all)
+        name.cancelForceDefault()
+        name.clearAnchor()
+        name.movedByUser = true
+        name.x = armor.x
+        name.y = armor.y - name.boxHeight
+        name.movedByUser = false
         for (rows in 2..4) {
             StatRows.healthRowsOverride = rows
             measured(all)
-            assertEquals(0f, bar.boxLift(), 0.01f, "$rows rows")
+            assertTrue(name.boxLift() > 0f, "armor on the middle of $rows rows lifts the item name")
+            assertTrue(name.y + name.boxHeight - name.boxLift() <= armor.y + 0.01f, "item name clears the armor over $rows rows")
         }
     }
 
@@ -310,6 +342,7 @@ class HudResizeTest {
         name.movedByUser = true
         name.x = 320f - name.boxWidth / 2f
         name.y = 360f - 59f
+        name.movedByUser = false
         bar.cancelForceDefault()
         bar.clearAnchor()
         bar.movedByUser = true
@@ -333,6 +366,7 @@ class HudResizeTest {
         name.movedByUser = true
         name.x = 320f - name.boxWidth / 2f
         name.y = 360f - 59f
+        name.movedByUser = false
         StatRows.healthRowsOverride = 3
         measured(all)
         VanillaHudApi.setDrawnAsVanilla(huds[1].hudId, true)
@@ -367,6 +401,7 @@ class HudResizeTest {
         name.movedByUser = true
         name.x = 213.5f - name.boxWidth * 0.75f
         name.y = 165f
+        name.movedByUser = false
 
         val gaps = (1..4).map { rows ->
             StatRows.healthRowsOverride = rows

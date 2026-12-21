@@ -99,7 +99,7 @@ class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Cate
     *///?}
 
     override fun boxLift(): Float {
-        val name = activeOf<HeldItemTooltipHud>()?.takeIf { it.drawsName() } ?: return 0f
+        val name = activeOf<HeldItemTooltipHud>() ?: return liftOverStatRows()
         return maxOf(liftOverStatRows(), name.liftOfTextAbove(this))
     }
 
@@ -381,14 +381,16 @@ private fun drawsVanillaBackdrop() = try { mc.options.getBackgroundColor(0f) != 
 //?} else
 //private fun drawsVanillaBackdrop() = false
 
+private fun VanillaHud.backdropBottom(backdrop: Boolean) =
+    if (backdrop) maxOf(screenBottom, y + (contentOffsetY + VANILLA_BACKDROP_BOTTOM * elementScale) * frameScale) else screenBottom
+
 private fun BackdropHud.liftOverStatRows(): Float {
-    if (previewing) return 0f
+    if (previewing || !pinned || anchoredByHand) return 0f
     val backdrop = drawsVanillaBackdrop()
     val reach = (if (width > 0f) boxWidth else maxOf(boxWidth, naturalWidth * elementScale)) * frameScale / 2f
     val half = reach + if (backdrop) VANILLA_BACKDROP_MARGIN * elementScale * frameScale else 0f
     val centre = (x + screenRight) / 2f
-    var bottom = screenBottom
-    if (backdrop) bottom = maxOf(bottom, y + (contentOffsetY + VANILLA_BACKDROP_BOTTOM * elementScale) * frameScale)
+    val bottom = backdropBottom(backdrop)
     val extra = bottom - screenBottom
     var lift = 0f
     val huds = HudManager.activeInstances
@@ -451,8 +453,13 @@ abstract class StatBarHud(
     override fun measuredHeight() = naturalHeight + stack()
 
     protected open fun raisedByRows(): Float {
-        val below = (anchorParent as? StatBarHud)?.takeIf { anchorPoint.name.startsWith("Top") }
-        return grownBy() + (below?.grownBy() ?: 0f)
+        val below = anchorParent as? StatBarHud ?: return grownBy()
+        val share = when (anchorPoint) {
+            HudAnchor.TopLeft, HudAnchor.Top, HudAnchor.TopRight -> 1f
+            HudAnchor.Left, HudAnchor.Center, HudAnchor.Right -> 0.5f
+            else -> 0f
+        }
+        return grownBy() + below.grownBy() * share
     }
 
     private fun grownBy() = stack() * frameScale * elementScale
@@ -704,9 +711,9 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
 
     internal fun liftOfTextAbove(text: VanillaHud): Float {
         if (isDrawnAsVanilla || !drawsName() || text.x >= screenRight || text.screenRight <= x) return 0f
-        val margin = if (drawsVanillaBackdrop()) VANILLA_BACKDROP_MARGIN * frameScale else 0f
-        val overhang = if (drawsVanillaBackdrop()) maxOf(0f, VANILLA_BACKDROP_BOTTOM * text.elementScale - text.boxHeight) * frameScale else 0f
-        val gap = y - margin - text.screenBottom - overhang
+        val backdrop = drawsVanillaBackdrop()
+        val margin = if (backdrop) VANILLA_BACKDROP_MARGIN * elementScale * frameScale else 0f
+        val gap = y - margin - text.backdropBottom(backdrop)
         if (gap < -1f) return 0f
         val lift = liftOverStatRows()
         return if (gap <= GLYPH_HEIGHT * frameScale) lift else (lift - gap).coerceAtLeast(0f)
