@@ -197,59 +197,6 @@ class HudResizeTest {
     }
 
     @Test
-    fun `armor left unanchored on the hearts is anchored to them once and goes up with their rows`() {
-        screen(640, 360)
-        val huds = cluster()
-        huds.forEach(::settled)
-        val health = huds[1]
-        val armor = huds[2] as ArmorHud
-        StatRows.healthRowsOverride = 1
-        measured(huds)
-        val ax = armor.x + 3f
-        val ay = armor.y
-        armor.cancelForceDefault()
-        armor.clearAnchor()
-        armor.movedByUser = true
-
-        armor.x = ax
-        armor.y = ay - 100f
-        armor.restoreDefaultAnchor()
-        assertFalse(armor.isAnchored, "armor placed away from the hearts stays unanchored")
-        armor.x = health.x + health.width + 50f
-        armor.y = ay
-        armor.restoreDefaultAnchor()
-        assertFalse(armor.isAnchored, "armor beside the hearts stays unanchored")
-
-        armor.x = ax
-        armor.y = ay
-        StatRows.healthRowsOverride = 3
-        measured(huds)
-        armor.restoreDefaultAnchor()
-        assertFalse(armor.isAnchored, "not anchored while the hearts have extra rows")
-
-        StatRows.healthRowsOverride = 1
-        measured(huds)
-        val placedX = armor.x
-        val placedY = armor.y
-        armor.restoreDefaultAnchor()
-        assertSame(health, armor.anchorParent, "armor on the hearts is anchored to them")
-        assertEquals(placedX, armor.x, 0.01f, "anchoring keeps the armor's x")
-        assertEquals(placedY, armor.y, 0.01f, "anchoring keeps the armor's y")
-
-        StatRows.healthRowsOverride = 3
-        measured(huds)
-        assertEquals(placedY - 18f, armor.y, 0.01f, "the armor box goes up with two extra rows")
-
-        StatRows.healthRowsOverride = 1
-        measured(huds)
-        assertEquals(placedY, armor.y, 0.01f, "the armor box comes back down with the rows")
-
-        armor.clearAnchor()
-        armor.restoreDefaultAnchor()
-        assertFalse(armor.isAnchored, "an anchor removed afterwards stays removed")
-    }
-
-    @Test
     fun `the item name and action bar go up with the rows that would cover them`() {
         screen(640, 360)
         val huds = cluster()
@@ -266,21 +213,43 @@ class HudResizeTest {
 
         StatRows.healthRowsOverride = 1
         measured(all)
-        assertEquals(0f, name.contentLift(), 0.01f, "one row leaves the item name alone")
-        assertEquals(0f, bar.contentLift(), 0.01f, "one row leaves the action bar alone")
+        assertEquals(0f, name.boxLift(), 0.01f, "one row leaves the item name alone")
+        assertEquals(0f, bar.boxLift(), 0.01f, "one row leaves the action bar alone")
 
         for (rows in 2..4) {
             StatRows.healthRowsOverride = rows
             measured(all)
-            val nameBottom = name.y + name.boxHeight - name.contentLift()
-            val barBottom = bar.y + bar.boxHeight - bar.contentLift()
-            assertEquals((rows - 1f) * StatRows.healthRowHeight(rows), name.contentLift(), 0.01f, "item name goes up as far as $rows rows do")
+            val nameBottom = name.y + name.boxHeight - name.boxLift()
+            val barBottom = bar.y + bar.boxHeight - bar.boxLift()
+            assertEquals((rows - 1f) * StatRows.healthRowHeight(rows), name.boxLift(), 0.01f, "item name goes up as far as $rows rows do")
             assertTrue(nameBottom <= armor.y, "item name clears the armor over $rows rows")
-            assertTrue(barBottom <= name.y - name.contentLift(), "action bar clears the item name over $rows rows")
+            assertTrue(barBottom <= name.y - name.boxLift(), "action bar clears the item name over $rows rows")
         }
 
         name.y = 100f
-        assertEquals(0f, name.contentLift(), 0.01f, "an item name placed away from the bars stays put")
+        assertEquals(0f, name.boxLift(), 0.01f, "an item name placed away from the bars stays put")
+    }
+
+    @Test
+    fun `the item name's background goes up with its text`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(HeldItemTooltipHud())
+        val all = huds + name
+        all.forEach(::settled)
+        val armor = huds[2]
+        name.cancelForceDefault()
+        name.clearAnchor()
+        name.movedByUser = true
+        name.x = 320f - name.boxWidth / 2f
+        name.y = 360f - 59f
+        StatRows.healthRowsOverride = 3
+        measured(all)
+        val lift = name.boxLift()
+        assertTrue(lift > 0f)
+        val box = HudTransform.boxTop(name.y, lift)
+        assertEquals(name.y - lift, box, 0.01f, "the box goes up as far as the text")
+        assertTrue(box + name.boxHeight <= armor.y, "the background clears the armor")
     }
 
     @Test
@@ -298,11 +267,11 @@ class HudResizeTest {
         name.y = 360f - 59f
         StatRows.healthRowsOverride = 3
         measured(all)
-        assertTrue(name.contentLift() > 0f, "three rows lift the item name in game")
+        assertTrue(name.boxLift() > 0f, "three rows lift the item name in game")
         editorOpen(true)
         try {
-            assertEquals(0f, name.contentLift(), 0.01f, "item name stays put in the editor")
-            assertEquals(0f, bar.contentLift(), 0.01f, "action bar stays put in the editor")
+            assertEquals(0f, name.boxLift(), 0.01f, "item name stays put in the editor")
+            assertEquals(0f, bar.boxLift(), 0.01f, "action bar stays put in the editor")
         } finally {
             editorOpen(false)
         }
@@ -323,7 +292,7 @@ class HudResizeTest {
         name.y = 360f - 59f
         StatRows.healthRowsOverride = 2
         measured(all)
-        assertEquals(0f, bar.contentLift(), 0.01f)
+        assertEquals(0f, bar.boxLift(), 0.01f)
     }
 
     @Test
@@ -343,8 +312,8 @@ class HudResizeTest {
         measured(all)
         VanillaHudApi.setDrawnAsVanilla(huds[1].hudId, true)
         try {
-            assertEquals(0f, name.contentLift(), 0.01f, "item name stays put")
-            assertEquals(0f, bar.contentLift(), 0.01f, "action bar stays put")
+            assertEquals(0f, name.boxLift(), 0.01f, "item name stays put")
+            assertEquals(0f, bar.boxLift(), 0.01f, "action bar stays put")
         } finally {
             VanillaHudApi.clear()
         }
@@ -378,7 +347,7 @@ class HudResizeTest {
             StatRows.healthRowsOverride = rows
             screen(427, 240)
             all.forEach { it.reseedDefaultForScreen() }
-            armor.y - (name.y - name.contentLift()) to armor.y - (bar.y - bar.contentLift())
+            armor.y - (name.y - name.boxLift()) to armor.y - (bar.y - bar.boxLift())
         }
         for (gap in gaps) {
             assertEquals(gaps[0].first, gap.first, 0.01f, "item name keeps its distance from the armor")

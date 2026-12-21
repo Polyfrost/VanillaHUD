@@ -143,6 +143,9 @@ object HudTransform {
         !Huds.health.isDrawnAsVanilla && !Huds.armor.isDrawnAsVanilla &&
         !Huds.hunger.isDrawnAsVanilla && !Huds.air.isDrawnAsVanilla
 
+    /** the box is what the background is drawn to, so a lift moves it and the content inside together */
+    internal fun boxTop(frameTop: Float, lift: Float) = frameTop - lift
+
     /** [part] tells apart the game's HUD elements that draw into the same [provider], see [HudCapture.begin] */
     @JvmStatic
     @JvmOverloads
@@ -204,7 +207,7 @@ object HudTransform {
             p.elementScale = src.elementScale
             p.offX = src.contentOffsetX
             p.offY = src.contentOffsetY
-            p.lift = src.contentLift()
+            p.lift = src.boxLift()
         }
         p.frame = VanillaHud.frame
         val hud = p.hud
@@ -212,7 +215,7 @@ object HudTransform {
         val ox = p.ox
         val oy = p.oy
         val gx = p.gx
-        val gy = p.gy
+        val gy = boxTop(p.gy, p.lift)
 
         HudCapture.begin(src, part)
         val elementScale = p.elementScale
@@ -248,7 +251,7 @@ object HudTransform {
         val pose = graphics.pose()
         val drawn = s * elementScale
         val contentX = gx + p.offX * s
-        val contentY = gy + p.offY * s - p.lift
+        val contentY = gy + p.offY * s
         HudCapture.place(p.hx, p.hy, gx, gy, s, contentX, contentY)
         //? if <=1.21.5 && >1.8.9 {
         /*pose.translate(contentX, contentY, 0f)
