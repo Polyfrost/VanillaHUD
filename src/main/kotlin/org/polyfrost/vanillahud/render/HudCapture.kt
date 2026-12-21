@@ -384,7 +384,7 @@ object HudCapture {
             }
             // the atlas only bumps the revision for count and durability changes on icons that show them
             icon.decorations = op.decorated
-            icon.setBaseSize(restSize(hud, op, l.scale) * McWindow.guiScale(), 1.5f)
+            icon.setBaseSize(restSize(hud, op, l.scale) * McWindow.guiScale())
             n++
         }
         while (l.icons.size > n) {
