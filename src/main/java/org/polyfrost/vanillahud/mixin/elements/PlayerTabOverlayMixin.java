@@ -458,6 +458,7 @@ import net.minecraft.text.Text;
 import net.minecraft.world.entity.player.Player;
 import org.objectweb.asm.Opcodes;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
+import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hud.TabListHud;
 import org.polyfrost.vanillahud.render.HudCapture;
@@ -668,15 +669,22 @@ public abstract class PlayerTabOverlayMixin {
     @WrapMethod(method = "render", order = 2000)
     private void vanillahud$drawSmallPings(int width, Scoreboard scoreboard, ScoreboardObjective objective, Operation<Void> original) {
         this.vanillahud$smallPings.clear();
+        TabListHud hud = Huds.INSTANCE.getTabList();
+        boolean pushed = !hud.isDrawnAsVanilla();
+        if (pushed) TextShadowHook.push(hud.getShowShadow());
         try {
             original.call(width, scoreboard, objective);
         } finally {
-            if (!this.vanillahud$smallPings.isEmpty()) {
-                LegacyDrawContext.INSTANCE.pose().pushMatrix();
-                LegacyDrawContext.INSTANCE.pose().scale(0.5F, 0.5F);
-                this.vanillahud$smallPings.forEach(Runnable::run);
-                LegacyDrawContext.INSTANCE.pose().popMatrix();
-                this.vanillahud$smallPings.clear();
+            try {
+                if (!this.vanillahud$smallPings.isEmpty()) {
+                    LegacyDrawContext.INSTANCE.pose().pushMatrix();
+                    LegacyDrawContext.INSTANCE.pose().scale(0.5F, 0.5F);
+                    this.vanillahud$smallPings.forEach(Runnable::run);
+                    LegacyDrawContext.INSTANCE.pose().popMatrix();
+                    this.vanillahud$smallPings.clear();
+                }
+            } finally {
+                if (pushed) TextShadowHook.pop();
             }
         }
     }
