@@ -98,7 +98,10 @@ class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Cate
     override val exampleText get() = previewMessage()
     *///?}
 
-    override fun boxLift(): Float = maxOf(liftOverStatRows(), activeOf<HeldItemTooltipHud>()?.liftOfTextAbove(this) ?: 0f)
+    override fun boxLift(): Float {
+        val name = activeOf<HeldItemTooltipHud>()?.takeIf { it.drawsName() } ?: return 0f
+        return maxOf(liftOverStatRows(), name.liftOfTextAbove(this))
+    }
 
     override fun hasContent() = previewing || hudAccessor == null || hasLiveData()
 
@@ -370,16 +373,28 @@ private val VanillaHud.screenBottom get() = y + boxHeight * frameScale
 
 private const val TEXT_GAP = 2f
 
+private const val VANILLA_BACKDROP_BOTTOM = 11f
+private const val VANILLA_BACKDROP_MARGIN = 2f
+
+//? if > 1.8.9 {
+private fun drawsVanillaBackdrop() = try { mc.options.getBackgroundColor(0f) != 0 } catch (_: Throwable) { false }
+//?} else
+//private fun drawsVanillaBackdrop() = false
+
 private fun BackdropHud.liftOverStatRows(): Float {
     if (previewing) return 0f
-    val half = maxOf(boxWidth, naturalWidth * elementScale) * frameScale / 2f
+    val backdrop = drawsVanillaBackdrop()
+    val reach = (if (width > 0f) boxWidth else maxOf(boxWidth, naturalWidth * elementScale)) * frameScale / 2f
+    val half = reach + if (backdrop) VANILLA_BACKDROP_MARGIN * elementScale * frameScale else 0f
     val centre = (x + screenRight) / 2f
-    val bottom = screenBottom
+    var bottom = screenBottom
+    if (backdrop) bottom = maxOf(bottom, y + (contentOffsetY + VANILLA_BACKDROP_BOTTOM * elementScale) * frameScale)
+    val extra = bottom - screenBottom
     var lift = 0f
     val huds = HudManager.activeInstances
     for (i in 0 until huds.size) {
         val bar = huds[i] as? StatBarHud ?: continue
-        lift = maxOf(lift, bar.coveredByRows(centre - half, centre + half, y, bottom))
+        lift = maxOf(lift, bar.coveredByRows(centre - half, centre + half, y, bottom, extra))
     }
     return lift
 }
@@ -435,14 +450,14 @@ abstract class StatBarHud(
 
     override fun measuredHeight() = naturalHeight + stack()
 
-    private fun raisedByRows(): Float {
+    protected open fun raisedByRows(): Float {
         val below = (anchorParent as? StatBarHud)?.takeIf { anchorPoint.name.startsWith("Top") }
         return grownBy() + (below?.grownBy() ?: 0f)
     }
 
     private fun grownBy() = stack() * frameScale * elementScale
 
-    internal fun coveredByRows(left: Float, right: Float, textTop: Float, bottom: Float): Float {
+    internal fun coveredByRows(left: Float, right: Float, textTop: Float, bottom: Float, backdropExtra: Float): Float {
         if (quarterTurns != BOTTOM || !shouldDraw() || hudAccessor != null && !hasContent()) return 0f
         if (isDrawnAsVanilla || (anchorParent as? VanillaHud)?.isDrawnAsVanilla == true) return 0f
         if (x >= right || screenRight <= left) return 0f
@@ -450,7 +465,7 @@ abstract class StatBarHud(
         if (raised <= 0f) return 0f
         val top = y
         if (textTop >= top + raised + naturalHeight * frameScale * elementScale) return 0f
-        return (bottom + TEXT_GAP * frameScale - top).coerceIn(0f, raised)
+        return (bottom + TEXT_GAP * frameScale - top).coerceIn(0f, raised + backdropExtra)
     }
 
     override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) =
@@ -541,8 +556,14 @@ class AirHud : StatBarHud("vanillahud-air.json", "Air", StatBarHud.ALIGN_RIGHT, 
     // 1.8.9 draws the bubbles on the armor row, so they follow the hearts instead of the mount
     //? if > 1.8.9 {
     override fun rise() = StatRows.mountRise()
-    //?} else
-    //override fun rise() = StatRows.healthRise(previewing)
+    //?} else {
+    /*override fun rise() = StatRows.healthRise(previewing)
+    override fun raisedByRows() = when {
+        HudManager.activeInstances.any { it is HealthHud && it.isDrawnAsVanilla } -> 0f
+        movedByUser || !pinned || anchoredByHand -> super.raisedByRows()
+        else -> rise() * frameScale * elementScale
+    }
+    *///?}
     override fun stack() = 0f
 
     override val defaultAnchorTarget: VanillaHud? get() = dockedTo<HungerHud>()
@@ -674,11 +695,21 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
 
     override fun boxLift(): Float = liftOverStatRows()
 
+    //? if > 1.8.9 {
+    private fun heldNamesOn() = true
+    //?} else
+    //private fun heldNamesOn() = previewing || try { mc.options.itemInHandTooltips } catch (_: Throwable) { true }
+
+    internal fun drawsName() = shouldDraw() && hasContent() && heldNamesOn()
+
     internal fun liftOfTextAbove(text: VanillaHud): Float {
-        if (!shouldDraw() || !hasContent()) return 0f
-        val gap = y - text.screenBottom
-        if (gap < -1f || gap > GLYPH_HEIGHT * frameScale) return 0f
-        return liftOverStatRows()
+        if (isDrawnAsVanilla || !drawsName() || text.x >= screenRight || text.screenRight <= x) return 0f
+        val margin = if (drawsVanillaBackdrop()) VANILLA_BACKDROP_MARGIN * frameScale else 0f
+        val overhang = if (drawsVanillaBackdrop()) maxOf(0f, VANILLA_BACKDROP_BOTTOM * text.elementScale - text.boxHeight) * frameScale else 0f
+        val gap = y - margin - text.screenBottom - overhang
+        if (gap < -1f) return 0f
+        val lift = liftOverStatRows()
+        return if (gap <= GLYPH_HEIGHT * frameScale) lift else (lift - gap).coerceAtLeast(0f)
     }
 
     override fun hasContent() = previewing || hudAccessor == null || hasLiveData()

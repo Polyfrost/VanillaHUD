@@ -278,7 +278,7 @@ class HudResizeTest {
     }
 
     @Test
-    fun `the action bar stays put over two rows when no item name is shown`() {
+    fun `the action bar stays put over extra rows when no item name is shown`() {
         screen(640, 360)
         val huds = cluster()
         val name = fresh(NoItemNameHud())
@@ -290,7 +290,32 @@ class HudResizeTest {
         name.movedByUser = true
         name.x = 320f - name.boxWidth / 2f
         name.y = 360f - 59f
-        StatRows.healthRowsOverride = 2
+        for (rows in 2..4) {
+            StatRows.healthRowsOverride = rows
+            measured(all)
+            assertEquals(0f, bar.boxLift(), 0.01f, "$rows rows")
+        }
+    }
+
+    @Test
+    fun `an action bar moved away from the item name is not lifted with it`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(HeldItemTooltipHud())
+        val bar = fresh(ActionBarHud())
+        val all = huds + name + bar
+        all.forEach(::settled)
+        name.cancelForceDefault()
+        name.clearAnchor()
+        name.movedByUser = true
+        name.x = 320f - name.boxWidth / 2f
+        name.y = 360f - 59f
+        bar.cancelForceDefault()
+        bar.clearAnchor()
+        bar.movedByUser = true
+        bar.x = 600f
+        bar.y = name.y - 12f
+        StatRows.healthRowsOverride = 3
         measured(all)
         assertEquals(0f, bar.boxLift(), 0.01f)
     }
