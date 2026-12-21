@@ -233,6 +233,8 @@ abstract class VanillaHud(
         val edge = middleRowEdgeY ?: return
         if (isAnchored || growthAnchor != HudAnchor.Auto || snapEdgeY != HudSnapEdge.None) return
         if (section != Section.CenterLeft && section != Section.Center && section != Section.CenterRight) return
+        // a vertically centred HUD keeps its midpoint under Auto growth; controller drops don't record the centre snap
+        if (abs(y + height / 2f - HudManager.guiScreenHeight / 2f) < 0.5f) return
         setSnapEdgesKeepingPosition(snapEdgeX, edge)
     }
 

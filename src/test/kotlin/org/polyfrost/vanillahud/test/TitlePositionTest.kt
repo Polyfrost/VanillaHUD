@@ -495,6 +495,19 @@ class TitlePositionTest {
     }
 
     @Test
+    fun `a list hud centred vertically keeps growing from its centre`() {
+        screen(LAPTOP_W, LAPTOP_H)
+        val bar = fresh(BossBarHud())
+        bar.queueForceDefault()
+        VanillaHud.refreshAll()
+
+        bar.section = Section.Center
+        bar.y = LAPTOP_H / 2f - bar.height / 2f
+        bar.onEditorDragEnd()
+        assertEquals(HudSnapEdge.None, bar.snapEdgeY)
+    }
+
+    @Test
     fun `a growth anchor the user picked survives a screen change`() {
         screen(LAPTOP_W, LAPTOP_H)
         val bar = fresh(ActionBarHud())
