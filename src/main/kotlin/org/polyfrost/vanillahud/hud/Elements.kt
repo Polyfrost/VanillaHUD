@@ -46,7 +46,7 @@ import org.polyfrost.oneconfig.api.hud.v1.previewValue
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
-import org.polyfrost.vanillahud.compat.PolytoneXpColor
+import org.polyfrost.vanillahud.compat.PackXpColor
 import org.polyfrost.vanillahud.compat.TabListCompat
 import org.polyfrost.vanillahud.mixin.access.IBossHealthOverlay
 import org.polyfrost.vanillahud.mixin.access.IPlayerTabOverlay
@@ -549,7 +549,7 @@ class ExperienceLevelHud : RotatableHud("vanillahud-experience-level.json", "Exp
         shadowColor = 0xFF000000.toInt()
     }
 
-    override val managesTextColor get() = PolytoneXpColor.packSetsColor
+    override val managesTextColor get() = PackXpColor.packSetsColor
 
     override val naturalWidth get() = 18f
     override val naturalHeight get() = 9f

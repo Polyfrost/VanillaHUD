@@ -114,6 +114,10 @@ dependencies {
         exclude(group = "net.fabricmc", module = "fabric-language-kotlin")
     }
 
+    sc.properties.getOrNull<String>("deps.cera")?.let {
+        modCompileOnly("maven.modrinth:cera:$it") { isTransitive = false }
+    }
+
     if (isOrnithe) findProperty("vanillahud.soundfix")?.let { modRuntimeOnly(files(it)) }
 
     testImplementation("org.junit.jupiter:junit-jupiter:${sc.properties.get<String>("deps.junit")}")
