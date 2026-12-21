@@ -1,3 +1,7 @@
+## 3.5.26
+- Fixed fading white titles and subtitles flashing for one frame
+- Fixed titles and subtitles vanishing for one frame before fading out on 1.8.9 with Argentum
+
 ## 3.5.25
 - Chat draws over the hotbar, health, armor, hunger, air, experience, held item tooltip, action bar, title, boss bar, scoreboard and status effect HUDs again, like in vanilla
 - Requires OneConfig 1.11.3 and PolyCompose 3.1.7

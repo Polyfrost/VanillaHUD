@@ -12,8 +12,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// Applied before the default priority so the capture runs ahead of other HEAD hooks on draw that cancel it,
-// like Argentum's batched shadowed text, which would otherwise draw opaque titles past the capture.
 @Mixin(value = Font.class, priority = 900)
 public abstract class CaptureFontMixin {
     @ModifyVariable(method = "draw(Ljava/lang/String;FFIZ)I", at = @At("HEAD"), argsOnly = true)
