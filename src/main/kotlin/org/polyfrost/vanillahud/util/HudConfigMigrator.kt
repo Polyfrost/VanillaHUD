@@ -470,18 +470,18 @@ object HudConfigMigrator {
     internal fun reseedCorneredHuds(folder: Path) {
         val hudsDir = folder.resolve("huds")
         val cornered = CORNER_WITNESSES.count { file ->
-            readObject(hudsDir.resolve(file))?.let { isCornered(it) && number(it, "relativeX") == 0f } == true
+            try {
+                readObject(hudsDir.resolve(file))?.let { isCornered(it) && number(it, "relativeX") == 0f } == true
+            } catch (_: Throwable) {
+                false
+            }
         }
         if (cornered < CORNER_WITNESSES_NEEDED) return
         Files.newDirectoryStream(hudsDir, "vanillahud-*.json").use { files ->
             for (path in files) try {
                 val obj = readObject(path) ?: continue
                 val file = path.fileName.toString()
-                if (isCornered(obj)) {
-                    for (key in POSITION_KEYS) obj.remove(key)
-                    writeObject(path, obj)
-                } else if (file !in SPLIT_FROM_HOTBAR) continue
-                unmarkCustomized(folder, file)
+                if (isCornered(obj) || file in SPLIT_FROM_HOTBAR) unmarkCustomized(folder, file)
             } catch (_: Throwable) {
             }
         }
