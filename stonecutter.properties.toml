@@ -2,7 +2,7 @@ mod.id = "vanillahud"
 mod.name = "VanillaHUD"
 mod.version = "3.5.27"
 
-deps.polycompose = "3.2.1"
+deps.polycompose = "3.2.2"
 deps.fabric_language_kotlin = "1.14.4+kotlin.2.5.0"
 
 publish.modrinth = "pWXJaKrX"
