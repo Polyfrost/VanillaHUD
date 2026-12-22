@@ -19,6 +19,7 @@ import net.minecraft.client.gui.contextualbar.LocatorBar;
 import net.minecraft.client.gui.contextualbar.LocatorBarRenderer;
 *///?}
 import net.minecraft.client.player.LocalPlayer;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.vanillahud.compat.HudElementCompat;
 import org.polyfrost.vanillahud.hud.ExperienceBarHud;
 import org.polyfrost.vanillahud.hud.Huds;
@@ -70,13 +71,12 @@ public class GuiMixinLocatorBar {
     }
 
     @Unique
-    private ContextualBar vanillahud$locator;
+    private @Nullable ContextualBar vanillahud$locator;
 
     @Unique
     private void vanillahud$drawLocatorOverlay(ExperienceBarHud hud, GuiGraphicsExtractor graphics/*? if <26.4 {*//*, DeltaTracker delta *//*?}*/) {
-        if (!vanillahud$overlaysLocator(hud)
-                || !Minecraft.getInstance().player.connection.getWaypointManager().hasWaypoints())
-            return;
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || !vanillahud$overlaysLocator(hud) || !player.connection.getWaypointManager().hasWaypoints()) return;
         boolean nested = HudCapture.isCapturing(hud);
         if (!nested) HudTransform.begin(graphics, hud, 1);
         if (vanillahud$locator == null) {
@@ -98,7 +98,8 @@ public class GuiMixinLocatorBar {
     private static boolean vanillahud$overlaysLocator(ExperienceBarHud hud) {
         if (!hud.getOverlayLocatorBar() || hud.getPreviewing() || hud.isDrawnAsVanilla()) return false;
         Minecraft minecraft = Minecraft.getInstance();
-        return minecraft.player.jumpableVehicle() != null || minecraft.gameMode.hasExperience();
+        return (minecraft.player != null && minecraft.player.jumpableVehicle() != null)
+                || (minecraft.gameMode != null && minecraft.gameMode.hasExperience());
     }
 
     @ModifyExpressionValue(method = "nextContextualInfoState", at = @At(value = "INVOKE",
@@ -138,12 +139,12 @@ public class GuiMixinLocatorBar {
         if (bar instanceof ExperienceBar && !hud.shouldDraw()) return;
         //?} else
         //if (bar instanceof ExperienceBarRenderer && !hud.shouldDraw()) return;
-        if (!hud.getPreviewing()) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || !hud.getPreviewing()) {
             original.call(bar, graphics/*? if <26.4 {*//*, delta *//*?}*/);
             vanillahud$drawLocatorOverlay(hud, graphics/*? if <26.4 {*//*, delta *//*?}*/);
             return;
         }
-        LocalPlayer player = Minecraft.getInstance().player;
         float progress = player.experienceProgress;
         player.experienceProgress = 0.5F;
         original.call(bar, graphics/*? if <26.4 {*//*, delta *//*?}*/);

@@ -20,6 +20,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.polyfrost.vanillahud.render.HeldTooltipBounds;
 import org.polyfrost.vanillahud.render.HudCapture;
@@ -180,7 +181,7 @@ public abstract class DrawCaptureMixin {
     @WrapMethod(method = "item(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;III)V")
     //?} else
     /*@WrapMethod(method = "renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;III)V")*/
-    private void vanillahud$inline$item(LivingEntity entity, Level level, ItemStack stack, int x, int y, int seed, Operation<Void> original) {
+    private void vanillahud$inline$item(@Nullable LivingEntity entity, @Nullable Level level, ItemStack stack, int x, int y, int seed, Operation<Void> original) {
         if (HudCapture.item(vanillahud$self(), stack, x, y)) return;
         original.call(entity, level, stack, x, y, seed);
     }
@@ -189,7 +190,7 @@ public abstract class DrawCaptureMixin {
     @WrapMethod(method = "text(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)V")
     //?} else
     /*@WrapMethod(method = "drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)V")*/
-    private void vanillahud$inline$string(Font font, String text, int x, int y, int color, boolean shadow, Operation<Void> original) {
+    private void vanillahud$inline$string(Font font, @Nullable String text, int x, int y, int color, boolean shadow, Operation<Void> original) {
         if (text != null && HeldTooltipBounds.recording) HeldTooltipBounds.text(vanillahud$self(), x, y, font.width(text), color);
         if (text != null) {
             boolean drop = TextShadowHook.apply(shadow);
@@ -238,6 +239,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.joml.Matrix4f;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.polyfrost.vanillahud.render.HudCapture;
 import org.spongepowered.asm.mixin.Mixin;
@@ -328,13 +330,13 @@ public abstract class DrawCaptureMixin {
     }
 
     @WrapMethod(method = "renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;IIII)V")
-    private void vanillahud$inline$item(LivingEntity entity, Level level, ItemStack stack, int x, int y, int seed, int offset, Operation<Void> original) {
+    private void vanillahud$inline$item(@Nullable LivingEntity entity, @Nullable Level level, ItemStack stack, int x, int y, int seed, int offset, Operation<Void> original) {
         if (HudCapture.item(vanillahud$self(), stack, x, y)) return;
         original.call(entity, level, stack, x, y, seed, offset);
     }
 
     @WrapMethod(method = "drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)I")
-    private int vanillahud$inline$string(Font font, String text, int x, int y, int color, boolean shadow, Operation<Integer> original) {
+    private int vanillahud$inline$string(Font font, @Nullable String text, int x, int y, int color, boolean shadow, Operation<Integer> original) {
         boolean drop = TextShadowHook.apply(shadow);
         if (text != null && HudCapture.text(vanillahud$self(), HudCapture.drawnText(font, text), x, y, color, drop)) {
             int width = HudCapture.getTextWidth();

@@ -34,6 +34,7 @@ import net.minecraft.world.scores.Objective;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.render.ForeignTransform;
 //? if > 1.8.9 {
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.vanillahud.hud.ScoreboardHud;
 import org.polyfrost.vanillahud.render.ScoreboardBackground;
 import org.polyfrost.vanillahud.render.TextBackdrop;
@@ -105,7 +106,7 @@ public class GuiMixinScoreboard {
     }
 
     @Unique
-    private StyledFormat vanillahud$pointsFormat;
+    private @Nullable StyledFormat vanillahud$pointsFormat;
 
     @Unique
     private int vanillahud$pointsArgb;

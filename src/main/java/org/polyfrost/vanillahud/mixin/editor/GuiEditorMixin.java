@@ -24,6 +24,7 @@ import net.minecraft.world.entity.PlayerRideableJumping;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.scores.Objective;
+import org.jspecify.annotations.Nullable;
 import org.objectweb.asm.Opcodes;
 import org.polyfrost.oneconfig.api.hud.v1.HudPreview;
 import org.polyfrost.vanillahud.hud.Huds;
@@ -299,7 +300,7 @@ public abstract class GuiEditorMixin {
     }
 
     @ModifyExpressionValue(method = "renderHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;jumpableVehicle()Lnet/minecraft/world/entity/PlayerRideableJumping;"))
-    private PlayerRideableJumping vanillahud$forceNoJumpBar(PlayerRideableJumping original) {
+    private @Nullable PlayerRideableJumping vanillahud$forceNoJumpBar(@Nullable PlayerRideableJumping original) {
         return vanillahud$editing() ? null : original;
     }
 
@@ -309,7 +310,7 @@ public abstract class GuiEditorMixin {
     }
     *///?} else {
     @ModifyExpressionValue(method = "nextContextualInfoState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;jumpableVehicle()Lnet/minecraft/world/entity/PlayerRideableJumping;"))
-    private PlayerRideableJumping vanillahud$forceNoJumpBar(PlayerRideableJumping original) {
+    private @Nullable PlayerRideableJumping vanillahud$forceNoJumpBar(@Nullable PlayerRideableJumping original) {
         return vanillahud$editing() ? null : original;
     }
 
@@ -380,7 +381,7 @@ public abstract class GuiEditorMixin {
             method = "extractScoreboardSidebar",
             //?}
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/scores/Scoreboard;getDisplayObjective(Lnet/minecraft/world/scores/DisplaySlot;)Lnet/minecraft/world/scores/Objective;", ordinal = 1))
-    private Objective vanillahud$forceScoreboard(Objective original) {
+    private @Nullable Objective vanillahud$forceScoreboard(@Nullable Objective original) {
         return vanillahud$editing() ? Huds.INSTANCE.getScoreboard().previewObjective() : original;
     }
 
@@ -410,6 +411,7 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.render.Window;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 import org.objectweb.asm.Opcodes;
 import org.polyfrost.oneconfig.api.hud.v1.HudPreview;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
@@ -653,7 +655,7 @@ public abstract class GuiEditorMixin {
     @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/scores/Scoreboard;getDisplayObjective(I)Lnet/minecraft/world/scores/Objective;",
             ordinal = 1))
-    private Objective vanillahud$forceScoreboard(Objective original) {
+    private @Nullable Objective vanillahud$forceScoreboard(@Nullable Objective original) {
         return vanillahud$editing() ? Huds.INSTANCE.getScoreboard().previewObjective() : original;
     }
 

@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
 import org.objectweb.asm.Opcodes;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hud.TabListHud;
@@ -33,7 +34,7 @@ public abstract class PlayerTabOverlayMixin {
             //?}
             at = @At(value = "FIELD", target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;header:Lnet/minecraft/network/chat/Component;", opcode = Opcodes.GETFIELD)
     )
-    private Component vanillahud$header(Component header) {
+    private @Nullable Component vanillahud$header(@Nullable Component header) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         if (hud.isDrawnAsVanilla()) return header;
         if (!hud.getShowHeader()) return null;
@@ -49,7 +50,7 @@ public abstract class PlayerTabOverlayMixin {
             //?}
             at = @At(value = "FIELD", target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;footer:Lnet/minecraft/network/chat/Component;", opcode = Opcodes.GETFIELD)
     )
-    private Component vanillahud$footer(Component footer) {
+    private @Nullable Component vanillahud$footer(@Nullable Component footer) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         if (hud.isDrawnAsVanilla()) return footer;
         if (!hud.getShowFooter()) return null;

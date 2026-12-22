@@ -5,6 +5,7 @@ package org.polyfrost.vanillahud.mixin;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.gui.Font;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
 import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.polyfrost.vanillahud.render.HudCapture;
@@ -20,7 +21,7 @@ public abstract class CaptureFontMixin {
     }
 
     @WrapMethod(method = "draw(Ljava/lang/String;FFIZ)I")
-    private int vanillahud$inline$draw(String text, float x, float y, int color, boolean shadow, Operation<Integer> original) {
+    private int vanillahud$inline$draw(@Nullable String text, float x, float y, int color, boolean shadow, Operation<Integer> original) {
         boolean shown = TextShadowHook.apply(shadow);
         if (text != null && HudCapture.text(LegacyDrawContext.INSTANCE, text, (int) x, (int) y, color, shown)) {
             int width = HudCapture.getTextWidth();
@@ -30,7 +31,7 @@ public abstract class CaptureFontMixin {
     }
 
     @ModifyReturnValue(method = "width(Ljava/lang/String;)I", at = @At("RETURN"))
-    private int vanillahud$width(int width, String text) {
+    private int vanillahud$width(int width, @Nullable String text) {
         return text == null ? width : HudCapture.fontWidth(width, text);
     }
 }

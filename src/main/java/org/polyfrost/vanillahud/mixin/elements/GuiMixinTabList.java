@@ -5,6 +5,7 @@ package org.polyfrost.vanillahud.mixin.elements;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.Objective;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
 import org.polyfrost.vanillahud.render.HudTransform;
 *///?}
@@ -120,7 +121,7 @@ public class GuiMixinTabList {
     @WrapOperation(method = "render", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;render(ILnet/minecraft/world/scores/Scoreboard;Lnet/minecraft/world/scores/Objective;)V"))
     private void vanillahud$tabList(PlayerTabOverlay overlay, int width, Scoreboard scoreboard,
-                                    Objective objective, Operation<Void> original) {
+                                    @Nullable Objective objective, Operation<Void> original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         if (!hud.shouldDraw()) return;
 

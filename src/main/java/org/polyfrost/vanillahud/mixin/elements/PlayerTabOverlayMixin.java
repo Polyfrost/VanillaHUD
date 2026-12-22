@@ -15,6 +15,7 @@ import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hud.TabListHud;
@@ -203,7 +204,7 @@ public abstract class PlayerTabOverlayMixin {
             //?}
             at = @At("HEAD")
     )
-    private void vanillahud$foreignProbe(GuiGraphicsExtractor graphics, int width, Scoreboard scoreboard, Objective objective, CallbackInfo ci) {
+    private void vanillahud$foreignProbe(GuiGraphicsExtractor graphics, int width, Scoreboard scoreboard, @Nullable Objective objective, CallbackInfo ci) {
         if (ForeignTransform.probe(graphics)) {
             graphics.pose().translate(ForeignTransform.realGuiWidth(graphics) / 2 - width / 2, 0f);
         }
@@ -452,6 +453,7 @@ import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
+import org.jspecify.annotations.Nullable;
 import org.objectweb.asm.Opcodes;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
 import org.polyfrost.vanillahud.hook.TextShadowHook;
@@ -507,7 +509,7 @@ public abstract class PlayerTabOverlayMixin {
     @ModifyExpressionValue(method = "render", at = @At(value = "FIELD",
             target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;header:Lnet/minecraft/network/chat/Component;",
             opcode = Opcodes.GETFIELD))
-    private Component vanillahud$header(Component original) {
+    private @Nullable Component vanillahud$header(@Nullable Component original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         if (hud.isDrawnAsVanilla()) return original;
         if (!hud.getShowHeader()) return null;
@@ -517,7 +519,7 @@ public abstract class PlayerTabOverlayMixin {
     @ModifyExpressionValue(method = "render", at = @At(value = "FIELD",
             target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;footer:Lnet/minecraft/network/chat/Component;",
             opcode = Opcodes.GETFIELD))
-    private Component vanillahud$footer(Component original) {
+    private @Nullable Component vanillahud$footer(@Nullable Component original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         Component footer = hud.isDrawnAsVanilla() ? original : !hud.getShowFooter() ? null : hud.getPreviewing() ? hud.previewFooter(original) : original;
         this.vanillahud$hasFooter = footer != null;
@@ -637,7 +639,7 @@ public abstract class PlayerTabOverlayMixin {
     private boolean vanillahud$headCaptured;
 
     @WrapWithCondition(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiElement;drawTexture(IIFFIIIIFF)V", ordinal = 0))
-    private boolean vanillahud$head(int x, int y, float u, float v, int regionWidth, int regionHeight, int width, int height, float texWidth, float texHeight, @Local PlayerInfo info, @Local Player player) {
+    private boolean vanillahud$head(int x, int y, float u, float v, int regionWidth, int regionHeight, int width, int height, float texWidth, float texHeight, @Local PlayerInfo info, @Local @Nullable Player player) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         boolean hat = player != null && player.isModelPartVisible(PlayerModelPart.HAT);
         this.vanillahud$headCaptured = !hud.isDrawnAsVanilla() &&
@@ -651,7 +653,7 @@ public abstract class PlayerTabOverlayMixin {
     }
 
     @WrapMethod(method = "render", order = 2000)
-    private void vanillahud$drawSmallPings(int width, Scoreboard scoreboard, Objective objective, Operation<Void> original) {
+    private void vanillahud$drawSmallPings(int width, Scoreboard scoreboard, @Nullable Objective objective, Operation<Void> original) {
         this.vanillahud$smallPings.clear();
         TabListHud hud = Huds.INSTANCE.getTabList();
         boolean pushed = !hud.isDrawnAsVanilla();

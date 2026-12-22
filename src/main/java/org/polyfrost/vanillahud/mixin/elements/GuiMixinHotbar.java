@@ -14,6 +14,7 @@ import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.polyfrost.vanillahud.render.HudTransform;
 //? if > 1.8.9
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.vanillahud.util.DemoData;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -73,7 +74,7 @@ public abstract class GuiMixinHotbar {
     }
 
     @Shadow
-    protected abstract Player getCameraPlayer();
+    protected abstract @Nullable Player getCameraPlayer();
 
     @Unique
     private static final Identifier VANILLAHUD$SELECTION = Identifier.withDefaultNamespace("hud/hotbar_selection");

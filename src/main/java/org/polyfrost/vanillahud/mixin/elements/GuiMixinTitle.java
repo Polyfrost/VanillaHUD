@@ -24,7 +24,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 //? if = 1.8.9 {
-/*import org.polyfrost.vanillahud.compat.LegacyDrawContext;
+/*import org.jspecify.annotations.Nullable;
+import org.polyfrost.vanillahud.compat.LegacyDrawContext;
 import org.polyfrost.vanillahud.render.HudTransform;
 import com.mojang.blaze3d.platform.GlStateManager;
 *///?}
@@ -294,7 +295,7 @@ public class GuiMixinTitle {
         HudTransform.end(ctx);
     }
 
-    @Unique private Integer vanillahud$subtitleColor;
+    @Unique private @Nullable Integer vanillahud$subtitleColor;
     @Unique private boolean vanillahud$subtitleShadow;
 
     // the subtitle has its own element transform, so it is drawn after the title region closes
