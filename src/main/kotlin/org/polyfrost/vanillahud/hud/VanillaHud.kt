@@ -43,6 +43,7 @@ abstract class VanillaHud(
     category: Category,
 ) : Hud(hudId, title, category) {
     private var shownSize = 0L
+    private var minimum = 0f to 0f
 
     /** read by [Content] so a bump recomposes it, which contentChanged() alone does not do */
     protected var recompose by mutableIntStateOf(0)
@@ -850,6 +851,7 @@ abstract class VanillaHud(
     internal fun measureKey(): Int = HudManager.guiScreenWidth.toInt() * 31 + if (previewing) 1 else 0
 
     override fun update(): Boolean {
+        if (!HudManager.isPreviewing(this) && !hasContent()) return true
         val size = boxWidth.toBits().toLong() * 31 + boxHeight.toBits()
         if (size != shownSize) {
             shownSize = size
@@ -862,7 +864,12 @@ abstract class VanillaHud(
     /** repaints only this HUD, since OneConfig can't see what the game's pass drew */
     fun capturedDrawsChanged() = contentChanged()
 
-    override fun minimumSize(): Pair<Float, Float> = boxWidth to boxHeight
+    override fun minimumSize(): Pair<Float, Float> {
+        val w = boxWidth
+        val h = boxHeight
+        if (minimum.first != w || minimum.second != h) minimum = w to h
+        return minimum
+    }
 
     override fun defaultPosition(): Pair<Float, Float> {
         if (tree != null) syncRenderedSize()
