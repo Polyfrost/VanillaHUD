@@ -48,6 +48,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 //? if <1.21.4 && >1.8.9 {
 /*import net.minecraft.client.DeltaTracker;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.polyfrost.vanillahud.render.HudTransform;
 *///?}
 
@@ -76,7 +77,8 @@ public class GuiMixinScoreboard {
     }
 
     //? if <1.21.4 && >1.8.9 {
-    /*@WrapMethod(method = "renderScoreboardSidebar")
+    /*@AllowInjector.OriginalCall(reason = "Raised moves the pose at HEAD and back at TAIL, so a cancel would leave it moved")
+    @WrapMethod(method = "renderScoreboardSidebar")
     private void vanillahud$scoreboard(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, Operation<Void> original) {
         if (!Huds.INSTANCE.getScoreboard().shouldDraw()) return;
 
@@ -93,16 +95,17 @@ public class GuiMixinScoreboard {
     }
     //?}
 
-    @WrapMethod(method = "displayScoreboardSidebar")
-    private void vanillahud$inline$persistent(GuiGraphicsExtractor graphics, Objective objective, Operation<Void> original) {
+    @Inject(method = "displayScoreboardSidebar", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$persistent(GuiGraphicsExtractor graphics, Objective objective, CallbackInfo ci) {
         this.vanillahud$scoreboardTop = Integer.MIN_VALUE;
         ScoreboardHud hud = Huds.INSTANCE.getScoreboard();
-        if (!hud.isDrawnAsVanilla()) {
-            hud.refreshSidebar(objective);
-            if (!hud.getSidebarHasRows() && !(hud.getPersistentTitle() && hud.getScoreboardTitle())) return;
-            this.vanillahud$showScorePoints = hud.getSidebarShowsPoints();
+        if (hud.isDrawnAsVanilla()) return;
+        hud.refreshSidebar(objective);
+        if (!hud.getSidebarHasRows() && !(hud.getPersistentTitle() && hud.getScoreboardTitle())) {
+            ci.cancel();
+            return;
         }
-        original.call(graphics, objective);
+        this.vanillahud$showScorePoints = hud.getSidebarShowsPoints();
     }
 
     @Unique

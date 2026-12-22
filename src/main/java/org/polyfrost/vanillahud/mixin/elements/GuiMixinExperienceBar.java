@@ -49,12 +49,23 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.render.HudTransform;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Gui.class)
 public class GuiMixinExperienceBar {
+    @Inject(method = "renderExperienceBar", at = @At("HEAD"), order = 1100, cancellable = true)
+    private void vanillahud$xpBar$hide(CallbackInfo ci) {
+        if (!Huds.INSTANCE.getExperienceBar().shouldDraw()) ci.cancel();
+    }
+
     @WrapMethod(method = "renderExperienceBar")
     private void vanillahud$xpBar(GuiGraphicsExtractor graphics, int xpBarX, Operation<Void> original) {
-        if (!Huds.INSTANCE.getExperienceBar().shouldDraw()) return;
+        if (!Huds.INSTANCE.getExperienceBar().shouldDraw()) {
+            original.call(graphics, xpBarX);
+            return;
+        }
 
         HudTransform.begin(graphics, Huds.INSTANCE.getExperienceBar());
         original.call(graphics, xpBarX);

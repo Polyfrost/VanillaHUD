@@ -45,6 +45,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.polyfrost.vanillahud.render.HudTransform;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 *///?}
 
 //? if >=26.2 {
@@ -90,9 +92,17 @@ public class GuiMixinActionBar {
 
     //? if > 1.8.9 {
     //? if <1.21.4 && >1.8.9 {
-    /*@WrapMethod(method = "renderOverlayMessage")
+    /*@Inject(method = "renderOverlayMessage", at = @At("HEAD"), order = 1100, cancellable = true)
+    private void vanillahud$actionBar$hide(CallbackInfo ci) {
+        if (!Huds.INSTANCE.getActionBar().shouldDraw()) ci.cancel();
+    }
+
+    @WrapMethod(method = "renderOverlayMessage")
     private void vanillahud$actionBar(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, Operation<Void> original) {
-        if (!Huds.INSTANCE.getActionBar().shouldDraw()) return;
+        if (!Huds.INSTANCE.getActionBar().shouldDraw()) {
+            original.call(graphics, deltaTracker);
+            return;
+        }
 
         HudTransform.begin(graphics, Huds.INSTANCE.getActionBar());
         original.call(graphics, deltaTracker);

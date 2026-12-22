@@ -70,8 +70,22 @@ public class GuiMixinTitle {
     //?}
 
     //? if <1.21.4 && >1.8.9 {
-    /*@WrapMethod(method = "renderTitle")
+    /*@Inject(method = "renderTitle", at = @At("HEAD"), order = 1100, cancellable = true)
+    private void vanillahud$title$hide(CallbackInfo ci) {
+        if (!vanillahud$drawsTitles()) ci.cancel();
+    }
+
+    @Unique
+    private static boolean vanillahud$drawsTitles() {
+        return Huds.INSTANCE.getTitle().shouldDraw() || Huds.INSTANCE.getSubtitle().shouldDraw();
+    }
+
+    @WrapMethod(method = "renderTitle")
     private void vanillahud$title(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, Operation<Void> original) {
+        if (!vanillahud$drawsTitles()) {
+            original.call(graphics, deltaTracker);
+            return;
+        }
         TitlePass.draw(graphics, () -> original.call(graphics, deltaTracker));
     }
     *///?}

@@ -9,6 +9,8 @@ import net.minecraft.client.render.Window;
 import org.polyfrost.vanillahud.render.TextBackdrop;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
 import org.polyfrost.vanillahud.render.HudTransform;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 *///?}
 
 //? if > 1.8.9 {
@@ -34,6 +36,7 @@ import org.spongepowered.asm.mixin.injection.At;
 /*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.polyfrost.vanillahud.render.HudTransform;
 *///?}
 
@@ -51,7 +54,8 @@ import net.minecraft.client.gui.Hud;
 public class GuiMixinHeldItemTooltip {
     //? if > 1.8.9 {
     //? if <1.21.6 && >1.8.9 {
-    /*@WrapMethod(method = "renderSelectedItemName")
+    /*@AllowInjector.OriginalCall(reason = "Immersive Hotbar swaps the item at HEAD and restores it at RETURN, which a cancel skips")
+    @WrapMethod(method = "renderSelectedItemName")
     private void vanillahud$itemName(GuiGraphicsExtractor graphics, Operation<Void> original) {
         if (!Huds.INSTANCE.getHeldItemTooltip().shouldDraw()) return;
 
@@ -135,10 +139,19 @@ public class GuiMixinHeldItemTooltip {
         }
     }
     //?} else {
-    /*@WrapMethod(method = "renderSelectedItemName")
+    /*@Inject(method = "renderSelectedItemName", at = @At("HEAD"), order = 1100, cancellable = true)
+    private void vanillahud$itemName$hide(CallbackInfo ci) {
+        HeldItemTooltipHud hud = Huds.INSTANCE.getHeldItemTooltip();
+        if (!hud.hasContent() || !hud.shouldDraw()) ci.cancel();
+    }
+
+    @WrapMethod(method = "renderSelectedItemName")
     private void vanillahud$itemName(Window window, Operation<Void> original) {
         HeldItemTooltipHud hud = Huds.INSTANCE.getHeldItemTooltip();
-        if (!hud.hasContent() || !hud.shouldDraw()) return;
+        if (!hud.hasContent() || !hud.shouldDraw()) {
+            original.call(window);
+            return;
+        }
 
         HudTransform.begin(LegacyDrawContext.INSTANCE, hud);
         original.call(window);

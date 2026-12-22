@@ -13,6 +13,10 @@ import org.polyfrost.vanillahud.hud.HealthHud;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.render.HudTransform;
 import org.spongepowered.asm.mixin.injection.At;
+//? if <=1.21.6 && >1.8.9 {
+/*import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+*///?}
 //? if > 1.8.9
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -30,6 +34,13 @@ import net.minecraft.client.gui.Hud;
 *///?}
 public class GuiMixinHealth {
     //? if > 1.8.9 {
+    //? if <=1.21.6 && >1.8.9 {
+    /*@Inject(method = "renderHearts", at = @At("HEAD"), order = 1100, cancellable = true)
+    private void vanillahud$hearts$hide(CallbackInfo ci) {
+        if (!Huds.INSTANCE.getHealth().shouldDraw()) ci.cancel();
+    }
+    *///?}
+
     @WrapMethod(
             //? if <26 {
             /*method = "renderHearts"
@@ -41,17 +52,17 @@ public class GuiMixinHealth {
             GuiGraphicsExtractor graphics, Player player, int xLeft, int yLineBase, int healthRowHeight,
             int heartOffsetIndex, float maxHealth, int currentHealth, int oldHealth,
             int absorption, boolean blink, Operation<Void> original) {
+        HealthHud hud = Huds.INSTANCE.getHealth();
         //? if <=1.21.6 && >1.8.9 {
-        /*if (!Huds.INSTANCE.getHealth().shouldDraw()) return;
-        HudTransform.beginIcons(graphics, Huds.INSTANCE.getHealth());
+        /*boolean draws = hud.shouldDraw();
+        if (draws) HudTransform.beginIcons(graphics, hud);
         *///?}
 
-        HealthHud hud = Huds.INSTANCE.getHealth();
         original.call(graphics, player, xLeft, yLineBase, healthRowHeight, heartOffsetIndex, maxHealth,
                 currentHealth, oldHealth, absorption, blink && (hud.isDrawnAsVanilla() || (!hud.getPreviewing() && hud.getAnimation())));
 
         //? if <=1.21.6 && >1.8.9 {
-        /*HudTransform.endIcons(graphics);
+        /*if (draws) HudTransform.endIcons(graphics);
         *///?}
     }
 

@@ -674,7 +674,11 @@ object HudCapture {
         val l = active ?: return false
         val slice = nineSlice?.takeIf { it.atlasLocation() == id }
         val bitmap = (if (slice != null) SpriteBitmaps.of(slice) else SpriteBitmaps.of(id)) ?: return false
-        val dy = HudTransform.mirrorShift(y0, y1)
+        // from 1.21.2 on, the quad arrives here already moved by UprightIconMixin, which wraps the capturing inject
+        //? if >=1.21.2 {
+        val dy = 0
+        //?} else
+        //val dy = HudTransform.mirrorShift(y0, y1)
         if (slice == null) {
             l.recording += Quad(pose(g), bitmap, x0.toFloat(), (y0 + dy).toFloat(), x1.toFloat(), (y1 + dy).toFloat(), u0, v0, u1, v1, color)
             return true

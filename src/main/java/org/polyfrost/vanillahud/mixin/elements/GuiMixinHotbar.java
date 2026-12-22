@@ -9,6 +9,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.polyfrost.vanillahud.hud.HotbarHud;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hook.TextShadowHook;
@@ -48,6 +49,7 @@ import net.minecraft.client.gui.Hud;
 *///?}
 public abstract class GuiMixinHotbar {
     //? if > 1.8.9 {
+    @AllowInjector.OriginalCall(reason = "REDACTION draws its black bar at HEAD, which has to hide with the hotbar")
     @WrapMethod(
             //? if < 26 {
             /*method = "renderItemHotbar"
@@ -198,6 +200,7 @@ public abstract class GuiMixinHotbar {
     // half an item icon so the counter rotation can pivot on the icon centre
     @Unique private static final float VANILLAHUD$ITEM_HALF = 8f;
 
+    @AllowInjector.OriginalCall(reason = "REDACTION draws its black bar at HEAD, which has to hide with the hotbar")
     @WrapMethod(method = "renderHotbar")
     private void vanillahud$hotbar(Window window, float tickDelta, Operation<Void> original) {
         HotbarHud hud = Huds.INSTANCE.getHotbar();

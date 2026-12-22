@@ -24,6 +24,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.polyfrost.vanillahud.render.HudTransform;
 *///?}
 
@@ -45,7 +46,8 @@ import net.minecraft.client.gui.components.PlayerTabOverlay;
 public class GuiMixinTabList {
     //? if > 1.8.9 {
     //? if <1.21.4 && >1.8.9 {
-    /*@WrapMethod(method = "renderTabList")
+    /*@AllowInjector.OriginalCall(reason = "Raised moves the pose at HEAD and back at TAIL, so a cancel would leave it moved")
+    @WrapMethod(method = "renderTabList")
     private void vanillahud$tabList(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker,
                                     Operation<Void> original) {
         if (!Huds.INSTANCE.getTabList().shouldDraw()) return;

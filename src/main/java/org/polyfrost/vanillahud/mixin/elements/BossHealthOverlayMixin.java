@@ -27,11 +27,11 @@ import org.polyfrost.vanillahud.render.TextBackdrop;
 import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 //? if >=1.21.8 {
 import org.polyfrost.vanillahud.render.ForeignTransform;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //?}
 
 //? if > 1.8.9
@@ -64,9 +64,17 @@ public class BossHealthOverlayMixin {
 
     //? if > 1.8.9 {
     //? if <1.21.4 && >1.8.9 {
-    /*@WrapMethod(method = "render")
+    /*@Inject(method = "render", at = @At("HEAD"), order = 1100, cancellable = true)
+    private void vanillahud$boss$hide(CallbackInfo ci) {
+        if (!Huds.INSTANCE.getBossBar().shouldDraw()) ci.cancel();
+    }
+
+    @WrapMethod(method = "render")
     private void vanillahud$boss(GuiGraphicsExtractor graphics, Operation<Void> original) {
-        if (!Huds.INSTANCE.getBossBar().shouldDraw()) return;
+        if (!Huds.INSTANCE.getBossBar().shouldDraw()) {
+            original.call(graphics);
+            return;
+        }
 
         HudTransform.begin(graphics, Huds.INSTANCE.getBossBar());
         original.call(graphics);
@@ -194,12 +202,18 @@ public class BossHealthOverlayMixin {
     }
     //?} else {
     /*
+    @Inject(method = "renderBossBars", at = @At("HEAD"), order = 1100, cancellable = true)
+    private void vanillahud$boss$hide(CallbackInfo ci) {
+        if (!Huds.INSTANCE.getBossBar().shouldDraw()) ci.cancel();
+    }
+
     @WrapMethod(method = "renderBossBars")
     private void vanillahud$boss(Operation<Void> original) {
         BossBarHud hud = Huds.INSTANCE.getBossBar();
-        if ((BossBar.name == null || BossBar.timer <= 0) && !hud.getPreviewing()) return;
-
-        if (!hud.shouldDraw()) return;
+        if (((BossBar.name == null || BossBar.timer <= 0) && !hud.getPreviewing()) || !hud.shouldDraw()) {
+            original.call();
+            return;
+        }
 
         HudTransform.begin(LegacyDrawContext.INSTANCE, hud);
         original.call();

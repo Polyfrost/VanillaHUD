@@ -2,8 +2,6 @@ package org.polyfrost.vanillahud.mixin;
 
 //? if = 1.8.9 {
 /*import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.gui.Font;
 import org.jspecify.annotations.Nullable;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
@@ -11,7 +9,9 @@ import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.polyfrost.vanillahud.render.HudCapture;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Font.class)
 public abstract class CaptureFontMixin {
@@ -20,14 +20,13 @@ public abstract class CaptureFontMixin {
         return TextShadowHook.apply(shadow);
     }
 
-    @WrapMethod(method = "draw(Ljava/lang/String;FFIZ)I")
-    private int vanillahud$inline$draw(@Nullable String text, float x, float y, int color, boolean shadow, Operation<Integer> original) {
+    @Inject(method = "draw(Ljava/lang/String;FFIZ)I", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$draw(@Nullable String text, float x, float y, int color, boolean shadow, CallbackInfoReturnable<Integer> cir) {
         boolean shown = TextShadowHook.apply(shadow);
         if (text != null && HudCapture.text(LegacyDrawContext.INSTANCE, text, (int) x, (int) y, color, shown)) {
             int width = HudCapture.getTextWidth();
-            return (int) x + (width >= 0 ? width : HudCapture.width((Font) (Object) this, text)) + (shown ? 1 : 0);
+            cir.setReturnValue((int) x + (width >= 0 ? width : HudCapture.width((Font) (Object) this, text)) + (shown ? 1 : 0));
         }
-        return original.call(text, x, y, color, shadow);
     }
 
     @ModifyReturnValue(method = "width(Ljava/lang/String;)I", at = @At("RETURN"))

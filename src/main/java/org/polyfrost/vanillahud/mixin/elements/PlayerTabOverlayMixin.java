@@ -344,19 +344,25 @@ public abstract class PlayerTabOverlayMixin {
     }
     //?}
 
-    @WrapMethod(
+    @Inject(
             //? if <26 {
-            /*method = "renderPingIcon"
+            /*method = "renderPingIcon",
             *///?} else {
-            method = "extractPingIcon"
+            method = "extractPingIcon",
             //?}
+            at = @At("HEAD"), cancellable = true
     )
-    private void vanillahud$inline$ping(GuiGraphicsExtractor graphics, int slotWidth, int xo, int yo, PlayerInfo info,
-            Operation<Void> original) {
+    private void vanillahud$ping(GuiGraphicsExtractor graphics, int slotWidth, int xo, int yo, PlayerInfo info,
+            CallbackInfo ci) {
         TabListHud hud = Huds.INSTANCE.getTabList();
-        if (!hud.isDrawnAsVanilla() && !hud.getShowPing()) return;
-        if (!hud.isDrawnAsVanilla() && hud.getNumberPing()) {
+        if (hud.isDrawnAsVanilla()) return;
+        if (!hud.getShowPing()) {
+            ci.cancel();
+            return;
+        }
+        if (hud.getNumberPing()) {
             int ping = info.getLatency();
+            ci.cancel();
             if (hud.hidesPing(ping)) return;
             int color = hud.pingColor(ping);
             String str = String.valueOf(ping);
@@ -397,9 +403,7 @@ public abstract class PlayerTabOverlayMixin {
                 pose.popMatrix();
             }
             *///?}
-            return;
         }
-        original.call(graphics, slotWidth, xo, yo, info);
     }
 
     @WrapWithCondition(
@@ -608,12 +612,17 @@ public abstract class PlayerTabOverlayMixin {
         return hud.getFixWidth() ? a : original.call(a, hud.rowWidthCap(b + 50));
     }
 
-    @WrapMethod(method = "renderPing")
-    private void vanillahud$inline$ping(int slotWidth, int xo, int yo, PlayerInfo info, Operation<Void> original) {
+    @Inject(method = "renderPing", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$ping(int slotWidth, int xo, int yo, PlayerInfo info, CallbackInfo ci) {
         TabListHud hud = Huds.INSTANCE.getTabList();
-        if (!hud.isDrawnAsVanilla() && !hud.getShowPing()) return;
-        if (!hud.isDrawnAsVanilla() && hud.getNumberPing()) {
+        if (hud.isDrawnAsVanilla()) return;
+        if (!hud.getShowPing()) {
+            ci.cancel();
+            return;
+        }
+        if (hud.getNumberPing()) {
             int ping = info.getPing();
+            ci.cancel();
             if (hud.hidesPing(ping)) return;
 
             Font font = Minecraft.getInstance().font;
@@ -627,9 +636,7 @@ public abstract class PlayerTabOverlayMixin {
                 float y = (float) (2 * yo + 4);
                 this.vanillahud$smallPings.add(() -> font.drawWithShadow(str, x, y, color));
             }
-            return;
         }
-        original.call(slotWidth, xo, yo, info);
     }
 
     @Unique

@@ -29,6 +29,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //? if >=26 {
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.renderer.state.gui.GuiTextRenderState;
@@ -50,25 +52,22 @@ public abstract class DrawCaptureMixin {
     }
 
     //? if >=26.4 {
-    @WrapMethod(method = "blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIII)V")
-    private void vanillahud$inline$sprite(GuiPipeline pipeline, TextureAtlasSprite sprite, int x, int y, int w, int h, int color, Operation<Void> original) {
+    @Inject(method = "blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIII)V", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$sprite(GuiPipeline pipeline, TextureAtlasSprite sprite, int x, int y, int w, int h, int color, CallbackInfo ci) {
         if (pipeline == GuiPipeline.TEXTURED && HudCapture.INSTANCE.getCapturing() &&
                 getSpriteScaling(sprite) instanceof GuiSpriteScaling.Stretch &&
                 HudCapture.sprite(vanillahud$self(), sprite, x, y, w, h, color))
-            return;
-        original.call(pipeline, sprite, x, y, w, h, color);
+            ci.cancel();
     }
 
-    @WrapMethod(method = "blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIIIIIII)V")
-    private void vanillahud$inline$spritePart(GuiPipeline pipeline, TextureAtlasSprite sprite, int texW, int texH, int u, int v, int x, int y, int w, int h, int color, Operation<Void> original) {
-        if (pipeline == GuiPipeline.TEXTURED && HudCapture.sprite(vanillahud$self(), sprite, texW, texH, u, v, w, h, x, y, w, h, color)) return;
-        original.call(pipeline, sprite, texW, texH, u, v, x, y, w, h, color);
+    @Inject(method = "blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIIIIIII)V", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$spritePart(GuiPipeline pipeline, TextureAtlasSprite sprite, int texW, int texH, int u, int v, int x, int y, int w, int h, int color, CallbackInfo ci) {
+        if (pipeline == GuiPipeline.TEXTURED && HudCapture.sprite(vanillahud$self(), sprite, texW, texH, u, v, w, h, x, y, w, h, color)) ci.cancel();
     }
 
-    @WrapMethod(method = "innerBlit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V")
-    private void vanillahud$inline$texture(GuiPipeline pipeline, Identifier id, int x0, int x1, int y0, int y1, float u0, float u1, float v0, float v1, int color, Operation<Void> original) {
-        if (pipeline == GuiPipeline.TEXTURED && HudCapture.texture(vanillahud$self(), id, x0, x1, y0, y1, u0, u1, v0, v1, color)) return;
-        original.call(pipeline, id, x0, x1, y0, y1, u0, u1, v0, v1, color);
+    @Inject(method = "innerBlit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$texture(GuiPipeline pipeline, Identifier id, int x0, int x1, int y0, int y1, float u0, float u1, float v0, float v1, int color, CallbackInfo ci) {
+        if (pipeline == GuiPipeline.TEXTURED && HudCapture.texture(vanillahud$self(), id, x0, x1, y0, y1, u0, u1, v0, v1, color)) ci.cancel();
     }
 
     @WrapMethod(method = "blitNineSlicedSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/client/resources/metadata/gui/GuiSpriteScaling$NineSlice;IIIII)V")
@@ -81,33 +80,30 @@ public abstract class DrawCaptureMixin {
         }
     }
     //?} else {
-    /*@WrapMethod(method = "blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIII)V")
-    private void vanillahud$inline$sprite(RenderPipeline pipeline, TextureAtlasSprite sprite, int x, int y, int w, int h, int color, Operation<Void> original) {
+    /*@Inject(method = "blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIII)V", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$sprite(RenderPipeline pipeline, TextureAtlasSprite sprite, int x, int y, int w, int h, int color, CallbackInfo ci) {
         // pipelines are singletons, so identity is the exact and cheapest check
         @SuppressWarnings("ReferenceEquality")
         boolean textured = pipeline == RenderPipelines.GUI_TEXTURED;
         if (textured && HudCapture.INSTANCE.getCapturing() &&
                 getSpriteScaling(sprite) instanceof GuiSpriteScaling.Stretch &&
-                HudCapture.sprite(vanillahud$self(), sprite, x, y, w, h, color)) return;
-        original.call(pipeline, sprite, x, y, w, h, color);
+                HudCapture.sprite(vanillahud$self(), sprite, x, y, w, h, color)) ci.cancel();
     }
 
-    @WrapMethod(method = "blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIIIIIII)V")
-    private void vanillahud$inline$spritePart(RenderPipeline pipeline, TextureAtlasSprite sprite, int texW, int texH, int u, int v, int x, int y, int w, int h, int color, Operation<Void> original) {
+    @Inject(method = "blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIIIIIII)V", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$spritePart(RenderPipeline pipeline, TextureAtlasSprite sprite, int texW, int texH, int u, int v, int x, int y, int w, int h, int color, CallbackInfo ci) {
         // pipelines are singletons, so identity is the exact and cheapest check
         @SuppressWarnings("ReferenceEquality")
         boolean textured = pipeline == RenderPipelines.GUI_TEXTURED;
-        if (textured && HudCapture.sprite(vanillahud$self(), sprite, texW, texH, u, v, w, h, x, y, w, h, color)) return;
-        original.call(pipeline, sprite, texW, texH, u, v, x, y, w, h, color);
+        if (textured && HudCapture.sprite(vanillahud$self(), sprite, texW, texH, u, v, w, h, x, y, w, h, color)) ci.cancel();
     }
 
-    @WrapMethod(method = "innerBlit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V")
-    private void vanillahud$inline$texture(RenderPipeline pipeline, Identifier id, int x0, int x1, int y0, int y1, float u0, float u1, float v0, float v1, int color, Operation<Void> original) {
+    @Inject(method = "innerBlit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$texture(RenderPipeline pipeline, Identifier id, int x0, int x1, int y0, int y1, float u0, float u1, float v0, float v1, int color, CallbackInfo ci) {
         // pipelines are singletons, so identity is the exact and cheapest check
         @SuppressWarnings("ReferenceEquality")
         boolean textured = pipeline == RenderPipelines.GUI_TEXTURED;
-        if (textured && HudCapture.texture(vanillahud$self(), id, x0, x1, y0, y1, u0, u1, v0, v1, color)) return;
-        original.call(pipeline, id, x0, x1, y0, y1, u0, u1, v0, v1, color);
+        if (textured && HudCapture.texture(vanillahud$self(), id, x0, x1, y0, y1, u0, u1, v0, v1, color)) ci.cancel();
     }
 
     @WrapMethod(method = "blitNineSlicedSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/client/resources/metadata/gui/GuiSpriteScaling$NineSlice;IIIII)V")
@@ -122,46 +118,41 @@ public abstract class DrawCaptureMixin {
     *///?}
 
     //? if >=26.4 {
-    @WrapMethod(method = "innerTiledBlit(Lnet/minecraft/client/gui/GuiPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIIIFFFFI)V")
-    private void vanillahud$inline$tiled(GuiPipeline pipeline, GpuTextureView texture, GpuSampler sampler, int tileW, int tileH, int x0, int y0, int x1, int y1, float u0, float u1, float v0, float v1, int color, Operation<Void> original) {
-        if (pipeline == GuiPipeline.TEXTURED && HudCapture.tiled(vanillahud$self(), tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color)) return;
-        original.call(pipeline, texture, sampler, tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color);
+    @Inject(method = "innerTiledBlit(Lnet/minecraft/client/gui/GuiPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIIIFFFFI)V", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$tiled(GuiPipeline pipeline, GpuTextureView texture, GpuSampler sampler, int tileW, int tileH, int x0, int y0, int x1, int y1, float u0, float u1, float v0, float v1, int color, CallbackInfo ci) {
+        if (pipeline == GuiPipeline.TEXTURED && HudCapture.tiled(vanillahud$self(), tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color)) ci.cancel();
     }
     //?} elif >=26 {
-    /*@WrapMethod(method = "innerTiledBlit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIIIFFFFI)V")
-    private void vanillahud$inline$tiled(RenderPipeline pipeline, GpuTextureView texture, GpuSampler sampler, int tileW, int tileH, int x0, int y0, int x1, int y1, float u0, float u1, float v0, float v1, int color, Operation<Void> original) {
+    /*@Inject(method = "innerTiledBlit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIIIFFFFI)V", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$tiled(RenderPipeline pipeline, GpuTextureView texture, GpuSampler sampler, int tileW, int tileH, int x0, int y0, int x1, int y1, float u0, float u1, float v0, float v1, int color, CallbackInfo ci) {
         // pipelines are singletons, so identity is the exact and cheapest check
         @SuppressWarnings("ReferenceEquality")
         boolean textured = pipeline == RenderPipelines.GUI_TEXTURED;
-        if (textured && HudCapture.tiled(vanillahud$self(), tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color)) return;
-        original.call(pipeline, texture, sampler, tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color);
+        if (textured && HudCapture.tiled(vanillahud$self(), tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color)) ci.cancel();
     }
     *///?} else {
-    /*@WrapMethod(method = "submitTiledBlit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIIIFFFFI)V")
-    private void vanillahud$inline$tiled(RenderPipeline pipeline, GpuTextureView texture, GpuSampler sampler, int tileW, int tileH, int x0, int y0, int x1, int y1, float u0, float u1, float v0, float v1, int color, Operation<Void> original) {
+    /*@Inject(method = "submitTiledBlit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIIIFFFFI)V", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$tiled(RenderPipeline pipeline, GpuTextureView texture, GpuSampler sampler, int tileW, int tileH, int x0, int y0, int x1, int y1, float u0, float u1, float v0, float v1, int color, CallbackInfo ci) {
         // pipelines are singletons, so identity is the exact and cheapest check
         @SuppressWarnings("ReferenceEquality")
         boolean textured = pipeline == RenderPipelines.GUI_TEXTURED;
-        if (textured && HudCapture.tiled(vanillahud$self(), tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color)) return;
-        original.call(pipeline, texture, sampler, tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color);
+        if (textured && HudCapture.tiled(vanillahud$self(), tileW, tileH, x0, y0, x1, y1, u0, u1, v0, v1, color)) ci.cancel();
     }
     *///?}
     //? if >=26.4 {
-    @WrapMethod(method = "fill(Lnet/minecraft/client/gui/GuiPipeline;IIIII)V")
-    private void vanillahud$inline$fill(GuiPipeline pipeline, int x0, int y0, int x1, int y1, int color, Operation<Void> original) {
+    @Inject(method = "fill(Lnet/minecraft/client/gui/GuiPipeline;IIIII)V", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$fill(GuiPipeline pipeline, int x0, int y0, int x1, int y1, int color, CallbackInfo ci) {
         if (HeldTooltipBounds.recording) HeldTooltipBounds.fill(vanillahud$self(), x0, y0, x1, y1, color);
-        if (pipeline == GuiPipeline.DEFAULT && HudCapture.fill(vanillahud$self(), x0, y0, x1, y1, color)) return;
-        original.call(pipeline, x0, y0, x1, y1, color);
+        if (pipeline == GuiPipeline.DEFAULT && HudCapture.fill(vanillahud$self(), x0, y0, x1, y1, color)) ci.cancel();
     }
     //?} else {
-    /*@WrapMethod(method = "fill(Lcom/mojang/blaze3d/pipeline/RenderPipeline;IIIII)V")
-    private void vanillahud$inline$fill(RenderPipeline pipeline, int x0, int y0, int x1, int y1, int color, Operation<Void> original) {
+    /*@Inject(method = "fill(Lcom/mojang/blaze3d/pipeline/RenderPipeline;IIIII)V", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$fill(RenderPipeline pipeline, int x0, int y0, int x1, int y1, int color, CallbackInfo ci) {
         if (HeldTooltipBounds.recording) HeldTooltipBounds.fill(vanillahud$self(), x0, y0, x1, y1, color);
         // pipelines are singletons, so identity is the exact and cheapest check
         @SuppressWarnings("ReferenceEquality")
         boolean untextured = pipeline == RenderPipelines.GUI;
-        if (untextured && HudCapture.fill(vanillahud$self(), x0, y0, x1, y1, color)) return;
-        original.call(pipeline, x0, y0, x1, y1, color);
+        if (untextured && HudCapture.fill(vanillahud$self(), x0, y0, x1, y1, color)) ci.cancel();
     }
     *///?}
 
@@ -178,36 +169,33 @@ public abstract class DrawCaptureMixin {
     }
 
     //? if >=26 {
-    @WrapMethod(method = "item(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;III)V")
+    @Inject(method = "item(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;III)V", at = @At("HEAD"), cancellable = true)
     //?} else
-    /*@WrapMethod(method = "renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;III)V")*/
-    private void vanillahud$inline$item(@Nullable LivingEntity entity, @Nullable Level level, ItemStack stack, int x, int y, int seed, Operation<Void> original) {
-        if (HudCapture.item(vanillahud$self(), stack, x, y)) return;
-        original.call(entity, level, stack, x, y, seed);
+    /*@Inject(method = "renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;III)V", at = @At("HEAD"), cancellable = true)*/
+    private void vanillahud$item(@Nullable LivingEntity entity, @Nullable Level level, ItemStack stack, int x, int y, int seed, CallbackInfo ci) {
+        if (HudCapture.item(vanillahud$self(), stack, x, y)) ci.cancel();
     }
 
     //? if >=26 {
-    @WrapMethod(method = "text(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)V")
+    @Inject(method = "text(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)V", at = @At("HEAD"), cancellable = true)
     //?} else
-    /*@WrapMethod(method = "drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)V")*/
-    private void vanillahud$inline$string(Font font, @Nullable String text, int x, int y, int color, boolean shadow, Operation<Void> original) {
+    /*@Inject(method = "drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)V", at = @At("HEAD"), cancellable = true)*/
+    private void vanillahud$string(Font font, @Nullable String text, int x, int y, int color, boolean shadow, CallbackInfo ci) {
         if (text != null && HeldTooltipBounds.recording) HeldTooltipBounds.text(vanillahud$self(), x, y, font.width(text), color);
         if (text != null) {
             boolean drop = TextShadowHook.apply(shadow);
             FormattedCharSequence drawn = HudCapture.drawnText(font, text);
-            if (drawn != null ? HudCapture.text(vanillahud$self(), drawn, x, y, color, drop) : HudCapture.text(vanillahud$self(), text, x, y, color, drop)) return;
+            if (drawn != null ? HudCapture.text(vanillahud$self(), drawn, x, y, color, drop) : HudCapture.text(vanillahud$self(), text, x, y, color, drop)) ci.cancel();
         }
-        original.call(font, text, x, y, color, shadow);
     }
 
     //? if >=26 {
-    @WrapMethod(method = "text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)V")
+    @Inject(method = "text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)V", at = @At("HEAD"), cancellable = true)
     //?} else
-    /*@WrapMethod(method = "drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)V")*/
-    private void vanillahud$inline$sequence(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow, Operation<Void> original) {
+    /*@Inject(method = "drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)V", at = @At("HEAD"), cancellable = true)*/
+    private void vanillahud$sequence(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow, CallbackInfo ci) {
         if (HeldTooltipBounds.recording) HeldTooltipBounds.text(vanillahud$self(), x, y, font.width(text), color);
-        if (HudCapture.text(vanillahud$self(), HudCapture.drawnText(font, text), x, y, color, TextShadowHook.apply(shadow))) return;
-        original.call(font, text, x, y, color, shadow);
+        if (HudCapture.text(vanillahud$self(), HudCapture.drawnText(font, text), x, y, color, TextShadowHook.apply(shadow))) ci.cancel();
     }
 
     //? if >=26 {
@@ -240,10 +228,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.joml.Matrix4f;
 import org.jspecify.annotations.Nullable;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.polyfrost.vanillahud.render.HudCapture;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.ArrayDeque;
 import java.util.function.Consumer;
@@ -270,49 +263,46 @@ public abstract class DrawCaptureMixin {
         return vanillahud$argb(c[0], c[1], c[2], c[3]);
     }
 
-    @WrapMethod(method = "blitSprite(Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIII)V")
-    private void vanillahud$inline$sprite(TextureAtlasSprite sprite, int x, int y, int z, int w, int h, Operation<Void> original) {
-        if (HudCapture.INSTANCE.getCapturing() && HudCapture.sprite(vanillahud$self(), sprite, x, y, w, h, vanillahud$tint())) return;
-        original.call(sprite, x, y, z, w, h);
+    @Inject(method = "blitSprite(Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIII)V", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$sprite(TextureAtlasSprite sprite, int x, int y, int z, int w, int h, CallbackInfo ci) {
+        if (HudCapture.INSTANCE.getCapturing() && HudCapture.sprite(vanillahud$self(), sprite, x, y, w, h, vanillahud$tint())) ci.cancel();
     }
 
-    @WrapMethod(method = "blitSprite(Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIIIIIII)V")
-    private void vanillahud$inline$spritePart(TextureAtlasSprite sprite, int texW, int texH, int u, int v, int x, int y, int z, int w, int h, Operation<Void> original) {
-        if (HudCapture.INSTANCE.getCapturing() && HudCapture.sprite(vanillahud$self(), sprite, texW, texH, u, v, w, h, x, y, w, h, vanillahud$tint())) return;
-        original.call(sprite, texW, texH, u, v, x, y, z, w, h);
+    @Inject(method = "blitSprite(Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIIIIIII)V", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$spritePart(TextureAtlasSprite sprite, int texW, int texH, int u, int v, int x, int y, int z, int w, int h, CallbackInfo ci) {
+        if (HudCapture.INSTANCE.getCapturing() && HudCapture.sprite(vanillahud$self(), sprite, texW, texH, u, v, w, h, x, y, w, h, vanillahud$tint())) ci.cancel();
     }
 
-    @WrapMethod(method = "blit(IIIIILnet/minecraft/client/renderer/texture/TextureAtlasSprite;)V")
-    private void vanillahud$inline$atlasSprite(int x, int y, int z, int w, int h, TextureAtlasSprite sprite, Operation<Void> original) {
-        if (HudCapture.INSTANCE.getCapturing() && HudCapture.sprite(vanillahud$self(), sprite, x, y, w, h, vanillahud$tint())) return;
-        original.call(x, y, z, w, h, sprite);
+    @Inject(method = "blit(IIIIILnet/minecraft/client/renderer/texture/TextureAtlasSprite;)V", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$atlasSprite(int x, int y, int z, int w, int h, TextureAtlasSprite sprite, CallbackInfo ci) {
+        if (HudCapture.INSTANCE.getCapturing() && HudCapture.sprite(vanillahud$self(), sprite, x, y, w, h, vanillahud$tint())) ci.cancel();
     }
 
-    @WrapMethod(method = "blit(IIIIILnet/minecraft/client/renderer/texture/TextureAtlasSprite;FFFF)V")
-    private void vanillahud$inline$atlasSpriteTinted(int x, int y, int z, int w, int h, TextureAtlasSprite sprite, float r, float g, float b, float a, Operation<Void> original) {
-        if (HudCapture.INSTANCE.getCapturing() && HudCapture.sprite(vanillahud$self(), sprite, x, y, w, h, vanillahud$argb(r, g, b, a))) return;
-        original.call(x, y, z, w, h, sprite, r, g, b, a);
+    @Inject(method = "blit(IIIIILnet/minecraft/client/renderer/texture/TextureAtlasSprite;FFFF)V", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$atlasSpriteTinted(int x, int y, int z, int w, int h, TextureAtlasSprite sprite, float r, float g, float b, float a, CallbackInfo ci) {
+        if (HudCapture.INSTANCE.getCapturing() && HudCapture.sprite(vanillahud$self(), sprite, x, y, w, h, vanillahud$argb(r, g, b, a))) ci.cancel();
     }
 
+    @AllowInjector.OriginalCall(reason = "ImmediatelyFast batches the quad and cancels at HEAD, so an inject would never capture it")
     @WrapMethod(method = "innerBlit(Lnet/minecraft/resources/Identifier;IIIIIFFFF)V")
     private void vanillahud$inline$texture(Identifier id, int x0, int x1, int y0, int y1, int z, float u0, float u1, float v0, float v1, Operation<Void> original) {
         if (HudCapture.INSTANCE.getCapturing() && HudCapture.texture(vanillahud$self(), id, x0, x1, y0, y1, u0, u1, v0, v1, vanillahud$tint())) return;
         original.call(id, x0, x1, y0, y1, z, u0, u1, v0, v1);
     }
 
+    @AllowInjector.OriginalCall(reason = "ImmediatelyFast batches the quad and cancels at HEAD, so an inject would never capture it")
     @WrapMethod(method = "innerBlit(Lnet/minecraft/resources/Identifier;IIIIIFFFFFFFF)V")
     private void vanillahud$inline$textureTinted(Identifier id, int x0, int x1, int y0, int y1, int z, float u0, float u1, float v0, float v1, float r, float g, float b, float a, Operation<Void> original) {
         if (HudCapture.INSTANCE.getCapturing() && HudCapture.texture(vanillahud$self(), id, x0, x1, y0, y1, u0, u1, v0, v1, vanillahud$argb(r, g, b, a))) return;
         original.call(id, x0, x1, y0, y1, z, u0, u1, v0, v1, r, g, b, a);
     }
 
-    @WrapMethod(method = "fill(Lnet/minecraft/client/renderer/RenderType;IIIIII)V")
-    private void vanillahud$inline$fill(RenderType type, int x0, int y0, int x1, int y1, int z, int color, Operation<Void> original) {
+    @Inject(method = "fill(Lnet/minecraft/client/renderer/RenderType;IIIIII)V", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$fill(RenderType type, int x0, int y0, int x1, int y1, int z, int color, CallbackInfo ci) {
         // render types are singletons, so identity is the exact and cheapest check
         @SuppressWarnings("ReferenceEquality")
         boolean gui = type == RenderType.gui() || type == RenderType.guiOverlay();
-        if (gui && HudCapture.fill(vanillahud$self(), x0, y0, x1, y1, color)) return;
-        original.call(type, x0, y0, x1, y1, z, color);
+        if (gui && HudCapture.fill(vanillahud$self(), x0, y0, x1, y1, color)) ci.cancel();
     }
 
     @WrapMethod(method = "enableScissor")
@@ -329,33 +319,29 @@ public abstract class DrawCaptureMixin {
         original.call();
     }
 
-    @WrapMethod(method = "renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;IIII)V")
-    private void vanillahud$inline$item(@Nullable LivingEntity entity, @Nullable Level level, ItemStack stack, int x, int y, int seed, int offset, Operation<Void> original) {
-        if (HudCapture.item(vanillahud$self(), stack, x, y)) return;
-        original.call(entity, level, stack, x, y, seed, offset);
+    @Inject(method = "renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;IIII)V", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$item(@Nullable LivingEntity entity, @Nullable Level level, ItemStack stack, int x, int y, int seed, int offset, CallbackInfo ci) {
+        if (HudCapture.item(vanillahud$self(), stack, x, y)) ci.cancel();
     }
 
-    @WrapMethod(method = "drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)I")
-    private int vanillahud$inline$string(Font font, @Nullable String text, int x, int y, int color, boolean shadow, Operation<Integer> original) {
+    @Inject(method = "drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)I", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$string(Font font, @Nullable String text, int x, int y, int color, boolean shadow, CallbackInfoReturnable<Integer> cir) {
         boolean drop = TextShadowHook.apply(shadow);
         if (text != null && HudCapture.text(vanillahud$self(), HudCapture.drawnText(font, text), x, y, color, drop)) {
             int width = HudCapture.getTextWidth();
-            return x + (width >= 0 ? width : font.width(text)) + (drop ? 1 : 0);
+            cir.setReturnValue(x + (width >= 0 ? width : font.width(text)) + (drop ? 1 : 0));
         }
-        return original.call(font, text, x, y, color, shadow);
     }
 
-    @WrapMethod(method = "drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)I")
-    private int vanillahud$inline$sequence(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow, Operation<Integer> original) {
+    @Inject(method = "drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)I", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$sequence(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow, CallbackInfoReturnable<Integer> cir) {
         boolean drop = TextShadowHook.apply(shadow);
         if (HudCapture.text(vanillahud$self(), HudCapture.drawnText(font, text), x, y, color, drop)) {
             int width = HudCapture.getTextWidth();
-            return x + (width >= 0 ? width : font.width(text)) + (drop ? 1 : 0);
+            cir.setReturnValue(x + (width >= 0 ? width : font.width(text)) + (drop ? 1 : 0));
+        } else if (HudCapture.canDeferText() && HudCapture.deferText(vanillahud$redraw(font, text, x, y, color, drop))) {
+            cir.setReturnValue(x + font.width(text) + (drop ? 1 : 0));
         }
-        if (HudCapture.canDeferText() && HudCapture.deferText(vanillahud$redraw(font, text, x, y, color, drop))) {
-            return x + font.width(text) + (drop ? 1 : 0);
-        }
-        return original.call(font, text, x, y, color, shadow);
     }
 
     @Unique
@@ -377,40 +363,37 @@ public abstract class DrawCaptureMixin {
     }
 }
 *///?} else {
-/*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import net.minecraft.client.gui.GuiElement;
+/*import net.minecraft.client.gui.GuiElement;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
 import org.polyfrost.vanillahud.render.HudCapture;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 // 1.8.9 has no draw context, so each kind of draw is caught where it reaches GL: these for quads,
 // with the font, item, texture and colour hooks in the Capture mixins beside this one
 @Mixin(value = GuiElement.class, priority = 1500)
 public abstract class DrawCaptureMixin {
-    @WrapMethod(method = "drawTexture(IIIIII)V")
-    private void vanillahud$inline$quad(int x, int y, int u, int v, int w, int h, Operation<Void> original) {
+    @Inject(method = "drawTexture(IIIIII)V", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$quad(int x, int y, int u, int v, int w, int h, CallbackInfo ci) {
         float s = 1f / 256f;
-        if (HudCapture.isActive() && HudCapture.texture(LegacyDrawContext.INSTANCE, x, y, w, h, u * s, v * s, (u + w) * s, (v + h) * s)) return;
-        original.call(x, y, u, v, w, h);
+        if (HudCapture.isActive() && HudCapture.texture(LegacyDrawContext.INSTANCE, x, y, w, h, u * s, v * s, (u + w) * s, (v + h) * s)) ci.cancel();
     }
 
-    @WrapMethod(method = "drawTexture(IIFFIIFF)V")
-    private static void vanillahud$inline$sized(int x, int y, float u, float v, int w, int h, float texW, float texH, Operation<Void> original) {
-        if (HudCapture.isActive() && HudCapture.texture(LegacyDrawContext.INSTANCE, x, y, w, h, u / texW, v / texH, (u + w) / texW, (v + h) / texH)) return;
-        original.call(x, y, u, v, w, h, texW, texH);
+    @Inject(method = "drawTexture(IIFFIIFF)V", at = @At("HEAD"), cancellable = true)
+    private static void vanillahud$sized(int x, int y, float u, float v, int w, int h, float texW, float texH, CallbackInfo ci) {
+        if (HudCapture.isActive() && HudCapture.texture(LegacyDrawContext.INSTANCE, x, y, w, h, u / texW, v / texH, (u + w) / texW, (v + h) / texH)) ci.cancel();
     }
 
-    @WrapMethod(method = "drawTexture(IIFFIIIIFF)V")
-    private static void vanillahud$inline$scaled(int x, int y, float u, float v, int uW, int vH, int w, int h, float texW, float texH, Operation<Void> original) {
-        if (HudCapture.isActive() && HudCapture.texture(LegacyDrawContext.INSTANCE, x, y, w, h, u / texW, v / texH, (u + uW) / texW, (v + vH) / texH)) return;
-        original.call(x, y, u, v, uW, vH, w, h, texW, texH);
+    @Inject(method = "drawTexture(IIFFIIIIFF)V", at = @At("HEAD"), cancellable = true)
+    private static void vanillahud$scaled(int x, int y, float u, float v, int uW, int vH, int w, int h, float texW, float texH, CallbackInfo ci) {
+        if (HudCapture.isActive() && HudCapture.texture(LegacyDrawContext.INSTANCE, x, y, w, h, u / texW, v / texH, (u + uW) / texW, (v + vH) / texH)) ci.cancel();
     }
 
-    @WrapMethod(method = "fill(IIIII)V")
-    private static void vanillahud$inline$fill(int x0, int y0, int x1, int y1, int color, Operation<Void> original) {
-        if (HudCapture.fill(LegacyDrawContext.INSTANCE, x0, y0, x1, y1, color)) return;
-        original.call(x0, y0, x1, y1, color);
+    @Inject(method = "fill(IIIII)V", at = @At("HEAD"), cancellable = true)
+    private static void vanillahud$fill(int x0, int y0, int x1, int y1, int color, CallbackInfo ci) {
+        if (HudCapture.fill(LegacyDrawContext.INSTANCE, x0, y0, x1, y1, color)) ci.cancel();
     }
 }
 *///?}

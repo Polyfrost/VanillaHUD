@@ -10,7 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Requires OneConfig 1.12.1 and PolyCompose 3.2.2
-- HUD drawing allocates less with Polydium installed
+- HUD drawing allocates less
+
+### Fixed
+
+- Fixed other mods' features disappearing with a hidden HUD, such as Simple Voice Chat's icons with the status effects on 1.21.1
 
 ## [3.5.27] - 2026-12-24
 

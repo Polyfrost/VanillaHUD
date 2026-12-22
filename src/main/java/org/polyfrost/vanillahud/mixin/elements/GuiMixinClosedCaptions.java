@@ -23,15 +23,25 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //? if <1.21.4 && >1.8.9 {
 /*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.polyfrost.vanillahud.render.HudTransform;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 *///?}
 
 @Mixin(SubtitleOverlay.class)
 public class GuiMixinClosedCaptions {
     //? if <1.21.4 && >1.8.9 {
-    /*@WrapMethod(method = "render")
+    /*@Inject(method = "render", at = @At("HEAD"), order = 1100, cancellable = true)
+    private void vanillahud$closedCaptions$hide(CallbackInfo ci) {
+        if (!Huds.INSTANCE.getClosedCaptions().shouldDraw()) ci.cancel();
+    }
+
+    @WrapMethod(method = "render")
     private void vanillahud$closedCaptions(GuiGraphicsExtractor graphics, Operation<Void> original) {
         ClosedCaptionsHud hud = Huds.INSTANCE.getClosedCaptions();
-        if (!hud.shouldDraw()) return;
+        if (!hud.shouldDraw()) {
+            original.call(graphics);
+            return;
+        }
 
         HudTransform.begin(graphics, hud);
         original.call(graphics);

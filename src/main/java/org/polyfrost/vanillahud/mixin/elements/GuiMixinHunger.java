@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.player.Player;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.polyfrost.vanillahud.render.HudTransform;
 *///?}
 
@@ -33,7 +34,8 @@ import net.minecraft.client.gui.Hud;
 *///?}
 public class GuiMixinHunger {
     //? if <1.21.6 {
-    /*@WrapMethod(method = "renderFood")
+    /*@AllowInjector.OriginalCall(reason = "AppleSkin draws the exhaustion bar at HEAD, which has to hide with the hunger bar")
+    @WrapMethod(method = "renderFood")
     private void vanillahud$hunger(
             GuiGraphicsExtractor graphics, Player player, int yLineBase, int xRight, Operation<Void> original) {
         if (!Huds.INSTANCE.getHunger().shouldDraw()) return;
