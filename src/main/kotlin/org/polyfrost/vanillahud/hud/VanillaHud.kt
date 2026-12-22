@@ -852,7 +852,7 @@ abstract class VanillaHud(
 
     override fun update(): Boolean {
         if (!HudManager.isPreviewing(this) && !hasContent()) return true
-        val size = boxWidth.toBits().toLong() * 31 + boxHeight.toBits()
+        val size = (boxWidth.toBits().toLong() shl 32) or (boxHeight.toBits().toLong() and 0xFFFFFFFFL)
         if (size != shownSize) {
             shownSize = size
             recompose++
