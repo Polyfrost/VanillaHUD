@@ -1,3 +1,6 @@
+## Unreleased
+- Fixed profiles whose HUDs were all stuck in the top left corner, with the health and food bars off screen
+
 ## 3.5.25
 - Chat draws over the hotbar, health, armor, hunger, air, experience, held item tooltip, action bar, title, boss bar, scoreboard and status effect HUDs again, like in vanilla
 - Requires OneConfig 1.11.3 and PolyCompose 3.1.7
