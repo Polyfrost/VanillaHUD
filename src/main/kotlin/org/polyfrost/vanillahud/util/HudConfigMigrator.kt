@@ -10,7 +10,7 @@ import kotlin.math.abs
 
 // HOPEFULLY fixes old hud configs
 object HudConfigMigrator {
-    private const val SCHEMA_VERSION = 18
+    private const val SCHEMA_VERSION = 19
 
     private const val CUSTOM_SCOREBOARD_FILE = "vanillahud-customscoreboard.json"
 
@@ -147,6 +147,7 @@ object HudConfigMigrator {
         if (from < 15) rescaleTitlePadding(folder)
         if (from in 9..16) restoreHotbarShadow(folder)
         if (from < 18) reseedStrandedBars(folder)
+        if (from < 19) moveHotbarTextScale(folder)
 
         writeStamp(ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION))
     }
@@ -451,6 +452,21 @@ object HudConfigMigrator {
                 continue
             }
             unmarkCustomized(folder, file)
+        }
+    }
+
+    private fun moveHotbarTextScale(folder: Path) {
+        val path = folder.resolve("huds").resolve(HOTBAR_FILE)
+        try {
+            val obj = readObject(path) ?: return
+            fun float(key: String) = obj.get(key)?.takeIf { it.isJsonPrimitive }?.asFloat
+            val scale = float("textScale") ?: return
+            if (scale <= 0f || scale == 1f) return
+            obj.addProperty("customScale", (float("customScale") ?: 1f) * scale)
+            for (key in listOf("staticW", "staticH", "bgRadius", "borderSize")) float(key)?.let { obj.addProperty(key, it / scale) }
+            obj.addProperty("textScale", 1f)
+            writeObject(path, obj)
+        } catch (_: Throwable) {
         }
     }
 
