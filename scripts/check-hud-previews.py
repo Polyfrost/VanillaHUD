@@ -16,10 +16,8 @@ DRAW_TIMEOUT = 30
 HUDS = "org.polyfrost.vanillahud.hud.Huds.INSTANCE.getAll()"
 DRAWS = "org.polyfrost.vanillahud.render.HudCapture.INSTANCE.layer(%s[%d].getClass()).shown.size()"
 TAB_LIST = "org.polyfrost.vanillahud.hud.Huds.INSTANCE.getTabList()"
-OPEN_EDITOR = (
-    "org.polyfrost.oneconfig.api.platform.v1.Platform.screen().display("
-    "org.polyfrost.oneconfig.internal.ui.compose.impls.HudEditorUIScreen.open(false))"
-)
+DISPLAY = "org.polyfrost.oneconfig.api.platform.v1.Platform.screen().display(%s)"
+OPEN_EDITOR = DISPLAY % "org.polyfrost.oneconfig.internal.ui.compose.impls.HudEditorUIScreen.open(false)"
 
 
 def post(payload, session=None):
@@ -96,7 +94,8 @@ def open_editor():
 
 def close_editor():
     evaluate(TAB_LIST + ".onEditorDragEnd()")
-    call("key_press", key="escape")
+    # not the escape key: a first launch reloads resources twice, and the loading overlay swallows key presses
+    evaluate(DISPLAY % "null")
 
 
 failures = []
