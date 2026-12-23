@@ -12,7 +12,7 @@ polyfrost {
         property("polycompose_version", polycomposeVersion)
         optionalMixins("mixins.vanillahud.soundfix.json")
         onlyOn("ornithe") { mixin("mixins.vanillahud.soundfix.json") }
-        propOrNull("deps.fabric_api")?.let { fabricApi -> onlyOn("fabric") { depends("fabric-api", ">=$fabricApi") } }
+        onlyOn("fabric") { depends("fabric-api") }
     }
 }
 
