@@ -467,6 +467,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = PlayerTabOverlay.class, priority = 1100)
@@ -586,10 +587,7 @@ public abstract class PlayerTabOverlayMixin {
         vanillahud$fill(original, hud, x0, y0, x1, y1, hud.getFooterBgArgb(), false, true);
     }
 
-    @ModifyExpressionValue(method = "render", at = {
-            @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;isIntegratedServerRunning()Z"),
-            @At(value = "INVOKE", target = "Lnet/minecraft/network/Connection;isEncrypted()Z")
-    })
+    @ModifyVariable(method = "render", at = @At("STORE"), ordinal = 0)
     private boolean vanillahud$showHead(boolean original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         return original && (hud.isDrawnAsVanilla() || hud.getShowHead());

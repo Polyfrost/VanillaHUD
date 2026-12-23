@@ -1,3 +1,6 @@
+## Unreleased changes
+- HUD previews now show in Edit HUD when it is opened without a world, like from the title screen
+
 ## 3.5.25
 - Chat draws over the hotbar, health, armor, hunger, air, experience, held item tooltip, action bar, title, boss bar, scoreboard and status effect HUDs again, like in vanilla
 - Requires OneConfig 1.11.3 and PolyCompose 3.1.7
