@@ -71,8 +71,19 @@ def draws():
     return {name: evaluate(DRAWS % (HUDS, i)) for i, name in enumerate(names)}
 
 
+def wait_for_loading_overlay():
+    # a first launch reloads resources a second time at the title screen, which covers the editor
+    if version == "1.8.9":
+        return
+    overlay = "mc.getOverlay()" if version.startswith(("1.21", "26.1")) else "mc.gui.overlay()"
+    deadline = time.time() + DRAW_TIMEOUT
+    while json.loads(call("eval", code=overlay)[0]["text"])["type"] != "null" and time.time() < deadline:
+        time.sleep(0.5)
+
+
 def expect(name, wrong):
     """Waits until no HUD is wrong, since the editor and item models take a few frames to load."""
+    wait_for_loading_overlay()
     deadline = time.time() + DRAW_TIMEOUT
     while bad := [hud for hud, count in draws().items() if wrong(count)]:
         if time.time() > deadline:
@@ -94,7 +105,7 @@ def open_editor():
 
 def close_editor():
     evaluate(TAB_LIST + ".onEditorDragEnd()")
-    # not the escape key: a first launch reloads resources twice, and the loading overlay swallows key presses
+    # not the escape key, which the loading overlay swallows
     evaluate(DISPLAY % "null")
 
 
@@ -102,6 +113,7 @@ failures = []
 os.makedirs(SHOTS, exist_ok=True)
 session = connect()
 call("wait_for", condition="screen", pattern="Title|Accessibility", timeout_ms=120000)
+version = json.loads(call("game_info")[0]["text"])["minecraft"]
 names = [evaluate(f"{HUDS}[{i}].getClass().getSimpleName()") for i in range(evaluate(f"{HUDS}.length"))]
 
 open_editor()
