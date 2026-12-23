@@ -27,8 +27,10 @@ import org.polyfrost.vanillahud.render.TextBackdrop;
 import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+//? if != 1.21.1 {
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+//?}
 
 //? if >=1.21.8 {
 import org.polyfrost.vanillahud.render.ForeignTransform;
@@ -39,6 +41,7 @@ import java.util.Collection;
 
 //? if <1.21.4 && >1.8.9 {
 /*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.polyfrost.vanillahud.render.HudTransform;
 *///?}
 
@@ -64,17 +67,10 @@ public class BossHealthOverlayMixin {
 
     //? if > 1.8.9 {
     //? if <1.21.4 && >1.8.9 {
-    /*@Inject(method = "render", at = @At("HEAD"), order = 1100, cancellable = true)
-    private void vanillahud$boss$hide(CallbackInfo ci) {
-        if (!Huds.INSTANCE.getBossBar().shouldDraw()) ci.cancel();
-    }
-
+    /*@AllowInjector.OriginalCall(reason = "Balm fires its boss bar event at HEAD and the matching one at TAIL, which a cancel skips")
     @WrapMethod(method = "render")
     private void vanillahud$boss(GuiGraphicsExtractor graphics, Operation<Void> original) {
-        if (!Huds.INSTANCE.getBossBar().shouldDraw()) {
-            original.call(graphics);
-            return;
-        }
+        if (!Huds.INSTANCE.getBossBar().shouldDraw()) return;
 
         HudTransform.begin(graphics, Huds.INSTANCE.getBossBar());
         original.call(graphics);
