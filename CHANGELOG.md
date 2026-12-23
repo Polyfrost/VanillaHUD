@@ -1,3 +1,6 @@
+## Unreleased changes
+- Fixed the tab list running off both sides of the screen with "Don't Squash Long Names" on; the whole list is now drawn smaller to fit
+
 ## 3.5.25
 - Chat draws over the hotbar, health, armor, hunger, air, experience, held item tooltip, action bar, title, boss bar, scoreboard and status effect HUDs again, like in vanilla
 - Requires OneConfig 1.11.3 and PolyCompose 3.1.7

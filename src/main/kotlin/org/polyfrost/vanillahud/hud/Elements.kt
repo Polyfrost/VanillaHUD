@@ -1012,7 +1012,7 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     )
     var animationDuration = 400f
 
-    @Switch(title = "Don't Squash Long Names", description = "Stop long names from being squashed when the tab list is wider than the screen.")
+    @Switch(title = "Don't Squash Long Names", description = "Shrink the whole tab list instead of squashing long names when it is wider than the screen.")
     var fixWidth: Boolean = false
 
     @Switch(title = "Show Header")
@@ -1247,6 +1247,19 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         }
     }
 
+    private val unsquashed: Boolean get() = fixWidth && foreignBounds() == null
+
+    override val ownScale: Float
+        get() {
+            val own = super.ownScale
+            val screenWidth = HudManager.guiScreenWidth
+            if (!unsquashed || screenWidth <= 0f) return own
+            val s = layoutStyle
+            val padding = if (s.staticWidth) 0f else s.padLeft + s.padRight
+            val drawn = (width + padding) * own * appliedForeignScale * effectiveScale
+            return if (drawn > screenWidth) own * screenWidth / drawn else own
+        }
+
     private fun tabOverlay(): IPlayerTabOverlay? = try {
         //? if >=26.2 {
         mc.gui.hud.tabList as IPlayerTabOverlay
@@ -1389,6 +1402,7 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         h = mix(h, pingType)
         h = mix(h, showHeader)
         h = mix(h, renderedWidth)
+        h = mix(h, unsquashed)
         return mix(h, showFooter)
     }
 
@@ -1413,7 +1427,7 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         val headWidth = if (showHead) 9 else 0
         val pingReserve = if (showPing && numberPing && pingType == 1) font.width("999") + 3 else 0
         val cellWidth = headWidth + maxName + maxOf(13, pingReserve)
-        val slotWidth = minOf(columns * cellWidth, screenWidth - 50) / columns
+        val slotWidth = if (unsquashed) cellWidth else minOf(columns * cellWidth, screenWidth - 50) / columns
         var width = slotWidth * columns + (columns - 1) * 5
         var height = rows * line
 
