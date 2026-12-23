@@ -7,6 +7,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.components.LerpingBossEvent
 import net.minecraft.client.multiplayer.PlayerInfo
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.numbers.StyledFormat
 import net.minecraft.tags.FluidTags
 import net.minecraft.world.effect.MobEffectInstance
 import net.minecraft.world.entity.LivingEntity
@@ -14,6 +15,10 @@ import net.minecraft.world.scores.DisplaySlot
 import net.minecraft.world.scores.Objective
 import net.minecraft.world.scores.PlayerScoreEntry
 import net.minecraft.world.scores.PlayerTeam
+//? if <26.2
+//import net.minecraft.world.scores.ReadOnlyScoreInfo
+import net.minecraft.world.scores.ScoreHolder
+import net.minecraft.world.scores.criteria.ObjectiveCriteria
 import net.fabricmc.loader.api.FabricLoader
 //?} else {
 /*import net.minecraft.block.material.Material
@@ -22,6 +27,7 @@ import net.minecraft.entity.living.LivingEntity
 import net.minecraft.client.network.PlayerInfo
 import net.minecraft.scoreboard.ScoreboardObjective
 import net.minecraft.scoreboard.ScoreboardScore
+import net.minecraft.scoreboard.criterion.ScoreboardCriterion
 import net.minecraft.scoreboard.team.Team
 import net.minecraft.text.Text
 import org.polyfrost.vanillahud.compat.SoundFixCaptions
@@ -1406,6 +1412,35 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         return mix(h, showFooter)
     }
 
+    //? if > 1.8.9 {
+    private fun scoreWidth(players: List<PlayerInfo>): Int {
+        val scoreboard = mc.level?.scoreboard ?: return 0
+        val objective = scoreboard.getDisplayObjective(DisplaySlot.LIST) ?: return 0
+        if (objective.renderType == ObjectiveCriteria.RenderType.HEARTS) return HEARTS_WIDTH
+        val format = objective.numberFormatOrDefault(StyledFormat.PLAYER_LIST_DEFAULT)
+        val widest = players.maxOfOrNull {
+            val score = scoreboard.getPlayerScoreInfo(ScoreHolder.fromGameProfile(it.profile), objective)
+            //? if >=26.2 {
+            if (score == null) 0 else mc.font.width(score.formatValue(format))
+            //?} else
+            //mc.font.width(ReadOnlyScoreInfo.safeFormatValue(score, format))
+        } ?: 0
+        return if (widest > 0) mc.font.width(" ") + widest else 0
+    }
+    //?} else {
+    /*private fun scoreWidth(players: List<PlayerInfo>): Int {
+        val scoreboard = mc.level?.scoreboard ?: return 0
+        val objective = scoreboard.getDisplayObjective(LIST_SLOT) ?: return 0
+        if (objective.renderType == ScoreboardCriterion.RenderType.HEARTS) return HEARTS_WIDTH
+        return players.maxOfOrNull {
+            val name = it.profile.name
+            // getScore adds a missing score to the scoreboard
+            val score = if (scoreboard.hasScore(name, objective)) scoreboard.getScore(name, objective).get() else 0
+            mc.font.width(" $score")
+        } ?: 0
+    }
+    *///?}
+
     private fun measureSize(): Pair<Float, Float>? {
         val list = players()
         if (list.isEmpty()) return null
@@ -1426,7 +1461,7 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
 
         val headWidth = if (showHead) 9 else 0
         val pingReserve = if (showPing && numberPing && pingType == 1) font.width("999") + 3 else 0
-        val cellWidth = headWidth + maxName + maxOf(13, pingReserve)
+        val cellWidth = headWidth + maxName + scoreWidth(list) + maxOf(13, pingReserve)
         val slotWidth = if (unsquashed) cellWidth else minOf(columns * cellWidth, screenWidth - 50) / columns
         var width = slotWidth * columns + (columns - 1) * 5
         var height = rows * line
@@ -1458,6 +1493,9 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
 
     private companion object {
         const val PREVIEW_PLAYER_LIMIT = 20
+        const val HEARTS_WIDTH = 90
+        //? if <= 1.8.9
+        //const val LIST_SLOT = 0
         const val PLACEHOLDER_PAD = 2f
         val PLACEHOLDER_BG = 0x80000000.toInt()
 
