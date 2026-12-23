@@ -2171,7 +2171,12 @@ class TitlePositionTest {
         HudManager.isConfigUiOpen = true
         try {
             assertTrue(hud.shouldDraw(), "and the editor is where they take it back")
+
+            HudManager.isDebugScreenVisible = true
+            hud.showInF3 = false
+            assertTrue(hud.shouldDraw(), "even when f3 was left open in the last world")
         } finally {
+            HudManager.isDebugScreenVisible = false
             HudManager.isConfigUiOpen = false
         }
     }

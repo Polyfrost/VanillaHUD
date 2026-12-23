@@ -549,7 +549,7 @@ class ExperienceLevelHud : RotatableHud("vanillahud-experience-level.json", "Exp
         shadowColor = 0xFF000000.toInt()
     }
 
-    override val managesTextColor get() = PackXpColor.packSetsColor
+    override val managesTextColor get() = PackXpColor.argb != null
 
     override val naturalWidth get() = 18f
     override val naturalHeight get() = 9f
@@ -1767,9 +1767,10 @@ class ClosedCaptionsHud : VanillaHud("vanillahud-closedcaptions.json", "Closed C
     override fun hasLiveData() = mc.options.showSubtitles().get() &&
         (hudAccessor?.subtitleOverlay as? ISubtitleOverlay)?.subtitles?.isNotEmpty() == true
     //?} else {
-    /*private fun texts(): List<String> = SoundFixCaptions.texts()
+    /*private fun texts(): List<String> = if (previewing) SoundFixCaptions.demoTexts() else SoundFixCaptions.texts()
 
     private fun textsKey(): Long {
+        if (previewing) return 0L
         val subtitles = SoundFixCaptions.audible() ?: return mix(0L, 0)
         var h = 0L
         var n = 0

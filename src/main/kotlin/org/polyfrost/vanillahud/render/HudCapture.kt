@@ -53,6 +53,7 @@ import org.polyfrost.compose.minecraft.platform.McWindow
 import net.fabricmc.loader.api.FabricLoader
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.vanillahud.hud.ClosedCaptionsHud
+import org.polyfrost.vanillahud.compat.PackXpColor
 import org.polyfrost.vanillahud.hud.ExperienceLevelHud
 import org.polyfrost.vanillahud.hud.HudStyle
 import org.polyfrost.vanillahud.hud.TitleLineHud
@@ -927,7 +928,7 @@ object HudCapture {
         textWidth = -1
         val l = active ?: return false
         val hud = l.hud ?: return false
-        if (hud is ExperienceLevelHud && color and 0xFFFFFF == 0) return true
+        if (levelOutline(hud, color)) return true
         //? if >=1.21.6 {
         if (color ushr 24 != 0) textWidth = addText(l, hud, pose(g), text, x, y, color, shadow, tintOf(color))
         //?} elif > 1.8.9 {
@@ -937,6 +938,10 @@ object HudCapture {
         *///?}
         return true
     }
+
+    // vanilla outlines the experience level with four black draws, the hud's own shadow replaces them
+    private fun levelOutline(hud: VanillaHud, color: Int) =
+        hud is ExperienceLevelHud && color and 0xFFFFFF == 0 && PackXpColor.argb?.and(0xFFFFFF) != 0
 
     private fun styleKey(s: HudStyle) =
         (s.caseType shl 3) or (if (s.textBold) 4 else 0) or (if (s.textItalic) 2 else 0) or (if (s.textUnderline) 1 else 0)
@@ -1119,8 +1124,7 @@ object HudCapture {
     }
 
     private fun addRuns(l: Layer, hud: VanillaHud, m: Pose, runs: List<Run0>, key: TextKey?, x: Float, y: Int, color: Int, shadow: Boolean, tint: Tint?): Int {
-        // vanilla outlines the experience level with four black draws, the hud's own shadow replaces them
-        if (hud is ExperienceLevelHud && color and 0xFFFFFF == 0) return -1
+        if (levelOutline(hud, color)) return -1
         val s = hud.textStyle
         val measure = restyledHud() === hud
         val runShadow = shadow || s.showShadow

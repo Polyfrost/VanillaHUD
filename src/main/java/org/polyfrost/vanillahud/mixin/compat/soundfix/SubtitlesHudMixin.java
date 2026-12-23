@@ -19,11 +19,10 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class SubtitlesHudMixin {
     @WrapMethod(method = "render")
     private void vanillahud$place(Operation<Void> original) {
-        ISubtitlesHud self = (ISubtitlesHud) this;
-        SoundFixCaptions.attach(self);
+        SoundFixCaptions.attach((ISubtitlesHud) this);
         ClosedCaptionsHud hud = Huds.INSTANCE.getClosedCaptions();
         if (hud.isDrawnAsVanilla()) {
-            SoundFixCaptions.render(self, false, original::call);
+            original.call();
             return;
         }
         if (!hud.shouldDraw()) return;
@@ -31,7 +30,8 @@ public abstract class SubtitlesHudMixin {
         HudTransform.begin(LegacyDrawContext.INSTANCE, hud);
         TextShadowHook.push(hud.getTextShadow());
         try {
-            SoundFixCaptions.render(self, hud.getPreviewing(), original::call);
+            if (hud.getPreviewing()) SoundFixCaptions.drawDemo(LegacyDrawContext.INSTANCE, hud);
+            else original.call();
         } finally {
             TextShadowHook.pop();
             HudTransform.end(LegacyDrawContext.INSTANCE);

@@ -124,14 +124,15 @@ object OffWorldDemo {
         }
         preview(graphics, Huds.experienceLevel) {
             val level = "30"
+            val color = PackXpColor.argb ?: XP_GREEN
             val x = (graphics.guiWidth() - mc.font.width(level)) / 2
             HudTransform.beginText(graphics, Huds.experienceLevel)
             //? if >=26 {
-            graphics.text(mc.font, level, x, height - 35, XP_GREEN, false)
+            graphics.text(mc.font, level, x, height - 35, color, false)
             //?} elif > 1.8.9 {
-            /*graphics.drawString(mc.font, level, x, height - 35, XP_GREEN, false)
+            /*graphics.drawString(mc.font, level, x, height - 35, color, false)
             *///?} else
-            //mc.font.draw(level, x, height - 35, XP_GREEN)
+            //mc.font.draw(level, x, height - 35, color)
             HudTransform.endText(graphics, Huds.experienceLevel)
         }
         if (Huds.health.hardcoreHearts == 1) row(graphics, Huds.health, HARDCORE_CONTAINER, HARDCORE_HEART)
@@ -238,6 +239,7 @@ object OffWorldDemo {
         val window = Window(mc)
         preview(graphics, Huds.bossBar) { access.invokeBossBars() }
         preview(graphics, Huds.heldItemTooltip) { mc.gui.renderSelectedItemName(window) }
+        if (SoundFixCaptions.loaded) placed(graphics, Huds.closedCaptions) { SoundFixCaptions.drawDemo(graphics, Huds.closedCaptions) }
         placed(graphics, Huds.scoreboard) {
             Huds.scoreboard.previewObjective()?.let { access.invokeScoreboardSidebar(it, window) }
         }

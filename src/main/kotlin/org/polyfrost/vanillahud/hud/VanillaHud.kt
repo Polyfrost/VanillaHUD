@@ -554,12 +554,11 @@ abstract class VanillaHud(
     val isDrawnAsVanilla: Boolean get() = !HudManager.isPreviewing(this) && VanillaHudApi.isDrawnAsVanilla(hudId)
 
     fun shouldDraw(): Boolean {
-        val editing = HudManager.isPreviewing(this)
-        if (!editing && VanillaHudApi.isDrawnAsVanilla(hudId)) return true
-        if (!editing && layoutStyle.hidden) return false
+        if (HudManager.isPreviewing(this) || VanillaHudApi.isDrawnAsVanilla(hudId)) return true
+        if (layoutStyle.hidden) return false
         if (HudManager.isDebugScreenVisible && !showInF3) return false
         if (HudManager.isTabListVisible && !showInTab) return false
-        if (!HudManager.overrideShowInScreens && !editing) {
+        if (!HudManager.overrideShowInScreens) {
             if (HudManager.isChatScreenOpen) {
                 if (!showInChat) return false
             } else if (HudManager.isGuiScreenOpen && !showInScreens) return false

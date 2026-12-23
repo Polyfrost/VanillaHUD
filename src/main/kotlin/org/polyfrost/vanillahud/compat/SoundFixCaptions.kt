@@ -2,26 +2,21 @@ package org.polyfrost.vanillahud.compat
 
 //? if = 1.8.9 {
 /*import net.fabricmc.loader.api.FabricLoader
-import net.minecraft.client.Minecraft
-import net.minecraft.client.sound.SoundCategory
-import net.minecraft.client.sound.SoundPool
-import net.minecraft.client.sound.instance.SimpleSoundInstance
-import net.minecraft.resources.Identifier
+import net.minecraft.client.gui.GuiElement
+import net.minecraft.client.resource.language.I18n
+import org.polyfrost.oneconfig.utils.v1.dsl.mc
+import org.polyfrost.vanillahud.hud.ClosedCaptionsHud
 import org.polyfrost.vanillahud.mixin.compat.soundfix.ISubtitleEntry
 import org.polyfrost.vanillahud.mixin.compat.soundfix.ISubtitlesHud
-import kotlin.math.cos
-import kotlin.math.sin
 
 object SoundFixCaptions {
     val loaded: Boolean = FabricLoader.getInstance().isModLoaded("soundfix")
 
     private var overlay: ISubtitlesHud? = null
 
-    private var audibleHoldsDemoEntries = false
-
     private val demoLines = listOf(
-        "mob.skeleton.say" to 1, "mob.zombie.say" to -1, "step.stone" to 0,
-        "game.player.swim" to 1, "game.player.swim.splash" to -1,
+        "entity.skeleton.ambient" to "", "entity.zombie.ambient" to "<", "block.generic.footsteps" to ">",
+        "entity.generic.swim" to "", "entity.generic.splash" to "<",
     )
 
     @JvmStatic
@@ -32,50 +27,27 @@ object SoundFixCaptions {
     fun texts(): List<String> =
         overlay?.audibleSubtitles?.mapNotNull { (it as? ISubtitleEntry)?.subtitleText }.orEmpty()
 
+    fun demoTexts(): List<String> = demoLines.map { I18n.translate("subtitles.${it.first}") }
+
     fun audible(): List<*>? = overlay?.audibleSubtitles
 
     fun hasLiveData() = overlay?.let { it.showSubtitles && it.subtitles.isNotEmpty() } == true
 
     @JvmStatic
-    fun render(hud: ISubtitlesHud, previewing: Boolean, draw: Runnable) {
-        val player = Minecraft.getInstance().player
-        if (!previewing || player == null) {
-            if (audibleHoldsDemoEntries) {
-                hud.audibleSubtitles.clear()
-                audibleHoldsDemoEntries = false
-            }
-            draw.run()
-            return
-        }
-        audibleHoldsDemoEntries = true
-        val realSubtitles = ArrayList(hud.subtitles)
-        val realShowSubtitles = hud.showSubtitles
-        hud.subtitles.clear()
-        hud.showSubtitles = true
-        val yaw = Math.toRadians(player.yaw.toDouble())
-        val forwardX = -sin(yaw)
-        val forwardZ = cos(yaw)
-        val rightX = -cos(yaw)
-        val rightZ = -sin(yaw)
-        for ((key, direction) in demoLines) {
-            val id = Identifier(key)
-            val offsetX = if (direction == 0) rightX else forwardX * direction
-            val offsetZ = if (direction == 0) rightZ else forwardZ * direction
-            val sound = SimpleSoundInstance(
-                id, 1f, 1f,
-                (player.x + offsetX * DEMO_DISTANCE).toFloat(), player.y.toFloat(), (player.z + offsetZ * DEMO_DISTANCE).toFloat(),
-            )
-            hud.playSound(sound, SoundPool(id, 1.0, 1.0, SoundCategory.MASTER), Float.POSITIVE_INFINITY)
-        }
-        try {
-            draw.run()
-        } finally {
-            hud.subtitles.clear()
-            hud.subtitles.addAll(realSubtitles)
-            hud.showSubtitles = realShowSubtitles
+    fun drawDemo(graphics: GuiGraphicsExtractor, hud: ClosedCaptionsHud) {
+        val font = mc.font
+        val texts = demoTexts()
+        val half = (texts.maxOf { font.width(it) } + font.width("<") + font.width(" ") * 2 + font.width(">")) / 2
+        val centre = graphics.guiWidth() - half - 2
+        val color = hud.captionTextArgb(-1)
+        for ((i, text) in texts.withIndex()) {
+            val y = graphics.guiHeight() - 35 - i * 10
+            GuiElement.fill(centre - half - 1, y - 5, centre + half + 1, y + 5, hud.captionBgArgb)
+            val arrow = demoLines[i].second
+            val arrowX = if (arrow == ">") centre + half - font.width(arrow) else centre - half
+            if (arrow.isNotEmpty()) font.draw(arrow, arrowX.toFloat(), y - 4f, color, hud.textShadow)
+            font.draw(text, (centre - font.width(text) / 2).toFloat(), y - 4f, color, hud.textShadow)
         }
     }
-
-    private const val DEMO_DISTANCE = 8
 }
 *///?}
