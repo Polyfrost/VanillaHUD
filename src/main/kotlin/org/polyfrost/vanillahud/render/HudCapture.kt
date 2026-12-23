@@ -1036,10 +1036,9 @@ object HudCapture {
     //? if >=1.21.9 {
     private fun withSprites(l: Layer, hud: VanillaHud, m: Pose, runs: List<Run0>, sprites: List<Sprite>, x: Int, y: Int, color: Int, shadow: Boolean, tint: Tint?): Boolean {
         val cache = Minecraft.getInstance().playerSkinRenderCache()
-        val heads = ArrayList<McSkinLayers>(sprites.size)
-        for (i in sprites.indices) {
+        val heads = Array(sprites.size) { i ->
             val texture = cache.getOrDefault(sprites[i].profile).playerSkin().body().texturePath()
-            heads += headLayers(texture) ?: return false
+            headLayers(texture) ?: return false
         }
         val s = hud.textStyle
         val measure = restyledHud() === hud
