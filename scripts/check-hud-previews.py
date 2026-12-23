@@ -12,6 +12,7 @@ import urllib.request
 URL, SHOTS = sys.argv[1:3]
 START_TIMEOUT = 900
 DRAW_TIMEOUT = 30
+OVERLAY_TIMEOUT = 120
 
 HUDS = "org.polyfrost.vanillahud.hud.Huds.INSTANCE.getAll()"
 DRAWS = "org.polyfrost.vanillahud.render.HudCapture.INSTANCE.layer(%s[%d].getClass()).shown.size()"
@@ -76,8 +77,10 @@ def wait_for_loading_overlay():
     if version == "1.8.9":
         return
     overlay = "mc.getOverlay()" if version.startswith(("1.21", "26.1")) else "mc.gui.overlay()"
-    deadline = time.time() + DRAW_TIMEOUT
-    while json.loads(call("eval", code=overlay)[0]["text"])["type"] != "null" and time.time() < deadline:
+    deadline = time.time() + OVERLAY_TIMEOUT
+    while json.loads(call("eval", code=overlay)[0]["text"])["type"] != "null":
+        if time.time() > deadline:
+            sys.exit("the loading overlay never closed")
         time.sleep(0.5)
 
 
@@ -120,6 +123,12 @@ open_editor()
 expect("editor-without-world", lambda count: count == 0)
 close_editor()
 expect("closed-without-world", lambda count: count != 0)
+# without heads, vanilla can go on to ask the missing connection if it is encrypted
+evaluate(TAB_LIST + ".setShowHead(false)")
+open_editor()
+expect("editor-without-world-or-heads", lambda count: count == 0)
+close_editor()
+evaluate(TAB_LIST + ".setShowHead(true)")
 call("world_create")
 open_editor()
 expect("editor-in-world", lambda count: count == 0)
