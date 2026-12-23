@@ -26,6 +26,7 @@ import net.minecraft.world.scores.Objective;
 import net.minecraft.client.render.Window;
 import net.minecraft.scoreboard.ScoreboardObjective;
 import net.minecraft.scoreboard.ScoreboardScore;
+import org.polyfrost.oneconfig.api.hud.v1.HudManager;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
 import org.polyfrost.vanillahud.hud.ScoreboardHud;
 import org.polyfrost.vanillahud.render.HudCapture;
@@ -265,6 +266,7 @@ public class GuiMixinScoreboard {
     @Inject(method = "renderScoreboardObjective", at = @At("HEAD"))
     private void vanillahud$scorePointsOnce(ScoreboardObjective objective, Window window, CallbackInfo ci) {
         ScoreboardHud hud = Huds.INSTANCE.getScoreboard();
+        this.vanillahud$drewBackground = !HudManager.isSamplingVanilla && vanillahud$backgroundImage(hud);
         hud.refreshSidebar(objective);
         this.vanillahud$showScorePoints = hud.getSidebarShowsPoints();
         this.vanillahud$rowsLeft = hud.getSidebarRows();
@@ -280,7 +282,6 @@ public class GuiMixinScoreboard {
         if (!hud.shouldDraw()) return;
 
         HudTransform.begin(LegacyDrawContext.INSTANCE, hud);
-        this.vanillahud$drewBackground = vanillahud$backgroundImage(hud);
         try {
             original.call(gui, objective, window);
         } finally {
