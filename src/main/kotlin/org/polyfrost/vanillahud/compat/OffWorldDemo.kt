@@ -20,6 +20,7 @@ import net.minecraft.client.render.platform.GlStateManager
 import net.minecraft.scoreboard.Scoreboard
 import org.lwjgl.opengl.GL11
 import org.polyfrost.vanillahud.hud.TitleLineHud
+import org.polyfrost.vanillahud.render.ScoreboardBackground
 import org.polyfrost.vanillahud.render.TextBackdrop
 *///?}
 import net.minecraft.resources.Identifier
@@ -72,6 +73,10 @@ object OffWorldDemo {
     private fun icon(u: Int, v: Int) = Sprite(GuiElement.ICONS_LOCATION, u, v)
 
     private var poseDepth = 0
+
+    @JvmStatic
+    var drewScoreboardImage = false
+        private set
     *///?}
 
     private const val XP_GREEN = 0xFF80FF20.toInt()
@@ -124,7 +129,7 @@ object OffWorldDemo {
         }
         preview(graphics, Huds.experienceLevel) {
             val level = "30"
-            val color = PackXpColor.argb ?: XP_GREEN
+            val color = PackXpColor.argb?.takeIf { it and 0xFFFFFF != 0 } ?: XP_GREEN
             val x = (graphics.guiWidth() - mc.font.width(level)) / 2
             HudTransform.beginText(graphics, Huds.experienceLevel)
             //? if >=26 {
@@ -241,6 +246,7 @@ object OffWorldDemo {
         preview(graphics, Huds.heldItemTooltip) { mc.gui.renderSelectedItemName(window) }
         if (SoundFixCaptions.loaded) placed(graphics, Huds.closedCaptions) { SoundFixCaptions.drawDemo(graphics, Huds.closedCaptions) }
         placed(graphics, Huds.scoreboard) {
+            drewScoreboardImage = scoreboardImage(graphics)
             Huds.scoreboard.previewObjective()?.let { access.invokeScoreboardSidebar(it, window) }
         }
         if (!Huds.tabList.collapsed) placed(graphics, Huds.tabList) {
@@ -258,6 +264,18 @@ object OffWorldDemo {
         }
         title(graphics, Huds.title, -10)
         title(graphics, Huds.subtitle, 5)
+    }
+
+    private fun scoreboardImage(graphics: GuiGraphicsExtractor): Boolean {
+        val hud = Huds.scoreboard
+        if (!hud.hasCustomBackground) return false
+        val x = hud.vanillaOriginX(graphics.guiWidth(), graphics.guiHeight()).toInt()
+        val y = hud.vanillaOriginY(graphics.guiWidth(), graphics.guiHeight()).toInt()
+        return ScoreboardBackground.render(
+            graphics, hud.imageX0(x), hud.imageY0(y),
+            hud.imageX1(x + hud.unrotatedWidth.toInt()), hud.imageY1(y + hud.unrotatedHeight.toInt()),
+            hud.backgroundImagePath, hud.backgroundImageMode,
+        )
     }
 
     private fun title(graphics: GuiGraphicsExtractor, hud: TitleLineHud, y: Int) = placed(graphics, hud) {

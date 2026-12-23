@@ -554,11 +554,14 @@ abstract class VanillaHud(
     val isDrawnAsVanilla: Boolean get() = !HudManager.isPreviewing(this) && VanillaHudApi.isDrawnAsVanilla(hudId)
 
     fun shouldDraw(): Boolean {
-        if (HudManager.isPreviewing(this) || VanillaHudApi.isDrawnAsVanilla(hudId)) return true
-        if (layoutStyle.hidden) return false
+        // the F3 and tab flags keep their last value once the world is gone
+        if (HudManager.isEditorOpen && mc.level == null) return true
+        val editing = HudManager.isPreviewing(this)
+        if (!editing && VanillaHudApi.isDrawnAsVanilla(hudId)) return true
+        if (!editing && layoutStyle.hidden) return false
         if (HudManager.isDebugScreenVisible && !showInF3) return false
         if (HudManager.isTabListVisible && !showInTab) return false
-        if (!HudManager.overrideShowInScreens) {
+        if (!HudManager.overrideShowInScreens && !editing) {
             if (HudManager.isChatScreenOpen) {
                 if (!showInChat) return false
             } else if (HudManager.isGuiScreenOpen && !showInScreens) return false

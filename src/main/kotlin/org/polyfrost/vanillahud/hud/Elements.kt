@@ -24,6 +24,7 @@ import net.minecraft.scoreboard.ScoreboardObjective
 import net.minecraft.scoreboard.ScoreboardScore
 import net.minecraft.scoreboard.team.Team
 import net.minecraft.text.Text
+import org.polyfrost.vanillahud.compat.OffWorldDemo
 import org.polyfrost.vanillahud.compat.SoundFixCaptions
 import org.polyfrost.vanillahud.mixin.compat.soundfix.ISubtitleEntry
 import org.lwjgl.input.Keyboard
@@ -1767,10 +1768,10 @@ class ClosedCaptionsHud : VanillaHud("vanillahud-closedcaptions.json", "Closed C
     override fun hasLiveData() = mc.options.showSubtitles().get() &&
         (hudAccessor?.subtitleOverlay as? ISubtitleOverlay)?.subtitles?.isNotEmpty() == true
     //?} else {
-    /*private fun texts(): List<String> = if (previewing) SoundFixCaptions.demoTexts() else SoundFixCaptions.texts()
+    /*private fun texts(): List<String> = if (OffWorldDemo.active()) SoundFixCaptions.demoTexts() else SoundFixCaptions.texts()
 
     private fun textsKey(): Long {
-        if (previewing) return 0L
+        if (OffWorldDemo.active()) return 1L
         val subtitles = SoundFixCaptions.audible() ?: return mix(0L, 0)
         var h = 0L
         var n = 0
