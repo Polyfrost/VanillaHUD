@@ -1298,16 +1298,15 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     // The saved position is untouched: the editor only writes positions back from y for selected or dragged HUDs,
     // which never collapse. Without the selection API a selected HUD can't be told apart, so nothing is shifted there
     override var y: Float
-        get() = super.y + collapsedShift()
+        get() = super.y.coerceAtLeast(0f).let { it + collapsedShift(it) }
         set(v) {
             super.y = v
         }
 
-    private fun collapsedShift(): Float {
+    private fun collapsedShift(top: Float): Float {
         if (selectionGetter == null || !collapsed) return 0f
         val boss = Huds.bossBar
         if (!boss.isVisible.value) return 0f
-        val top = super.y
         val bossBottom = boss.y + boss.scaledHeight
         val overlaps = boss.x < x + scaledWidth && x < boss.x + boss.scaledWidth && boss.y < top + scaledHeight && top < bossBottom
         return if (overlaps) bossBottom - top else 0f
