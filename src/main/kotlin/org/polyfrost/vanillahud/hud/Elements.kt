@@ -377,7 +377,6 @@ class HotbarHud : RotatableHud("vanillahud-hotbar.json", "Hotbar") {
 }
 
 private val VanillaHud.screenRight get() = x + boxWidth * frameScale
-private val VanillaHud.screenBottom get() = y + boxHeight * frameScale
 
 private const val TEXT_GAP = 2f
 
@@ -389,22 +388,28 @@ private fun drawsVanillaBackdrop() = try { mc.options.getBackgroundColor(0f) != 
 //?} else
 //private fun drawsVanillaBackdrop() = false
 
-private fun VanillaHud.backdropBottom(backdrop: Boolean) =
-    if (backdrop) maxOf(screenBottom, y + (contentOffsetY + VANILLA_BACKDROP_BOTTOM * elementScale) * frameScale) else screenBottom
+private fun VanillaHud.backdropBottom(backdrop: Boolean, top: Float): Float {
+    val bottom = top + boxHeight * frameScale
+    return if (backdrop) maxOf(bottom, top + (contentOffsetY + VANILLA_BACKDROP_BOTTOM * elementScale) * frameScale) else bottom
+}
 
 private fun BackdropHud.liftOverStatRows(): Float {
-    if (previewing || !pinned || anchoredByHand) return 0f
+    if (previewing || StatRows.healthRise(false) <= 0f && StatRows.mountRise() <= 0f) return 0f
+    if (!pinned || anchoredByHand) return 0f
     val backdrop = drawsVanillaBackdrop()
+    // x and y resolve the whole anchor chain on every read
+    val left = x
+    val top = y
     val reach = (if (width > 0f) boxWidth else maxOf(boxWidth, naturalWidth * elementScale)) * frameScale / 2f
     val half = reach + if (backdrop) VANILLA_BACKDROP_MARGIN * elementScale * frameScale else 0f
-    val centre = (x + screenRight) / 2f
-    val bottom = backdropBottom(backdrop)
-    val extra = bottom - screenBottom
+    val centre = left + boxWidth * frameScale / 2f
+    val bottom = backdropBottom(backdrop, top)
+    val extra = bottom - (top + boxHeight * frameScale)
     var lift = 0f
     val huds = HudManager.activeInstances
     for (i in 0 until huds.size) {
         val bar = huds[i] as? StatBarHud ?: continue
-        lift = maxOf(lift, bar.coveredByRows(centre - half, centre + half, y, bottom, extra))
+        lift = maxOf(lift, bar.coveredByRows(centre - half, centre + half, top, bottom, extra))
     }
     return lift
 }
@@ -475,9 +480,10 @@ abstract class StatBarHud(
     internal fun coveredByRows(left: Float, right: Float, textTop: Float, bottom: Float, backdropExtra: Float): Float {
         if (quarterTurns != BOTTOM || !shouldDraw() || hudAccessor != null && !hasContent()) return 0f
         if (isDrawnAsVanilla || (anchorParent as? VanillaHud)?.isDrawnAsVanilla == true) return 0f
-        if (x >= right || screenRight <= left) return 0f
         val raised = raisedByRows()
         if (raised <= 0f) return 0f
+        val barLeft = x
+        if (barLeft >= right || barLeft + boxWidth * frameScale <= left) return 0f
         val top = y
         if (textTop >= top + raised + naturalHeight * frameScale * elementScale) return 0f
         return (bottom + TEXT_GAP * frameScale - top).coerceIn(0f, raised + backdropExtra)
@@ -718,12 +724,13 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
     internal fun drawsName() = shouldDraw() && hasContent() && heldNamesOn()
 
     internal fun liftOfTextAbove(text: VanillaHud): Float {
-        if (isDrawnAsVanilla || !drawsName() || text.x >= screenRight || text.screenRight <= x) return 0f
+        if (isDrawnAsVanilla || !drawsName()) return 0f
+        val lift = liftOverStatRows()
+        if (lift <= 0f || text.x >= screenRight || text.screenRight <= x) return 0f
         val backdrop = drawsVanillaBackdrop()
         val margin = if (backdrop) VANILLA_BACKDROP_MARGIN * elementScale * frameScale else 0f
-        val gap = y - margin - text.backdropBottom(backdrop)
+        val gap = y - margin - text.backdropBottom(backdrop, text.y)
         if (gap < -1f) return 0f
-        val lift = liftOverStatRows()
         return if (gap <= GLYPH_HEIGHT * frameScale) lift else (lift - gap).coerceAtLeast(0f)
     }
 
