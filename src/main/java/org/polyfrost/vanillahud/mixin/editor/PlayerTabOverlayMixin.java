@@ -59,12 +59,7 @@ public abstract class PlayerTabOverlayMixin {
     //~}
 
     //? if >=26.4 {
-    // GuiEditorMixin forces these in Hud before 26.4
-    @ModifyExpressionValue(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z"))
-    private boolean vanillahud$forceTabListKey(boolean original) {
-        return Huds.INSTANCE.getTabList().getPreviewing() || original;
-    }
-
+    // GuiEditorMixin forces this in Hud before 26.4
     @ModifyExpressionValue(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;isLocalServer()Z"))
     private boolean vanillahud$forceTabListLocal(boolean original) {
         return !Huds.INSTANCE.getTabList().getPreviewing() && original;
