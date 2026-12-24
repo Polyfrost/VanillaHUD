@@ -34,7 +34,7 @@ public object VanillaHudApi {
      *
      * Takes effect the next time the element is drawn. Can be called from any thread.
      *
-     * @param hudId an ID from [elements], with or without `.json` at the end. Unknown IDs do nothing.
+     * @param hudId an ID from [elements], with or without `.json` at the end. Unknown IDs affect no element.
      */
     @JvmStatic
     public fun setDrawnAsVanilla(hudId: String, drawnAsVanilla: Boolean) {
