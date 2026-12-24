@@ -11,6 +11,7 @@ import net.minecraft.client.gui.components.PlayerTabOverlay
 //? if > 1.8.9 {
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.components.LerpingBossEvent
+import net.minecraft.tags.FluidTags
 import net.minecraft.world.effect.MobEffectInstance
 import net.minecraft.world.scores.DisplaySlot
 import net.minecraft.world.scores.PlayerScoreEntry
@@ -570,8 +571,10 @@ class HungerHud : StatBarHud("vanillahud-hunger.json", "Hunger", StatBarHud.ALIG
 
 class AirHud : StatBarHud("vanillahud-air.json", "Air", StatBarHud.ALIGN_RIGHT, rightSide = true, aboveFirstRow = true) {
     //? if > 1.8.9 {
+    // vanilla checks this tag for its bubbles too, and isUnderWater lags a tick behind it
+    @Suppress("DEPRECATION")
     override fun hasLiveData() = statusBarsShown() &&
-        mc.player?.let { it.isUnderWater || it.airSupply < it.maxAirSupply } == true
+        mc.player?.let { it.isEyeInFluid(FluidTags.WATER) || it.airSupply < it.maxAirSupply } == true
     //?} else
     //override fun hasLiveData() = statusBarsShown() && mc.player?.isSubmergedIn(Material.WATER) == true
 
