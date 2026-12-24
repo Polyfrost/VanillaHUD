@@ -3,10 +3,14 @@ package org.polyfrost.vanillahud.compat
 //? if = 1.8.9 {
 /*import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiElement
+import net.minecraft.client.resource.language.I18n
 import net.minecraft.client.sound.SoundCategory
 import net.minecraft.client.sound.SoundPool
 import net.minecraft.client.sound.instance.SimpleSoundInstance
 import net.minecraft.resources.Identifier
+import org.polyfrost.oneconfig.utils.v1.dsl.mc
+import org.polyfrost.vanillahud.hud.ClosedCaptionsHud
 import org.polyfrost.vanillahud.mixin.compat.soundfix.ISubtitleEntry
 import org.polyfrost.vanillahud.mixin.compat.soundfix.ISubtitlesHud
 import kotlin.math.cos
@@ -24,6 +28,11 @@ object SoundFixCaptions {
         "game.player.swim" to 1, "game.player.swim.splash" to -1,
     )
 
+    private val demoRows = listOf(
+        "entity.skeleton.ambient" to "", "entity.zombie.ambient" to "<", "block.generic.footsteps" to ">",
+        "entity.generic.swim" to "", "entity.generic.splash" to "<",
+    )
+
     @JvmStatic
     fun attach(hud: ISubtitlesHud) {
         overlay = hud
@@ -31,6 +40,8 @@ object SoundFixCaptions {
 
     fun texts(): List<String> =
         overlay?.audibleSubtitles?.mapNotNull { (it as? ISubtitleEntry)?.subtitleText }.orEmpty()
+
+    fun demoTexts(): List<String> = demoRows.map { I18n.translate("subtitles.${it.first}") }
 
     fun audible(): List<*>? = overlay?.audibleSubtitles
 
@@ -73,6 +84,22 @@ object SoundFixCaptions {
             hud.subtitles.clear()
             hud.subtitles.addAll(realSubtitles)
             hud.showSubtitles = realShowSubtitles
+        }
+    }
+
+    fun drawDemo(graphics: GuiGraphicsExtractor, hud: ClosedCaptionsHud) {
+        val font = mc.font
+        val texts = demoTexts()
+        val half = (texts.maxOf { font.width(it) } + font.width("<") + font.width(" ") * 2 + font.width(">")) / 2
+        val centre = graphics.guiWidth() - half - 2
+        val color = hud.captionTextArgb(-1)
+        for ((i, text) in texts.withIndex()) {
+            val y = graphics.guiHeight() - 35 - i * 10
+            GuiElement.fill(centre - half - 1, y - 5, centre + half + 1, y + 5, hud.captionBgArgb)
+            val arrow = demoRows[i].second
+            val arrowX = if (arrow == ">") centre + half - font.width(arrow) else centre - half
+            if (arrow.isNotEmpty()) font.draw(arrow, arrowX.toFloat(), y - 4f, color, hud.textShadow)
+            font.draw(text, (centre - font.width(text) / 2).toFloat(), y - 4f, color, hud.textShadow)
         }
     }
 
