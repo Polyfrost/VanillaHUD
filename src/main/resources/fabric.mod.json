@@ -10,7 +10,8 @@
     ],
     "contact": {
         "homepage": "https://polyfrost.org",
-        "sources": "https://github.com/Polyfrost/VanillaHUD"
+        "sources": "https://github.com/Polyfrost/VanillaHUD",
+        "issues": "https://github.com/Polyfrost/VanillaHUD/issues"
     },
     "license": "GPL-3.0",
     "environment": "client",
@@ -35,5 +36,12 @@
     },
     "suggests": {
         "soundfix": ">=1.2.0"
+    },
+    "custom": {
+        "modmenu": {
+            "links": {
+                "modmenu.discord": "https://discord.gg/polyfrost"
+            }
+        }
     }
 }
