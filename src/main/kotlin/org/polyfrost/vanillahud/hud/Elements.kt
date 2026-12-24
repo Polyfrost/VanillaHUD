@@ -101,6 +101,7 @@ class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Cate
     *///?}
 
     override fun boxLift(): Float {
+        if (previewing) return 0f
         val name = activeOf<HeldItemTooltipHud>() ?: return liftOverStatRows()
         return maxOf(liftOverStatRows(), name.liftOfTextAbove(this))
     }
