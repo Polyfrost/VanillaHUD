@@ -2,6 +2,7 @@
 - Fixed fading white titles and subtitles flashing for one frame
 - Fixed the tab list running off both sides of the screen with "Don't Squash Long Names" on; the whole list is now drawn smaller to fit
 - Fixed HUD text in server resource pack fonts being misplaced with a text case, bold or Poppins selected
+- Less CPU work each frame for HUDs that have nothing to show
 
 ## 3.5.26
 - HUD previews now show in Edit HUD when it is opened without a world, like from the title screen

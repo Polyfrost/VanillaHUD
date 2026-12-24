@@ -273,7 +273,7 @@ abstract class RotatableHud(hudId: String, title: String) : VanillaHud(hudId, ti
 
     override val drawsUnderChat: Boolean get() = true
 
-    override fun hasContent() = previewing || hasLiveData()
+    override fun hasContent() = previewing || hudAccessor == null || hasLiveData()
 
     @Dropdown(
         title = "Side",
