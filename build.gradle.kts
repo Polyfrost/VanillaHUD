@@ -8,6 +8,7 @@ val polycomposeVersion = polyfrost.prop("deps.polycompose")
 
 polyfrost {
     oneconfig()
+    api()
     modJson {
         property("polycompose_version", polycomposeVersion)
         optionalMixins("mixins.vanillahud.soundfix.json")
