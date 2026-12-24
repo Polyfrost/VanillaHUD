@@ -24,6 +24,7 @@ import org.polyfrost.oneconfig.api.hud.v1.Font
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.Hud
+import org.polyfrost.oneconfig.api.hud.v1.HudSnapEdge
 import org.polyfrost.oneconfig.api.hud.v1.Section
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
@@ -223,6 +224,19 @@ abstract class VanillaHud(
     protected open val positionAnchorY: Float get() = anchorY
 
     protected open val sectionAnchorY: Float get() = positionAnchorY
+
+    /** The vertical edge a list HUD keeps fixed when dropped in the middle row, as it grows to a different height than the editor shows */
+    protected open val middleRowEdgeY: HudSnapEdge? get() = null
+
+    override fun onEditorDragEnd() {
+        super.onEditorDragEnd()
+        val edge = middleRowEdgeY ?: return
+        if (isAnchored || growthAnchor != HudAnchor.Auto || snapEdgeY != HudSnapEdge.None) return
+        if (section != Section.CenterLeft && section != Section.Center && section != Section.CenterRight) return
+        // a vertically centred HUD keeps its midpoint under Auto growth; controller drops don't record the centre snap
+        if (abs(y + scaledHeight / 2f - HudManager.guiScreenHeight / 2f) < 0.5f) return
+        setSnapEdgesKeepingPosition(snapEdgeX, edge)
+    }
 
     private val preferredSection: Section get() = sectionFor(positionAnchorX, sectionAnchorY)
 
@@ -554,6 +568,7 @@ abstract class VanillaHud(
     val isDrawnAsVanilla: Boolean get() = !HudManager.isPreviewing(this) && VanillaHudApi.isDrawnAsVanilla(hudId)
 
     fun shouldDraw(): Boolean {
+        if (HudManager.isEditorOpen && mc.level == null) return true
         val editing = HudManager.isPreviewing(this)
         if (!editing && VanillaHudApi.isDrawnAsVanilla(hudId)) return true
         if (!editing && layoutStyle.hidden) return false
@@ -751,6 +766,8 @@ abstract class VanillaHud(
             val drawn = drawnWidth
             return (maxOf(s.staticW, drawn) - drawn) * alignmentFractionX(s.alignment)
         }
+
+    open fun boxLift(): Float = 0f
 
     val contentOffsetY: Float
         get() {
