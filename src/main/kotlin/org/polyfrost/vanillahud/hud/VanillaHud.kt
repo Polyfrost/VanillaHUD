@@ -767,6 +767,8 @@ abstract class VanillaHud(
             return (maxOf(s.staticW, drawn) - drawn) * alignmentFractionX(s.alignment)
         }
 
+    open fun boxLift(): Float = 0f
+
     val contentOffsetY: Float
         get() {
             val s = layoutStyle
