@@ -91,7 +91,7 @@ abstract class VanillaHud(
 
     private val activeForeign: ForeignPlacement? get() = foreign?.takeIf { it.applied }
 
-    private val appliedForeignScale: Float get() = if (ignoreModScale) 1f else activeForeign?.scale ?: 1f
+    protected val appliedForeignScale: Float get() = if (ignoreModScale) 1f else activeForeign?.scale ?: 1f
 
     private fun wrappedForeign(): ForeignPlacement? {
         val outer = foreignOuter

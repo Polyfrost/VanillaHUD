@@ -24,7 +24,6 @@ import net.minecraft.scoreboard.ScoreboardObjective
 import net.minecraft.scoreboard.ScoreboardScore
 import net.minecraft.scoreboard.team.Team
 import net.minecraft.text.Text
-import org.polyfrost.vanillahud.compat.OffWorldDemo
 import org.polyfrost.vanillahud.compat.SoundFixCaptions
 import org.polyfrost.vanillahud.mixin.compat.soundfix.ISubtitleEntry
 import org.lwjgl.input.Keyboard
@@ -48,6 +47,7 @@ import org.polyfrost.oneconfig.api.hud.v1.previewValue
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
+import org.polyfrost.vanillahud.compat.OffWorldDemo
 import org.polyfrost.vanillahud.compat.PackXpColor
 import org.polyfrost.vanillahud.compat.TabListCompat
 import org.polyfrost.vanillahud.mixin.access.IBossHealthOverlay
@@ -1115,7 +1115,7 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     )
     var animationDuration = 400f
 
-    @Switch(title = "Don't Squash Long Names", description = "Stop long names from being squashed when the tab list is wider than the screen.")
+    @Switch(title = "Don't Squash Long Names", description = "Shrink the whole tab list instead of squashing long names when it is wider than the screen.")
     var fixWidth: Boolean = false
 
     @Switch(title = "Show Header")
@@ -1352,6 +1352,29 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         }
     }
 
+    private val unsquashed: Boolean get() = fixWidth && foreignBounds() == null
+
+    override val ownScale: Float
+        get() {
+            val own = super.ownScale
+            val screenWidth = HudManager.guiScreenWidth
+            if (!unsquashed || screenWidth <= 0f) return own
+            val s = layoutStyle
+            val padding = if (s.staticWidth) 0f else 2f * maxOf(s.padLeft, s.padRight)
+            val drawn = (width + padding) * own * appliedForeignScale * effectiveScale
+            return if (drawn > screenWidth) own * screenWidth / drawn else own
+        }
+
+    //? if >=26.2 {
+    private fun headsDrawn() = OffWorldDemo.active() || mc.connection?.onlineMode() == true
+    //?}
+    //? if <26.2 && >1.8.9 {
+    /*private fun headsDrawn() = OffWorldDemo.active() || mc.isLocalServer || mc.connection?.getConnection()?.isEncrypted == true
+    *///?}
+    //? if <=1.8.9 {
+    /*private fun headsDrawn() = OffWorldDemo.active() || mc.isIntegratedServerRunning || mc.networkHandler?.getConnection()?.isEncrypted == true
+    *///?}
+
     private fun tabOverlay(): IPlayerTabOverlay? = try {
         //? if >=26.2 {
         mc.gui.hud.tabList as IPlayerTabOverlay
@@ -1494,6 +1517,7 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         h = mix(h, pingType)
         h = mix(h, showHeader)
         h = mix(h, renderedWidth)
+        h = mix(h, unsquashed)
         return mix(h, showFooter)
     }
 
@@ -1515,10 +1539,10 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
             rows = (count + columns - 1) / columns
         }
 
-        val headWidth = if (showHead) 9 else 0
+        val headWidth = if (showHead && (!unsquashed || headsDrawn())) 9 else 0
         val pingReserve = if (showPing && numberPing && pingType == 1) font.width("999") + 3 else 0
         val cellWidth = headWidth + maxName + maxOf(13, pingReserve)
-        val slotWidth = minOf(columns * cellWidth, rowWidthCap(screenWidth)) / columns
+        val slotWidth = if (unsquashed) cellWidth else minOf(columns * cellWidth, rowWidthCap(screenWidth)) / columns
         var width = slotWidth * columns + (columns - 1) * 5
         var height = rows * line
 

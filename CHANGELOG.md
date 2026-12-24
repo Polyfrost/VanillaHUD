@@ -1,5 +1,6 @@
 ## Unreleased changes
 - Fixed fading white titles and subtitles flashing for one frame
+- Fixed the tab list running off both sides of the screen with "Don't Squash Long Names" on; the whole list is now drawn smaller to fit
 
 ## 3.5.26
 - HUD previews now show in Edit HUD when it is opened without a world, like from the title screen
