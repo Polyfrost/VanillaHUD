@@ -16,12 +16,14 @@ object PackXpColor {
         MethodHandles.publicLookup().unreflect(colors.javaClass.getMethod("getXpBar")).bindTo(colors)
     }.onFailure { LogManager.getLogger("VanillaHUD").warn("Could not read Polytone's experience level colour", it) }.getOrNull()
 
-    val packSetsColor: Boolean get() = getXpBar?.invoke() != null
+    val argb: Int? get() = (getXpBar?.invoke() as Int?)?.let { it or OPAQUE }
     //?} else {
     /*private val ceraLoaded = FabricLoader.getInstance().isModLoaded("cera")
 
-    val packSetsColor: Boolean
-        get() = ceraLoaded &&
-            (Minecraft.getInstance() as CeraMinecraftExtension).`cera$getCustomColors`().getExpBarTextColor(-1) != -1
+    val argb: Int?
+        get() = if (!ceraLoaded) null
+        else (Minecraft.getInstance() as CeraMinecraftExtension).`cera$getCustomColors`().getExpBarTextColor(-1).takeIf { it != -1 }?.let { it or OPAQUE }
     *///?}
+
+    private const val OPAQUE = 0xFF000000.toInt()
 }
