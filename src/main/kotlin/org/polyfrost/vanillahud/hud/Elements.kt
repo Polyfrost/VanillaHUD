@@ -1085,6 +1085,12 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         TabListManager.ensureLoaded()
     }
 
+    @JvmOverloads
+    fun rowWidthCap(screenWidth: Int, fallback: Int = screenWidth - 50): Int {
+        val drawn = frameScale * elementScale
+        return if (drawn > 0f && drawn < 1f) ((screenWidth - 50) / drawn).toInt() else fallback
+    }
+
     override fun hasBorder() = false
 
     @Slider(
@@ -1512,7 +1518,7 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         val headWidth = if (showHead) 9 else 0
         val pingReserve = if (showPing && numberPing && pingType == 1) font.width("999") + 3 else 0
         val cellWidth = headWidth + maxName + maxOf(13, pingReserve)
-        val slotWidth = minOf(columns * cellWidth, screenWidth - 50) / columns
+        val slotWidth = minOf(columns * cellWidth, rowWidthCap(screenWidth)) / columns
         var width = slotWidth * columns + (columns - 1) * 5
         var height = rows * line
 
