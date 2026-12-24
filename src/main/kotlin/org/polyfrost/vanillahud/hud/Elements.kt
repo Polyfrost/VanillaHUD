@@ -1461,7 +1461,7 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
 
         val headWidth = if (showHead) 9 else 0
         val pingReserve = if (showPing && numberPing && pingType == 1) font.width("999") + 3 else 0
-        val cellWidth = headWidth + maxName + scoreWidth(list) + maxOf(13, pingReserve)
+        val cellWidth = headWidth + maxName + (if (unsquashed) scoreWidth(list) else 0) + maxOf(13, pingReserve)
         val slotWidth = if (unsquashed) cellWidth else minOf(columns * cellWidth, screenWidth - 50) / columns
         var width = slotWidth * columns + (columns - 1) * 5
         var height = rows * line
