@@ -1,10 +1,18 @@
 ## Unreleased changes
+- Fixed the tab list flashing on 1.8.9 with Kolify's rank gradients on
+
+## 3.5.27
 - Fixed fading white titles and subtitles flashing for one frame
 - Fixed the tab list running off both sides of the screen with "Don't Squash Long Names" on; the whole list is now drawn smaller to fit
 - Fixed HUD text in server resource pack fonts being misplaced with a text case, bold or Poppins selected
-- Fixed the tab list flashing on 1.8.9 with Kolify's rank gradients on
 - Less CPU work each frame for HUDs that have nothing to show
 - The hotbar's Text > Size now only scales the stack counts. Use Scale or the corner handles to resize the whole hotbar
+- The item name and action bar now move up when extra heart rows would cover them
+- Fixed tab list names being cut off when the tab list is scaled down
+- Fixed the tab list jumping to another height in game after being dropped in the middle of the screen
+- Fixed the hotbar and held item previews being empty in Edit HUD while in spectator mode
+- Fixed HUDs flickering with Gnetum when opening or closing the inventory
+- Words changed by SkyHanni's Visual Words now show in the tab list and scoreboard
 
 ## 3.5.26
 - HUD previews now show in Edit HUD when it is opened without a world, like from the title screen

@@ -121,7 +121,7 @@ object HudTransform {
         var offX = 0f
         var offY = 0f
         var lift = 0f
-        var liftAt = 0L
+        var liftRefresh = -1
         var rev = 0
         var foreignRev = 0
         var scoreboardRev = 0
@@ -143,8 +143,6 @@ object HudTransform {
     fun placesStatBars() = !HudManager.isSamplingVanilla &&
         !Huds.health.isDrawnAsVanilla && !Huds.armor.isDrawnAsVanilla &&
         !Huds.hunger.isDrawnAsVanilla && !Huds.air.isDrawnAsVanilla
-
-    private const val LIFT_INTERVAL = 50_000_000L
 
     /** the box is what the background is drawn to, so a lift moves it and the content inside together */
     internal fun boxTop(frameTop: Float, lift: Float) = frameTop - lift
@@ -204,7 +202,7 @@ object HudTransform {
             p.scoreboardRev = HudInternals.scoreboardRevision
             p.huds = HudManager.activeInstances.size
             p.schema = hud?.posSchema ?: 0
-            p.liftAt = System.nanoTime() - LIFT_INTERVAL
+            p.liftRefresh = -1
         }
         if (!again) {
             p.mirrored = src.mirrored
@@ -212,10 +210,9 @@ object HudTransform {
             p.offX = src.contentOffsetX
             p.offY = src.contentOffsetY
             // the rows only change on a game tick, and the lift walks every bar's anchor chain
-            val now = System.nanoTime()
-            if (now - p.liftAt >= LIFT_INTERVAL) {
+            if (p.liftRefresh != VanillaHud.refreshes) {
                 p.lift = src.boxLift()
-                p.liftAt = now
+                p.liftRefresh = VanillaHud.refreshes
             }
         }
         p.frame = VanillaHud.frame
