@@ -1255,10 +1255,21 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
             val screenWidth = HudManager.guiScreenWidth
             if (!unsquashed || screenWidth <= 0f) return own
             val s = layoutStyle
-            val padding = if (s.staticWidth) 0f else s.padLeft + s.padRight
+            // the content stays centred, so the wider side's padding must fit on both sides
+            val padding = if (s.staticWidth) 0f else 2f * maxOf(s.padLeft, s.padRight)
             val drawn = (width + padding) * own * appliedForeignScale * effectiveScale
             return if (drawn > screenWidth) own * screenWidth / drawn else own
         }
+
+    //? if >=26.2 {
+    private fun headsDrawn() = mc.connection?.onlineMode() == true
+    //?}
+    //? if <26.2 && >1.8.9 {
+    /*private fun headsDrawn() = mc.isLocalServer || mc.connection?.getConnection()?.isEncrypted == true
+    *///?}
+    //? if <=1.8.9 {
+    /*private fun headsDrawn() = mc.isIntegratedServerRunning || mc.networkHandler?.getConnection()?.isEncrypted == true
+    *///?}
 
     private fun tabOverlay(): IPlayerTabOverlay? = try {
         //? if >=26.2 {
@@ -1424,7 +1435,7 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
             rows = (count + columns - 1) / columns
         }
 
-        val headWidth = if (showHead) 9 else 0
+        val headWidth = if (showHead && headsDrawn()) 9 else 0
         val pingReserve = if (showPing && numberPing && pingType == 1) font.width("999") + 3 else 0
         val cellWidth = headWidth + maxName + maxOf(13, pingReserve)
         val slotWidth = if (unsquashed) cellWidth else minOf(columns * cellWidth, screenWidth - 50) / columns
