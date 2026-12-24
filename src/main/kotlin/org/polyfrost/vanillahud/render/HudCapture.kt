@@ -133,6 +133,9 @@ object HudCapture {
     private data class Run(val m: Pose, val text: String, val x: Float, val y: Float, val color: Int, val shadow: Boolean, val hud: VanillaHud, val chroma: Boolean, val tint: Tint?) {
         var key: TextKey? = null
 
+        //? if = 1.8.9
+        //var fontSource: String? = null
+
         fun same(m: Pose, text: String, x: Float, y: Float, color: Int, shadow: Boolean, hud: VanillaHud, chroma: Boolean, tint: Tint?) =
             this.x.toRawBits() == x.toRawBits() && this.y.toRawBits() == y.toRawBits() && this.color == color && this.shadow == shadow &&
                 this.chroma == chroma && this.hud === hud && this.tint == tint && this.m == m && this.text == text
@@ -144,7 +147,10 @@ object HudCapture {
                 this.size.toRawBits() == size.toRawBits() && this.style == style && this.flip == flip && this.color == color && this.m == m
     }
 
-    private class TextKey(val src: String, val style: Int, val font: Int, val runs: List<Run0>, val texts: Array<String>)
+    private class TextKey(val src: String, val style: Int, val font: Int, val runs: List<Run0>, val texts: Array<String>) {
+        //? if = 1.8.9
+        //val marked = marked(src)
+    }
 
     private data class ClipStart(val m: Pose, val x0: Float, val y0: Float, val x1: Float, val y1: Float)
 
@@ -215,6 +221,7 @@ object HudCapture {
     private val layers = HashMap<Class<out VanillaHud>, Layer>()
     private val open = ArrayList<Part>()
 
+    // no backing field, Kolify nulls it by reflection to draw the tab list past the capture
     private val active: Layer? get() = open.lastOrNull()?.layer
 
     private fun layer(hud: Class<out VanillaHud>) = layers.getOrPut(hud) { Layer() }
@@ -1342,7 +1349,19 @@ object HudCapture {
      * so the font has to run for their pieces to come back through [text].
      */
     @JvmStatic
-    fun needsFont(text: String): Boolean = active?.hud != null && text.any { it in '\uE000'..'\uF8FF' }
+    fun needsFont(text: String): Boolean {
+        val l = active ?: return false
+        if (l.hud == null) return false
+        val last = l.previous.getOrNull(l.recording.size) as? Run ?: return marked(text)
+        val key = last.key
+        return when (text) {
+            key?.src -> key.marked
+            last.fontSource -> true
+            else -> marked(text)
+        }
+    }
+
+    private fun marked(text: String) = text.any { it in '\uE000'..'\uF8FF' }
 
     /** runs [layout] for a text that [needsFont], returning where the text ends */
     @JvmStatic
@@ -1350,6 +1369,8 @@ object HudCapture {
         val outer = fontText
         val outerShadow = pieceShadow
         val asked = FontText(text, x, y, color)
+        val recording = active?.recording
+        val first = recording?.size ?: 0
         fontText = asked
         pieceShadow = shadow || outerShadow
         val end = try {
@@ -1358,6 +1379,7 @@ object HudCapture {
             fontText = outer
             pieceShadow = outerShadow
         }
+        (recording?.getOrNull(first) as? Run)?.fontSource = text
         val right = when (asked.width) {
             NOT_DRAWN -> end
             -1 -> x + width(font, text)
