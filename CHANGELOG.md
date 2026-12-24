@@ -1,5 +1,15 @@
-## 3.5.26
+## Unreleased changes
+- Fixed fading white titles and subtitles flashing for one frame
+- Fixed the tab list running off both sides of the screen with "Don't Squash Long Names" on; the whole list is now drawn smaller to fit
+- Fixed HUD text in server resource pack fonts being misplaced with a text case, bold or Poppins selected
+- Less CPU work each frame for HUDs that have nothing to show
 - The hotbar's Text > Size now only scales the stack counts. Use Scale or the corner handles to resize the whole hotbar
+
+## 3.5.26
+- HUD previews now show in Edit HUD when it is opened without a world, like from the title screen
+- The experience level now keeps the resource pack color set through Cera on 1.8.9
+- Fixed the hotbar showing the old item count after eating on 1.8.9
+- Fixed the tab list ignoring its text shadow setting on 1.8.9
 
 ## 3.5.25
 - Chat draws over the hotbar, health, armor, hunger, air, experience, held item tooltip, action bar, title, boss bar, scoreboard and status effect HUDs again, like in vanilla

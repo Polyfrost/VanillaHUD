@@ -18,12 +18,12 @@ import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hud.TabListHud;
 import org.polyfrost.vanillahud.mixin.access.IPlayerTabOverlay;
+import org.polyfrost.vanillahud.render.ForeignTransform;
 import org.polyfrost.vanillahud.render.HudCapture;
 import org.polyfrost.vanillahud.render.TextBackdrop;
 //? if >=1.21.8 {
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.Scoreboard;
-import org.polyfrost.vanillahud.render.ForeignTransform;
 //?}
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -276,7 +276,8 @@ public abstract class PlayerTabOverlayMixin {
             at = @At(value = "INVOKE", target = "Ljava/lang/Math;min(II)I", ordinal = 0))
     private int vanillahud$fixWidth(int a, int b, Operation<Integer> original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
-        return !hud.isDrawnAsVanilla() && hud.getFixWidth() ? a : original.call(a, b);
+        if (hud.isDrawnAsVanilla()) return original.call(a, b);
+        return hud.getFixWidth() ? a : original.call(a, hud.rowWidthCap(ForeignTransform.realGuiWidth(), b));
     }
 
     // captures each slot right edge so the name clip below knows where the ping sits
@@ -467,6 +468,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = PlayerTabOverlay.class, priority = 1100)
@@ -586,10 +588,7 @@ public abstract class PlayerTabOverlayMixin {
         vanillahud$fill(original, hud, x0, y0, x1, y1, hud.getFooterBgArgb(), false, true);
     }
 
-    @ModifyExpressionValue(method = "render", at = {
-            @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;isIntegratedServerRunning()Z"),
-            @At(value = "INVOKE", target = "Lnet/minecraft/network/Connection;isEncrypted()Z")
-    })
+    @ModifyVariable(method = "render", at = @At("STORE"), ordinal = 0)
     private boolean vanillahud$showHead(boolean original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         return original && (hud.isDrawnAsVanilla() || hud.getShowHead());
@@ -613,7 +612,8 @@ public abstract class PlayerTabOverlayMixin {
     @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Ljava/lang/Math;min(II)I", ordinal = 1))
     private int vanillahud$fixWidth(int a, int b, Operation<Integer> original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
-        return !hud.isDrawnAsVanilla() && hud.getFixWidth() ? a : original.call(a, b);
+        if (hud.isDrawnAsVanilla()) return original.call(a, b);
+        return hud.getFixWidth() ? a : original.call(a, hud.rowWidthCap(b + 50));
     }
 
     @Inject(method = "renderPing", at = @At("HEAD"), cancellable = true)

@@ -17,9 +17,12 @@ import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.oneconfig.api.hud.v1.HudSnapEdge
 import org.polyfrost.oneconfig.api.hud.v1.Section
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.vanillahud.hud.ActionBarHud
+import org.polyfrost.vanillahud.hud.BossBarHud
+import org.polyfrost.vanillahud.hud.ClosedCaptionsHud
 import org.polyfrost.vanillahud.hud.ScoreboardHud
 import org.polyfrost.vanillahud.hud.TitleHud
 import org.polyfrost.vanillahud.hud.VanillaHud
@@ -471,6 +474,38 @@ class TitlePositionTest {
     }
 
     private class GrowthRestoreHud : CentredHud("vanillahud-growth-restore.json", "Growth Restore")
+
+    @Test
+    fun `a list hud dropped in the middle row holds its natural edge`() {
+        screen(LAPTOP_W, LAPTOP_H)
+        val bar = fresh(BossBarHud())
+        bar.queueForceDefault()
+        VanillaHud.refreshAll()
+
+        bar.section = Section.Center
+        bar.onEditorDragEnd()
+        assertEquals(HudSnapEdge.Start, bar.snapEdgeY)
+
+        val captions = fresh(ClosedCaptionsHud())
+        captions.queueForceDefault()
+        VanillaHud.refreshAll()
+        captions.section = Section.CenterRight
+        captions.onEditorDragEnd()
+        assertEquals(HudSnapEdge.End, captions.snapEdgeY)
+    }
+
+    @Test
+    fun `a list hud centred vertically keeps growing from its centre`() {
+        screen(LAPTOP_W, LAPTOP_H)
+        val bar = fresh(BossBarHud())
+        bar.queueForceDefault()
+        VanillaHud.refreshAll()
+
+        bar.section = Section.Center
+        bar.y = LAPTOP_H / 2f - bar.scaledHeight / 2f
+        bar.onEditorDragEnd()
+        assertEquals(HudSnapEdge.None, bar.snapEdgeY)
+    }
 
     @Test
     fun `a growth anchor the user picked survives a screen change`() {

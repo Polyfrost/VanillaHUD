@@ -4,6 +4,10 @@ package org.polyfrost.vanillahud.mixin.editor;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+//? if >=26.4 {
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.client.Minecraft;
+//?}
 //? if > 1.8.9 && <26.4
 //import net.minecraft.client.DeltaTracker;
 //? if > 1.8.9
@@ -19,6 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.PlayerRideableJumping;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.scores.Objective;
 import org.objectweb.asm.Opcodes;
 import org.polyfrost.oneconfig.api.hud.v1.HudPreview;
@@ -223,6 +228,42 @@ public abstract class GuiEditorMixin {
         titleStayTime = stay;
         titleFadeOutTime = fadeOut;
     }
+
+    @ModifyExpressionValue(
+            //? if <26 {
+            /*method = "renderHotbarAndDecorations",
+            *///?} else {
+             method = "extractHotbarAndDecorations",
+            //?}
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;getPlayerMode()Lnet/minecraft/world/level/GameType;", ordinal = 0))
+    private GameType vanillahud$forceHotbarInSpectator(GameType original) {
+        if (original != GameType.SPECTATOR) return original;
+        boolean previewing = Huds.INSTANCE.getHotbar().getPreviewing()/*? if >=26.4 {*/ || Huds.INSTANCE.getHeldItemTooltip().getPreviewing()/*?}*/;
+        return previewing ? GameType.SURVIVAL : original;
+    }
+
+    //? if <26.4 {
+    /*@ModifyExpressionValue(
+            //? if <26 {
+            /^method = "renderHotbarAndDecorations",
+            ^///?} else {
+             method = "extractHotbarAndDecorations",
+            //?}
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;getPlayerMode()Lnet/minecraft/world/level/GameType;", ordinal = 1))
+    private GameType vanillahud$forceItemNameInSpectator(GameType original) {
+        return original == GameType.SPECTATOR && Huds.INSTANCE.getHeldItemTooltip().getPreviewing() ? GameType.SURVIVAL : original;
+    }
+    *///?}
+
+    //? if >=26.4 {
+    @WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/Hud;extractSelectedItemName(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private void vanillahud$hideItemNameInSpectator(Hud hud, GuiGraphicsExtractor graphics, Operation<Void> original) {
+        if (Huds.INSTANCE.getHeldItemTooltip().getPreviewing() || Minecraft.getInstance().gameMode.getPlayerMode() != GameType.SPECTATOR) {
+            original.call(hud, graphics);
+        }
+    }
+    //?}
 
     @ModifyExpressionValue(
             //? if <26 {
@@ -460,6 +501,18 @@ public abstract class GuiEditorMixin {
             target = "Lnet/minecraft/client/options/GameOptions;itemInHandTooltips:Z", opcode = Opcodes.GETFIELD))
     private boolean vanillahud$forceItemNameEnabled(boolean original) {
         return Huds.INSTANCE.getHeldItemTooltip().getPreviewing() || original;
+    }
+
+    @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/ClientPlayerInteractionManager;hidesGui()Z", ordinal = 0))
+    private boolean vanillahud$forceHotbarInSpectator(boolean original) {
+        return original && !Huds.INSTANCE.getHotbar().getPreviewing();
+    }
+
+    @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/ClientPlayerInteractionManager;hidesGui()Z", ordinal = 1))
+    private boolean vanillahud$forceItemNameInSpectator(boolean original) {
+        return original && !Huds.INSTANCE.getHeldItemTooltip().getPreviewing();
     }
 
     @WrapMethod(method = "renderSelectedItemName")

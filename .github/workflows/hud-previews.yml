@@ -1,0 +1,78 @@
+name: HUD previews
+
+on:
+  pull_request:
+    paths-ignore:
+      - 'README.md'
+      - 'LICENSE'
+      - '.gitignore'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: "Previews ${{ matrix.version }}"
+    runs-on: "ubuntu-latest"
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["1.8.9", "1.21.1", "1.21.11", "26.1", "26.2", "26.3", "26.4"]
+    env:
+      MMCP_VERSION: "1.4.0"
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: "temurin"
+          java-version: |
+            21
+            25
+          mvn-mirrors:
+            central-mirror:https://maven-central.storage-download.googleapis.com/maven2/:central
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Install headless OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libegl1 libegl-mesa0 mesa-vulkan-drivers
+
+      - name: Check HUD previews
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          SDL_VIDEO_FORCE_EGL: "1"
+        run: |
+          chmod +x ./gradlew
+          echo 'org.gradle.mirror.maven.settings=true' >> gradle.properties
+          loader=fabric
+          if [ "${{ matrix.version }}" = "1.8.9" ]; then loader=ornithe; fi
+          name="mmcp-${{ matrix.version }}-$loader"
+          curl -fsSL -o "$RUNNER_TEMP/mmcp.jar" "https://maven.deftu.dev/releases/dev/deftu/$name/$MMCP_VERSION/$name-$MMCP_VERSION.jar"
+
+          JAVA_TOOL_OPTIONS="-Dfabric.noGui=true -Dmmcp.port=25599 -Dfabric.addMods=$RUNNER_TEMP/mmcp.jar" \
+            xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew ":${{ matrix.version }}:runClient" > client.log 2>&1 &
+          client=$!
+          python3 scripts/check-hud-previews.py http://127.0.0.1:25599/mcp shots &
+          check=$!
+          # a client that dies early must fail the job now, not when the check times out
+          wait -n || true
+          if kill -0 "$check" 2> /dev/null; then sleep 5; kill "$check" 2> /dev/null || true; fi
+          if ! wait "$check"; then tail -n 80 client.log; exit 1; fi
+          kill "$client" 2> /dev/null || true
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: "previews-${{ matrix.version }}"
+          path: |
+            shots
+            client.log

@@ -27,6 +27,7 @@ import net.minecraft.client.render.Window;
 import net.minecraft.scoreboard.ScoreboardObjective;
 import net.minecraft.scoreboard.ScoreboardScore;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
+import org.polyfrost.vanillahud.compat.OffWorldDemo;
 import org.polyfrost.vanillahud.hud.ScoreboardHud;
 import org.polyfrost.vanillahud.render.HudCapture;
 import org.polyfrost.vanillahud.render.HudTransform;
@@ -307,7 +308,8 @@ public class GuiMixinScoreboard {
 
     @Unique
     private boolean vanillahud$solidHidden(ScoreboardHud hud) {
-        return this.vanillahud$drewBackground && !hud.getKeepBackgroundColor();
+        boolean drew = OffWorldDemo.active() ? OffWorldDemo.getDrewScoreboardImage() : this.vanillahud$drewBackground;
+        return drew && !hud.getKeepBackgroundColor();
     }
 
     @Unique

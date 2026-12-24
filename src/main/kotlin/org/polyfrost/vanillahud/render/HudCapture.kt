@@ -55,6 +55,7 @@ import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.vanillahud.hud.ClosedCaptionsHud
 import org.polyfrost.vanillahud.hud.ExperienceLevelHud
 import org.polyfrost.vanillahud.hud.HudStyle
+import org.polyfrost.vanillahud.hud.ScoreboardHud
 import org.polyfrost.vanillahud.hud.TitleLineHud
 import org.polyfrost.vanillahud.hud.VanillaHud
 import java.util.TreeMap
@@ -85,8 +86,8 @@ private const val SCOREBOARD_TEXT = 0x20FFFFFF
  * The colour the game's font really draws with: it treats an alpha below 4 as opaque, and the alpha
  * means nothing while blending is off, which is how 1.8.9's scoreboard text at `0x20FFFFFF` looks solid.
  */
-internal fun fontColor(color: Int, blending: Boolean): Int =
-    if (!blending || color ushr 26 == 0 || color == SCOREBOARD_TEXT) color or 0xFF000000.toInt() else color
+internal fun fontColor(color: Int, blending: Boolean, scoreboard: Boolean = false): Int =
+    if (!blending || color ushr 26 == 0 || scoreboard && color == SCOREBOARD_TEXT) color or 0xFF000000.toInt() else color
 
 /**
  * Lets Compose draw the HUD while the game's HUD code keeps running for other mods.
@@ -170,6 +171,7 @@ object HudCapture {
     private class Part(val layer: Layer, val id: Int) {
         var ran = false
         var asked = false
+        var recordedIn = 0
         var recording = ArrayList<Any>()
         var shown = ArrayList<Any>()
         var texts = ArrayList<Any>()
@@ -214,8 +216,11 @@ object HudCapture {
 
     private var guiFramePending = false
 
+    private var guiFrame = 0
+
     @JvmStatic
     fun beginFrame() {
+        guiFrame++
         //? if = 1.8.9
         //swap()
     }
@@ -443,6 +448,11 @@ object HudCapture {
             l.partList.addAll(l.parts.values)
         }
         p.ran = true
+        if (p.recordedIn != guiFrame) {
+            p.recordedIn = guiFrame
+            p.recording.clear()
+            p.texts.clear()
+        }
         l.recording = p.recording
         l.texts = p.texts
         l.previous = p.shown
@@ -934,9 +944,9 @@ object HudCapture {
         //? if >=1.21.6 {
         if (color ushr 24 != 0) textWidth = addText(l, hud, textPose(hud, pose(g), x, y) { it.width(text) }, text, x, y, color, shadow, tintOf(color))
         //?} elif > 1.8.9 {
-        /*textWidth = addText(l, hud, textPose(hud, pose(g), x, y) { it.width(text) }, text, x, y, fontColor(color, blending = true), shadow, tintOf(color))
+        /*textWidth = addText(l, hud, textPose(hud, pose(g), x, y) { it.width(text) }, text, x, y, fontColor(color, blending = true, hud is ScoreboardHud), shadow, tintOf(color))
         *///?} else {
-        /*textWidth = addText(l, hud, textPose(hud, pose(g), x, y) { it.width(text) }, text, x, y, fontColor(color, blending), shadow, tintOf(color))
+        /*textWidth = addText(l, hud, textPose(hud, pose(g), x, y) { it.width(text) }, text, x, y, fontColor(color, blending, hud is ScoreboardHud), shadow, tintOf(color))
         *///?}
         return true
     }
@@ -983,18 +993,13 @@ object HudCapture {
         //? if >=1.21.6 {
         if (color ushr 24 == 0) return true
         //?}
-        val defaultFont = Style.EMPTY.font
         val runs = StyleRuns()
-        text.accept { _, style, codepoint ->
-            if (style.font == defaultFont) runs.add(style, codepoint)
-            else if (!runs.sprite(style)) runs.custom = true
-            !runs.custom
-        }
+        text.accept { _, style, codepoint -> runs.accept(style, codepoint) }
         if (runs.custom) return false
         //? if >=1.21.6 {
         val argb = color
         //?} else
-        //val argb = fontColor(color, blending = true)
+        //val argb = fontColor(color, blending = true, hud is ScoreboardHud)
         val all = runs.finish()
         if (runs.sprites.isEmpty()) {
             textWidth = addRuns(l, hud, textPose(hud, pose(g), x, y) { it.width(text) }, all, null, x.toFloat(), y, argb, shadow, tintOf(color))
@@ -1078,7 +1083,13 @@ object HudCapture {
             //return false
         }
 
-        fun add(style: Style, codepoint: Int) {
+        fun accept(style: Style, codepoint: Int): Boolean {
+            if (style.font == Style.EMPTY.font) add(style, codepoint)
+            else if (!sprite(style)) custom = true
+            return !custom
+        }
+
+        private fun add(style: Style, codepoint: Int) {
             val last = this.style
             if (last == null || last != style) {
                 flush()
@@ -1301,10 +1312,8 @@ object HudCapture {
     fun fontWidth(width: Int, text: FormattedText): Int {
         val hud = restyledHud() ?: return width
         val runs = StyleRuns()
-        StringDecomposer.iterateFormatted(text, Style.EMPTY) { _, style, codepoint ->
-            if (!runs.sprite(style)) runs.add(style, codepoint)
-            true
-        }
+        StringDecomposer.iterateFormatted(text, Style.EMPTY) { _, style, codepoint -> runs.accept(style, codepoint) }
+        if (runs.custom) return width
         return widthOf(hud, runs.finish()) + runs.spriteWidth
     }
 
@@ -1312,10 +1321,8 @@ object HudCapture {
     fun fontWidth(width: Int, text: FormattedCharSequence): Int {
         val hud = restyledHud() ?: return width
         val runs = StyleRuns()
-        text.accept { _, style, codepoint ->
-            if (!runs.sprite(style)) runs.add(style, codepoint)
-            true
-        }
+        text.accept { _, style, codepoint -> runs.accept(style, codepoint) }
+        if (runs.custom) return width
         return widthOf(hud, runs.finish()) + runs.spriteWidth
     }
     //?}
