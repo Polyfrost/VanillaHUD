@@ -168,6 +168,7 @@ object HudCapture {
     private class Part(val layer: Layer, val id: Int) {
         var ran = false
         var asked = false
+        var recordedIn = 0
         var recording = ArrayList<Any>()
         var shown = ArrayList<Any>()
         var texts = ArrayList<Any>()
@@ -212,8 +213,11 @@ object HudCapture {
 
     private var guiFramePending = false
 
+    private var guiFrame = 0
+
     @JvmStatic
     fun beginFrame() {
+        guiFrame++
         //? if = 1.8.9
         //swap()
     }
@@ -441,6 +445,11 @@ object HudCapture {
             l.partList.addAll(l.parts.values)
         }
         p.ran = true
+        if (p.recordedIn != guiFrame) {
+            p.recordedIn = guiFrame
+            p.recording.clear()
+            p.texts.clear()
+        }
         l.recording = p.recording
         l.texts = p.texts
         l.previous = p.shown
