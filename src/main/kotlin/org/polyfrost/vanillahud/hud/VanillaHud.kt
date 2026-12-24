@@ -553,11 +553,14 @@ abstract class VanillaHud(
 
     val isDrawnAsVanilla: Boolean get() = !HudManager.isPreviewing(this) && VanillaHudApi.isDrawnAsVanilla(hudId)
 
+    /** Whether the game should skip drawing this HUD outside the editor, keybinds included */
+    protected open fun hiddenInGame(): Boolean = effectivelyHidden || HudManager.allHudsHiddenByKey
+
     fun shouldDraw(): Boolean {
         if (HudManager.isEditorOpen && mc.level == null) return true
         val editing = HudManager.isPreviewing(this)
         if (!editing && VanillaHudApi.isDrawnAsVanilla(hudId)) return true
-        if (!editing && layoutStyle.hidden) return false
+        if (!editing && hiddenInGame()) return false
         if (HudManager.isDebugScreenVisible && !showInF3) return false
         if (HudManager.isTabListVisible && !showInTab) return false
         if (!HudManager.overrideShowInScreens && !editing) {
@@ -638,7 +641,6 @@ abstract class VanillaHud(
                 s.staticH = staticH
                 s.alignment = alignment
                 s.bgRadius = bgRadius
-                s.hidden = hidden
                 layoutWrites = StyleWrites.count
             }
             return s
@@ -1016,7 +1018,6 @@ class HudStyle internal constructor() {
     @JvmField var staticH = 0f
     @JvmField var alignment = PolyAlign.Center
     @JvmField var bgRadius = 0f
-    @JvmField var hidden = false
 
     @JvmField var caseType = 0
     @JvmField var textBold = false
