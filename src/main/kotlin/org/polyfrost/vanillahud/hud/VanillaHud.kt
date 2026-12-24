@@ -926,6 +926,10 @@ abstract class VanillaHud(
         internal var positionRevision = 0
             private set
 
+        /** goes up once a tick, and every frame while editing */
+        internal var refreshes = 0
+            private set
+
         internal var clock: () -> Long = System::currentTimeMillis
 
         private var seenRevision = HudManager.revision
@@ -956,6 +960,7 @@ abstract class VanillaHud(
         @JvmStatic
         internal fun refreshAll() {
             frame++
+            refreshes++
             refreshDue = false
             refreshedWidth = HudManager.guiScreenWidth
             refreshedHeight = HudManager.guiScreenHeight
