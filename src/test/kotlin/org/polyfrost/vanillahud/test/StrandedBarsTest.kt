@@ -3,6 +3,7 @@ package org.polyfrost.vanillahud.test
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.polyfrost.vanillahud.util.HudConfigMigrator
+import org.polyfrost.vanillahud.util.ProfileStateFiles
 import java.nio.file.Files
 
 class StrandedBarsTest {
@@ -14,7 +15,8 @@ class StrandedBarsTest {
         Files.writeString(huds.resolve("vanillahud-hunger.json"), """{ "anchorTargetId": "", "movedByPlayer": false }""")
         Files.writeString(huds.resolve("vanillahud-armor.json"), """{ "anchorTargetId": "huds/vanillahud-health.json" }""")
         Files.writeString(huds.resolve("vanillahud-air.json"), "{}")
-        val customized = folder.resolve("vanillahud-customized")
+        val customized = ProfileStateFiles.path(folder, ProfileStateFiles.CUSTOMIZED)
+        Files.createDirectories(customized.parent)
         Files.write(
             customized,
             listOf(

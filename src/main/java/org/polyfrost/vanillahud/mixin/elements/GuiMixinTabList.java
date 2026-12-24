@@ -27,17 +27,22 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.polyfrost.vanillahud.render.HudTransform;
 *///?}
 
-//? if >=26.2 {
-import net.minecraft.client.gui.Hud;
-//?} elif > 1.8.9 {
+//? if >=26.4 {
+import net.minecraft.client.gui.components.PlayerTabOverlay;
+//?} elif >=26.2 {
+/*import net.minecraft.client.gui.Hud;
+*///?} elif > 1.8.9 {
 /*import net.minecraft.client.gui.Gui;
 *///?} else {
 /*import net.minecraft.client.gui.GameGui;
 *///?}
 
-//? if >=26.2 {
-@Mixin(Hud.class)
-//?} elif > 1.8.9 {
+// from 26.4 the list decides on its own whether to show
+//? if >=26.4 {
+@Mixin(PlayerTabOverlay.class)
+//?} elif >=26.2 {
+/*@Mixin(Hud.class)
+*///?} elif > 1.8.9 {
 /*@Mixin(Gui.class)
 *///?} else {
 /*@Mixin(GameGui.class)
@@ -64,8 +69,10 @@ public class GuiMixinTabList {
     @ModifyExpressionValue(
             //? if <26 {
             /*method = "renderTabList",
+            *///?} elif <26.4 {
+            /*method = "extractTabList",
             *///?} else {
-            method = "extractTabList",
+            method = "extractRenderState",
             //?}
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z")
     )
@@ -74,7 +81,7 @@ public class GuiMixinTabList {
         if (hud.isDrawnAsVanilla()) return down;
         if (hud.getPreviewing()) {
             hud.resetOpen();
-            return true;
+            return !hud.getCollapsed();
         }
         boolean open;
         if (hud.getDisplayMode() == 0) {
@@ -102,7 +109,7 @@ public class GuiMixinTabList {
         if (hud.isDrawnAsVanilla()) return down;
         if (hud.getPreviewing()) {
             hud.resetOpen();
-            return true;
+            return !hud.getCollapsed();
         }
         boolean open;
         if (hud.getDisplayMode() == 0) {

@@ -18,12 +18,12 @@ import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hud.TabListHud;
 import org.polyfrost.vanillahud.mixin.access.IPlayerTabOverlay;
+import org.polyfrost.vanillahud.render.ForeignTransform;
 import org.polyfrost.vanillahud.render.HudCapture;
 import org.polyfrost.vanillahud.render.TextBackdrop;
 //? if >=1.21.8 {
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.Scoreboard;
-import org.polyfrost.vanillahud.render.ForeignTransform;
 //?}
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -53,6 +53,8 @@ public abstract class PlayerTabOverlayMixin {
     @Shadow
     private Minecraft minecraft;
 
+    // from 26.4 the list is drawn in extractContents, which extractRenderState calls once it decides to show
+    //~ if >=26.4 '"extractRenderState"' -> '"extractContents"' {
     @WrapOperation(
             method = "getPlayerInfos",
             at = @At(value = "INVOKE", target = "Ljava/util/stream/Stream;limit(J)Ljava/util/stream/Stream;")
@@ -85,7 +87,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Options;getBackgroundColor(I)I")
     )
@@ -130,7 +132,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V",
@@ -151,7 +153,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V",
@@ -175,7 +177,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V",
@@ -195,7 +197,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At("HEAD")
     )
@@ -210,7 +212,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At("HEAD")
     )
@@ -223,7 +225,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At("RETURN")
     )
@@ -235,7 +237,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At("STORE"), ordinal = 0
     )
@@ -257,7 +259,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At(value = "CONSTANT", args = "intValue=13"))
     private int vanillahud$pingReserveWidth(int original) {
@@ -269,12 +271,13 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At(value = "INVOKE", target = "Ljava/lang/Math;min(II)I", ordinal = 0))
     private int vanillahud$fixWidth(int a, int b, Operation<Integer> original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
-        return !hud.isDrawnAsVanilla() && hud.getFixWidth() ? a : original.call(a, b);
+        if (hud.isDrawnAsVanilla()) return original.call(a, b);
+        return hud.getFixWidth() ? a : original.call(a, hud.rowWidthCap(ForeignTransform.realGuiWidth(), b));
     }
 
     // captures each slot right edge so the name clip below knows where the ping sits
@@ -282,7 +285,7 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V",
@@ -311,7 +314,7 @@ public abstract class PlayerTabOverlayMixin {
             /*method = "render",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V", ordinal = 0)
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V", ordinal = 0)
             //?}
     )
@@ -407,15 +410,13 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At(
                     value = "INVOKE",
                     //? if >= 26.1 {
                     target = "Lnet/minecraft/client/gui/components/PlayerFaceExtractor;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/resources/Identifier;IIIZZI)V"
                     //?} else if >= 1.21.11 {
-                    /*target = "Lnet/minecraft/client/gui/components/PlayerFaceRenderer;draw(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/resources/Identifier;IIIZZI)V"
-                    *///?} else if >= 1.21.4 {
                     /*target = "Lnet/minecraft/client/gui/components/PlayerFaceRenderer;draw(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/resources/Identifier;IIIZZI)V"
                     *///?} else {
                     /*target = "Lnet/minecraft/client/gui/components/PlayerFaceRenderer;draw(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/resources/Identifier;IIIZZ)V"
@@ -426,6 +427,8 @@ public abstract class PlayerTabOverlayMixin {
         TabListHud hud = Huds.INSTANCE.getTabList();
         return hud.isDrawnAsVanilla() || !HudCapture.head(graphics, texture, x, y, size, hud.headStyle(hat), flip, /*? if >= 1.21.4 {*/ color /*?} else {*/ /*vanillahud$shaderTint() *//*?}*/);
     }
+
+    //~}
 
     //? if <1.21.4 {
     /*@Unique
@@ -456,6 +459,7 @@ import net.minecraft.text.Text;
 import net.minecraft.world.entity.player.Player;
 import org.objectweb.asm.Opcodes;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
+import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hud.TabListHud;
 import org.polyfrost.vanillahud.render.HudCapture;
@@ -464,6 +468,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = PlayerTabOverlay.class, priority = 1100)
@@ -583,10 +588,7 @@ public abstract class PlayerTabOverlayMixin {
         vanillahud$fill(original, hud, x0, y0, x1, y1, hud.getFooterBgArgb(), false, true);
     }
 
-    @ModifyExpressionValue(method = "render", at = {
-            @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;isIntegratedServerRunning()Z"),
-            @At(value = "INVOKE", target = "Lnet/minecraft/network/Connection;isEncrypted()Z")
-    })
+    @ModifyVariable(method = "render", at = @At("STORE"), ordinal = 0)
     private boolean vanillahud$showHead(boolean original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         return original && (hud.isDrawnAsVanilla() || hud.getShowHead());
@@ -610,7 +612,8 @@ public abstract class PlayerTabOverlayMixin {
     @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Ljava/lang/Math;min(II)I", ordinal = 1))
     private int vanillahud$fixWidth(int a, int b, Operation<Integer> original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
-        return !hud.isDrawnAsVanilla() && hud.getFixWidth() ? a : original.call(a, b);
+        if (hud.isDrawnAsVanilla()) return original.call(a, b);
+        return hud.getFixWidth() ? a : original.call(a, hud.rowWidthCap(b + 50));
     }
 
     @Inject(method = "renderPing", at = @At("HEAD"), cancellable = true)
@@ -666,15 +669,22 @@ public abstract class PlayerTabOverlayMixin {
     @WrapMethod(method = "render", order = 2000)
     private void vanillahud$drawSmallPings(int width, Scoreboard scoreboard, ScoreboardObjective objective, Operation<Void> original) {
         this.vanillahud$smallPings.clear();
+        TabListHud hud = Huds.INSTANCE.getTabList();
+        boolean pushed = !hud.isDrawnAsVanilla();
+        if (pushed) TextShadowHook.push(hud.getShowShadow());
         try {
             original.call(width, scoreboard, objective);
         } finally {
-            if (!this.vanillahud$smallPings.isEmpty()) {
-                LegacyDrawContext.INSTANCE.pose().pushMatrix();
-                LegacyDrawContext.INSTANCE.pose().scale(0.5F, 0.5F);
-                this.vanillahud$smallPings.forEach(Runnable::run);
-                LegacyDrawContext.INSTANCE.pose().popMatrix();
-                this.vanillahud$smallPings.clear();
+            try {
+                if (!this.vanillahud$smallPings.isEmpty()) {
+                    LegacyDrawContext.INSTANCE.pose().pushMatrix();
+                    LegacyDrawContext.INSTANCE.pose().scale(0.5F, 0.5F);
+                    this.vanillahud$smallPings.forEach(Runnable::run);
+                    LegacyDrawContext.INSTANCE.pose().popMatrix();
+                    this.vanillahud$smallPings.clear();
+                }
+            } finally {
+                if (pushed) TextShadowHook.pop();
             }
         }
     }

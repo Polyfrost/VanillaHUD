@@ -32,11 +32,11 @@ import net.minecraft.client.gui.Hud;
 *///?}
 public class GuiMixinStatBars {
     //? if > 1.8.9 {
-    //? if >=1.21.6 {
-    private static final String BLIT = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
+    //? if >=26.4 {
+    private static final String BLIT = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
     private static final int X = 2;
-    //?} elif >=1.21.4 {
-    /*private static final String BLIT = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Ljava/util/function/Function;Lnet/minecraft/resources/Identifier;IIII)V";
+    //?} elif >=1.21.6 {
+    /*private static final String BLIT = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
     private static final int X = 2;
     *///?} else {
     /*private static final String BLIT = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/resources/Identifier;IIII)V";
@@ -48,7 +48,7 @@ public class GuiMixinStatBars {
             //? if >=26 {
             "Lnet/minecraft/client/gui/GuiGraphicsExtractor;";
             //?} else
-            /*"Lnet/minecraft/client/gui/GuiGraphics;";*/
+            /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;";*/
     @Unique
     private static final String VANILLAHUD$GUI_WIDTH = VANILLAHUD$GRAPHICS + "guiWidth()I";
     @Unique

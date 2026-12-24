@@ -1,3 +1,41 @@
+## Unreleased changes
+- Fixed fading white titles and subtitles flashing for one frame
+- Fixed the tab list running off both sides of the screen with "Don't Squash Long Names" on; the whole list is now drawn smaller to fit
+- Fixed HUD text in server resource pack fonts being misplaced with a text case, bold or Poppins selected
+- Less CPU work each frame for HUDs that have nothing to show
+- The hotbar's Text > Size now only scales the stack counts. Use Scale or the corner handles to resize the whole hotbar
+
+## 3.5.26
+- HUD previews now show in Edit HUD when it is opened without a world, like from the title screen
+- The experience level now keeps the resource pack color set through Cera on 1.8.9
+- Fixed the hotbar showing the old item count after eating on 1.8.9
+- Fixed the tab list ignoring its text shadow setting on 1.8.9
+
+## 3.5.25
+- Chat draws over the hotbar, health, armor, hunger, air, experience, held item tooltip, action bar, title, boss bar, scoreboard and status effect HUDs again, like in vanilla
+- Requires OneConfig 1.11.3 and PolyCompose 3.1.7
+
+## 3.5.24
+- Fixed the hotbar, hearts, food and experience bar disappearing with Exordium unless a screen was open
+- Fixed the vanilla hotbar staying on screen with Gnetum when a mod such as Steamify replaces the hotbar
+- Fixed old food icons staying under mount hearts with Gnetum
+- Fixed SmoothHud not moving the hotbar selection when VanillaHUD's animation is off
+- Fixed server resource pack fonts in the tab list and scoreboard looking dark
+- Player heads in tab list header and footer lines now keep the tab list's clipping, fade and background
+- Fixed the title shifting for one frame when it changes
+- Fixed HUD sprites drawing one pixel off at some positions
+- Fixed the 1.8.9 boss bar title being cut off at the top, and boss bar jitter on 1.8.9
+- Fixed HUD previews overflowing their tiles in the HUD picker
+- The tab list preview in Edit HUD is collapsed so it no longer covers other HUDs
+- Cloning or exporting the Default profile now keeps the HUD layout
+- Fixed a crash when another mod draws null text
+- Needs OneConfig 1.11.2 and PolyCompose 3.1.5
+
+## 3.5.23
+- Added support for Minecraft 26.4
+- Updated to OneConfig 1.11.2 and PolyCompose 3.1.5
+- Dropped support for Minecraft 1.21.4–1.21.10
+
 ## 3.5.22
 - Fixed animated items freezing in the hotbar with Polydium, and blurry item icons on scaled HUDs
 - Animated resource pack HUD sprites (hearts, food, experience bar, hotbar selector) now animate

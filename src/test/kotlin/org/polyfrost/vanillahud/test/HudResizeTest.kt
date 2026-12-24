@@ -11,11 +11,15 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import org.polyfrost.oneconfig.api.hud.v1.Hud
+import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.Section
 import org.polyfrost.oneconfig.internal.ui.hud.resetAllHudProperties
 import org.polyfrost.oneconfig.internal.ui.hud.resetHudPosition
+import org.polyfrost.vanillahud.api.VanillaHudApi
 import org.polyfrost.vanillahud.hud.AirHud
+import org.polyfrost.vanillahud.hud.ActionBarHud
 import org.polyfrost.vanillahud.hud.ArmorHud
 import org.polyfrost.vanillahud.hud.ExperienceBarHud
 import org.polyfrost.vanillahud.hud.ExperienceLevelHud
@@ -30,7 +34,9 @@ import org.polyfrost.vanillahud.hud.VanillaHud
 import org.polyfrost.vanillahud.render.HudCapture
 import org.polyfrost.vanillahud.render.HudTransform
 import org.polyfrost.vanillahud.util.ForceDefaultPosition
+import org.polyfrost.vanillahud.util.ProfileStateFiles
 import java.nio.file.Files
+import kotlin.math.ceil
 
 class HudResizeTest {
     companion object {
@@ -58,7 +64,7 @@ class HudResizeTest {
         StatRows.healthRowsOverride = null
         StatRows.mountRowsOverride = null
         HudTransform.resetFrame()
-        Files.deleteIfExists(ConfigManager.active().folder.resolve("vanillahud-customized"))
+        Files.deleteIfExists(ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED))
         ForceDefaultPosition.invalidate()
     }
 
@@ -189,6 +195,224 @@ class HudResizeTest {
         measured(huds)
         assertEquals(9f, health.height, 0.01f)
         assertEquals(gap, health.y - armor.y, 0.01f)
+    }
+
+    @Test
+    fun `the item name and action bar go up with the rows that would cover them`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(HeldItemTooltipHud())
+        val bar = fresh(ActionBarHud())
+        val all = huds + name + bar
+        all.forEach(::settled)
+        val armor = huds[2]
+        name.cancelForceDefault()
+        name.clearAnchor()
+        name.movedByUser = true
+        name.x = 320f - name.boxWidth / 2f
+        name.y = 360f - 59f
+        name.movedByUser = false
+
+        StatRows.healthRowsOverride = 1
+        measured(all)
+        assertEquals(0f, name.boxLift(), 0.01f, "one row leaves the item name alone")
+        assertEquals(0f, bar.boxLift(), 0.01f, "one row leaves the action bar alone")
+
+        for (rows in 2..4) {
+            StatRows.healthRowsOverride = rows
+            measured(all)
+            val nameBottom = name.y + name.boxHeight - name.boxLift()
+            val barBottom = bar.y + bar.boxHeight - bar.boxLift()
+            assertEquals((rows - 1f) * StatRows.healthRowHeight(rows), name.boxLift(), 0.01f, "item name goes up as far as $rows rows do")
+            assertTrue(nameBottom <= armor.y, "item name clears the armor over $rows rows")
+            assertTrue(barBottom <= name.y - name.boxLift(), "action bar clears the item name over $rows rows")
+        }
+
+        name.movedByUser = true
+        assertEquals(0f, name.boxLift(), 0.01f, "an item name placed away from the bars stays put")
+    }
+
+    @Test
+    fun `the item name's background goes up with its text`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(HeldItemTooltipHud())
+        val all = huds + name
+        all.forEach(::settled)
+        val armor = huds[2]
+        name.cancelForceDefault()
+        name.clearAnchor()
+        name.movedByUser = true
+        name.x = 320f - name.boxWidth / 2f
+        name.y = 360f - 59f
+        name.movedByUser = false
+        StatRows.healthRowsOverride = 3
+        measured(all)
+        val lift = name.boxLift()
+        assertTrue(lift > 0f)
+        val box = HudTransform.boxTop(name.y, lift)
+        assertEquals(name.y - lift, box, 0.01f, "the box goes up as far as the text")
+        assertTrue(box + name.boxHeight <= armor.y, "the background clears the armor")
+    }
+
+    @Test
+    fun `the editor preview does not lift the item name or action bar`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(HeldItemTooltipHud())
+        val bar = fresh(ActionBarHud())
+        val all = huds + name + bar
+        all.forEach(::settled)
+        name.cancelForceDefault()
+        name.clearAnchor()
+        name.movedByUser = true
+        name.x = 320f - name.boxWidth / 2f
+        name.y = 360f - 59f
+        name.movedByUser = false
+        StatRows.healthRowsOverride = 3
+        measured(all)
+        assertTrue(name.boxLift() > 0f, "three rows lift the item name in game")
+        editorOpen(true)
+        try {
+            assertEquals(0f, name.boxLift(), 0.01f, "item name stays put in the editor")
+            assertEquals(0f, bar.boxLift(), 0.01f, "action bar stays put in the editor")
+        } finally {
+            editorOpen(false)
+        }
+    }
+
+    @Test
+    fun `the action bar still clears the rows when no item name is shown`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(NoItemNameHud())
+        val bar = fresh(ActionBarHud())
+        val all = huds + name + bar
+        all.forEach(::settled)
+        val armor = huds[2]
+        name.cancelForceDefault()
+        name.clearAnchor()
+        name.movedByUser = true
+        name.x = 320f - name.boxWidth / 2f
+        name.y = 360f - 59f
+        name.movedByUser = false
+        for (rows in 1..4) {
+            StatRows.healthRowsOverride = rows
+            measured(all)
+            assertTrue(bar.y + bar.boxHeight - bar.boxLift() <= armor.y, "action bar clears the armor over $rows rows")
+        }
+    }
+
+    @Test
+    fun `the item name clears armor hung off the middle of the hearts`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(HeldItemTooltipHud())
+        val all = huds + name
+        all.forEach(::settled)
+        val health = huds[1]
+        val armor = huds[2]
+        armor.anchorTo(health, HudAnchor.Left)
+        StatRows.healthRowsOverride = 1
+        measured(all)
+        name.cancelForceDefault()
+        name.clearAnchor()
+        name.movedByUser = true
+        name.x = armor.x
+        name.y = armor.y - name.boxHeight
+        name.movedByUser = false
+        for (rows in 2..4) {
+            StatRows.healthRowsOverride = rows
+            measured(all)
+            assertTrue(name.boxLift() > 0f, "armor on the middle of $rows rows lifts the item name")
+            assertTrue(name.y + name.boxHeight - name.boxLift() <= armor.y + 0.01f, "item name clears the armor over $rows rows")
+        }
+    }
+
+    @Test
+    fun `an action bar moved away from the item name is not lifted with it`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(HeldItemTooltipHud())
+        val bar = fresh(ActionBarHud())
+        val all = huds + name + bar
+        all.forEach(::settled)
+        name.cancelForceDefault()
+        name.clearAnchor()
+        name.movedByUser = true
+        name.x = 320f - name.boxWidth / 2f
+        name.y = 360f - 59f
+        name.movedByUser = false
+        bar.cancelForceDefault()
+        bar.clearAnchor()
+        bar.movedByUser = true
+        bar.x = 600f
+        bar.y = name.y - 12f
+        StatRows.healthRowsOverride = 3
+        measured(all)
+        assertEquals(0f, bar.boxLift(), 0.01f)
+    }
+
+    @Test
+    fun `hearts drawn as vanilla give the text no lift`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(HeldItemTooltipHud())
+        val bar = fresh(ActionBarHud())
+        val all = huds + name + bar
+        all.forEach(::settled)
+        name.cancelForceDefault()
+        name.clearAnchor()
+        name.movedByUser = true
+        name.x = 320f - name.boxWidth / 2f
+        name.y = 360f - 59f
+        name.movedByUser = false
+        StatRows.healthRowsOverride = 3
+        measured(all)
+        VanillaHudApi.setDrawnAsVanilla(huds[1].hudId, true)
+        try {
+            assertEquals(0f, name.boxLift(), 0.01f, "item name stays put")
+            assertEquals(0f, bar.boxLift(), 0.01f, "action bar stays put")
+        } finally {
+            VanillaHudApi.clear()
+        }
+    }
+
+    private fun editorOpen(open: Boolean) {
+        HudManager::class.java.getDeclaredField("isEditorOpen").apply { isAccessible = true }.setBoolean(null, open)
+    }
+
+    private class NoItemNameHud : HeldItemTooltipHud() {
+        override fun hasContent() = false
+    }
+
+    @Test
+    fun `at a bigger scale extra rows never bring the armor closer to the text`() {
+        screen(427, 240)
+        val huds = cluster()
+        val name = fresh(HeldItemTooltipHud())
+        val bar = fresh(ActionBarHud())
+        val all = huds + name + bar
+        all.forEach { it.customScale = 1.5f }
+        all.forEach(::settled)
+        val armor = huds[2]
+        name.cancelForceDefault()
+        name.clearAnchor()
+        name.movedByUser = true
+        name.x = 213.5f - name.boxWidth * 0.75f
+        name.y = 165f
+        name.movedByUser = false
+
+        val gaps = (1..4).map { rows ->
+            StatRows.healthRowsOverride = rows
+            screen(427, 240)
+            all.forEach { it.reseedDefaultForScreen() }
+            armor.y - (name.y - name.boxLift()) to armor.y - (bar.y - bar.boxLift())
+        }
+        for (gap in gaps) {
+            assertEquals(gaps[0].first, gap.first, 0.01f, "item name keeps its distance from the armor")
+            assertEquals(gaps[0].second, gap.second, 0.01f, "action bar keeps its distance from the armor")
+        }
     }
 
     @Test
@@ -347,6 +571,25 @@ class HudResizeTest {
     }
 
     @Test
+    fun `a sprite on a half device pixel keeps its width`() {
+        for (i in 0 until 10) {
+            val x0 = 194.5f + 8f * i
+            val near = HudCapture.snapFar(x0 - 1f, x0, 3f, 0f)
+            val far = HudCapture.snapFar(x0, x0 + 9f, 3f, 0f)
+            assertEquals(27f, (far - near) * 3f, 1e-3f)
+        }
+    }
+
+    @Test
+    fun `a sprite edge lands on the first device pixel the gpu covers for an item there`() {
+        for (frac in floatArrayOf(0.25f, 0.49f, 0.5f, 0.51f, 0.75f)) {
+            val device = 583f + frac
+            val covered = ceil(device - 0.5f)
+            assertEquals(covered, HudCapture.snapFar(0f, device / 3f, 3f, 0f) * 3f, 1e-3f, "at $device")
+        }
+    }
+
+    @Test
     fun `a size measured while the hud is made gives way to the settings loaded after it`() {
         screen(640, 360)
         val hud = fresh(TitleHud())
@@ -376,5 +619,29 @@ class HudResizeTest {
         screen(640, 360)
         assertEquals(600f, hud.x, 0.5f, "a resize round trip must not drift")
         assertEquals(340f, hud.y, 0.5f, "a resize round trip must not drift")
+    }
+
+    @Test
+    fun `an element measured at no width stays put once the editor lays it out`() {
+        screen(480, 270)
+        val hud = fresh(NetZeroTextHud())
+        settled(hud)
+        val x = hud.x
+        assertEquals(240f, x, 1f, "the element starts out on its vanilla origin")
+        // what OneConfig's layout writes back from the node the element was laid out at
+        hud.renderedW = hud.layoutWidth * hud.effectiveScale
+        hud.renderedH = hud.layoutHeight * hud.effectiveScale
+        assertEquals(x, hud.x, 0.01f)
+    }
+
+    /** text whose spacing glyphs cancel out, as servers send when they draw their own HUD into the action bar */
+    private class NetZeroTextHud : VanillaHud("vanillahud-net-zero-probe.json", "Net Zero Probe", Hud.Category.INFO) {
+        override val naturalWidth get() = 0f
+        override val naturalHeight get() = 9f
+        override fun measuredWidth() = -1f
+        override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) = screenWidth / 2f
+        override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = screenHeight - 72f
+        override val anchorX get() = 0.5f
+        override val anchorY get() = 1f
     }
 }

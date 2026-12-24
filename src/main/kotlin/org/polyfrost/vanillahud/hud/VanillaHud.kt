@@ -24,6 +24,7 @@ import org.polyfrost.oneconfig.api.hud.v1.Font
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.Hud
+import org.polyfrost.oneconfig.api.hud.v1.HudSnapEdge
 import org.polyfrost.oneconfig.api.hud.v1.Section
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
@@ -43,9 +44,10 @@ abstract class VanillaHud(
     category: Category,
 ) : Hud(hudId, title, category) {
     private var shownSize = 0L
+    private var minimum = 0f to 0f
 
     /** read by [Content] so a bump recomposes it, which contentChanged() alone does not do */
-    private var recompose by mutableIntStateOf(0)
+    protected var recompose by mutableIntStateOf(0)
 
     init {
         currentSchema = posSchema
@@ -90,7 +92,7 @@ abstract class VanillaHud(
 
     private val activeForeign: ForeignPlacement? get() = foreign?.takeIf { it.applied }
 
-    private val appliedForeignScale: Float get() = if (ignoreModScale) 1f else activeForeign?.scale ?: 1f
+    protected val appliedForeignScale: Float get() = if (ignoreModScale) 1f else activeForeign?.scale ?: 1f
 
     private fun wrappedForeign(): ForeignPlacement? {
         val outer = foreignOuter
@@ -223,6 +225,19 @@ abstract class VanillaHud(
     protected open val positionAnchorY: Float get() = anchorY
 
     protected open val sectionAnchorY: Float get() = positionAnchorY
+
+    /** The vertical edge a list HUD keeps fixed when dropped in the middle row, as it grows to a different height than the editor shows */
+    protected open val middleRowEdgeY: HudSnapEdge? get() = null
+
+    override fun onEditorDragEnd() {
+        super.onEditorDragEnd()
+        val edge = middleRowEdgeY ?: return
+        if (isAnchored || growthAnchor != HudAnchor.Auto || snapEdgeY != HudSnapEdge.None) return
+        if (section != Section.CenterLeft && section != Section.Center && section != Section.CenterRight) return
+        // a vertically centred HUD keeps its midpoint under Auto growth; controller drops don't record the centre snap
+        if (abs(y + scaledHeight / 2f - HudManager.guiScreenHeight / 2f) < 0.5f) return
+        setSnapEdgesKeepingPosition(snapEdgeX, edge)
+    }
 
     private val preferredSection: Section get() = sectionFor(positionAnchorX, sectionAnchorY)
 
@@ -522,9 +537,7 @@ abstract class VanillaHud(
         placing++
         try {
             val scale = effectiveScale
-            if (screenSame && (boxWidth * scale).coerceAtLeast(1f) == seed!!.hudW &&
-                (boxHeight * scale).coerceAtLeast(1f) == seed.hudH
-            ) {
+            if (screenSame && layoutWidth * scale == seed!!.hudW && layoutHeight * scale == seed.hudH) {
                 measureOwed = false
                 return
             }
@@ -556,6 +569,7 @@ abstract class VanillaHud(
     val isDrawnAsVanilla: Boolean get() = !HudManager.isPreviewing(this) && VanillaHudApi.isDrawnAsVanilla(hudId)
 
     fun shouldDraw(): Boolean {
+        if (HudManager.isEditorOpen && mc.level == null) return true
         val editing = HudManager.isPreviewing(this)
         if (!editing && VanillaHudApi.isDrawnAsVanilla(hudId)) return true
         if (!editing && layoutStyle.hidden) return false
@@ -572,6 +586,8 @@ abstract class VanillaHud(
     open fun hasContent(): Boolean = true
 
     protected open fun hasLiveData(): Boolean = false
+
+    open fun drawsPart(part: Int, asked: Boolean): Boolean = true
 
     protected open val exampleText: String? get() = null
 
@@ -691,10 +707,12 @@ abstract class VanillaHud(
     /** whether Compose paints this HUD's background, the others draw theirs in the game's own pass */
     protected open val composeBackground: Boolean get() = false
 
-    /** the Designer's size and resize handles change [textScale], and here that sizes the whole element with its background */
+    /** the Designer's Text > Size changes [textScale], and here that sizes the whole element with its background */
     open val ownScale: Float get() = layoutStyle.textScale
 
     val elementScale: Float get() = ownScale * appliedForeignScale
+
+    open val contentTextScale: Float get() = 1f
 
     /** the size padding is drawn at, which grows with the element */
     open val padScale: Float get() = elementScale
@@ -752,6 +770,8 @@ abstract class VanillaHud(
             return (maxOf(s.staticW, drawn) - drawn) * alignmentFractionX(s.alignment)
         }
 
+    open fun boxLift(): Float = 0f
+
     val contentOffsetY: Float
         get() {
             val s = layoutStyle
@@ -762,8 +782,8 @@ abstract class VanillaHud(
 
     private fun syncRenderedSize() {
         val scale = effectiveScale
-        val w = (boxWidth * scale).coerceAtLeast(1f)
-        val h = (boxHeight * scale).coerceAtLeast(1f)
+        val w = layoutWidth * scale
+        val h = layoutHeight * scale
         if (w != renderedW || h != renderedH) {
             positionRevision++
             renderedW = w
@@ -850,7 +870,8 @@ abstract class VanillaHud(
     internal fun measureKey(): Int = HudManager.guiScreenWidth.toInt() * 31 + if (previewing) 1 else 0
 
     override fun update(): Boolean {
-        val size = boxWidth.toBits().toLong() * 31 + boxHeight.toBits()
+        if (!HudManager.isPreviewing(this) && !hasContent()) return true
+        val size = (boxWidth.toBits().toLong() shl 32) or (boxHeight.toBits().toLong() and 0xFFFFFFFFL)
         if (size != shownSize) {
             shownSize = size
             recompose++
@@ -862,7 +883,12 @@ abstract class VanillaHud(
     /** repaints only this HUD, since OneConfig can't see what the game's pass drew */
     fun capturedDrawsChanged() = contentChanged()
 
-    override fun minimumSize(): Pair<Float, Float> = boxWidth to boxHeight
+    override fun minimumSize(): Pair<Float, Float> {
+        val w = boxWidth
+        val h = boxHeight
+        if (minimum.first != w || minimum.second != h) minimum = w to h
+        return minimum
+    }
 
     override fun defaultPosition(): Pair<Float, Float> {
         if (tree != null) syncRenderedSize()
@@ -871,9 +897,18 @@ abstract class VanillaHud(
         return Pair(scaledOriginX(w, h), scaledOriginY(w, h))
     }
 
+    /**
+     * The size [Content] is laid out at, which OneConfig's layout writes back as the rendered size.
+     * It never reaches zero, since OneConfig reads a zero size as unmeasured and places the element
+     * by its default size instead.
+     */
+    internal val layoutWidth: Float get() = maxOf(boxWidth, 1f)
+
+    internal val layoutHeight: Float get() = maxOf(boxHeight, 1f)
+
     @Composable
     override fun Content() {
-        key(recompose) { HudCapture.Replay(this, boxWidth, boxHeight) }
+        key(recompose) { HudCapture.Replay(this, layoutWidth, layoutHeight) }
     }
 
     override fun hasBackground() = composeBackground

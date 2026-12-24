@@ -4,8 +4,12 @@ package org.polyfrost.vanillahud.mixin.editor;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-//? if > 1.8.9
-import net.minecraft.client.DeltaTracker;
+//? if >=26.4 {
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.client.Minecraft;
+//?}
+//? if > 1.8.9 && <26.4
+//import net.minecraft.client.DeltaTracker;
 //? if > 1.8.9
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //? if >=26.2 {
@@ -19,6 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.PlayerRideableJumping;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.scores.Objective;
 import org.objectweb.asm.Opcodes;
 import org.polyfrost.oneconfig.api.hud.v1.HudPreview;
@@ -145,9 +150,9 @@ public abstract class GuiEditorMixin {
              method = "extractOverlayMessage"
             //?}
     )
-    private void vanillahud$forceActionBar(GuiGraphicsExtractor graphics, DeltaTracker delta, Operation<Void> original) {
+    private void vanillahud$forceActionBar(GuiGraphicsExtractor graphics/*? if <26.4 {*//*, DeltaTracker delta *//*?}*/, Operation<Void> original) {
         if (!Huds.INSTANCE.getActionBar().getPreviewing()) {
-            original.call(graphics, delta);
+            original.call(graphics/*? if <26.4 {*//*, delta *//*?}*/);
             return;
         }
         Component message = overlayMessageString;
@@ -156,7 +161,7 @@ public abstract class GuiEditorMixin {
         overlayMessageString = Huds.INSTANCE.getActionBar().previewMessage();
         overlayMessageTime = 60;
         animateOverlayMessageColor = false;
-        original.call(graphics, delta);
+        original.call(graphics/*? if <26.4 {*//*, delta *//*?}*/);
         overlayMessageString = message;
         overlayMessageTime = time;
         animateOverlayMessageColor = animated;
@@ -201,9 +206,9 @@ public abstract class GuiEditorMixin {
              method = "extractTitle"
             //?}
     )
-    private void vanillahud$forceTitle(GuiGraphicsExtractor graphics, DeltaTracker delta, Operation<Void> original) {
+    private void vanillahud$forceTitle(GuiGraphicsExtractor graphics/*? if <26.4 {*//*, DeltaTracker delta *//*?}*/, Operation<Void> original) {
         if (!Huds.INSTANCE.getTitle().getPreviewing()) {
-            original.call(graphics, delta);
+            original.call(graphics/*? if <26.4 {*//*, delta *//*?}*/);
             return;
         }
         Component realTitle = title, realSubtitle = subtitle;
@@ -215,7 +220,7 @@ public abstract class GuiEditorMixin {
         titleStayTime = 70;
         titleFadeOutTime = 20;
         titleTime = titleFadeOutTime + titleStayTime;
-        original.call(graphics, delta);
+        original.call(graphics/*? if <26.4 {*//*, delta *//*?}*/);
         title = realTitle;
         subtitle = realSubtitle;
         titleTime = time;
@@ -223,6 +228,42 @@ public abstract class GuiEditorMixin {
         titleStayTime = stay;
         titleFadeOutTime = fadeOut;
     }
+
+    @ModifyExpressionValue(
+            //? if <26 {
+            /*method = "renderHotbarAndDecorations",
+            *///?} else {
+             method = "extractHotbarAndDecorations",
+            //?}
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;getPlayerMode()Lnet/minecraft/world/level/GameType;", ordinal = 0))
+    private GameType vanillahud$forceHotbarInSpectator(GameType original) {
+        if (original != GameType.SPECTATOR) return original;
+        boolean previewing = Huds.INSTANCE.getHotbar().getPreviewing()/*? if >=26.4 {*/ || Huds.INSTANCE.getHeldItemTooltip().getPreviewing()/*?}*/;
+        return previewing ? GameType.SURVIVAL : original;
+    }
+
+    //? if <26.4 {
+    /*@ModifyExpressionValue(
+            //? if <26 {
+            /^method = "renderHotbarAndDecorations",
+            ^///?} else {
+             method = "extractHotbarAndDecorations",
+            //?}
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;getPlayerMode()Lnet/minecraft/world/level/GameType;", ordinal = 1))
+    private GameType vanillahud$forceItemNameInSpectator(GameType original) {
+        return original == GameType.SPECTATOR && Huds.INSTANCE.getHeldItemTooltip().getPreviewing() ? GameType.SURVIVAL : original;
+    }
+    *///?}
+
+    //? if >=26.4 {
+    @WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/Hud;extractSelectedItemName(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private void vanillahud$hideItemNameInSpectator(Hud hud, GuiGraphicsExtractor graphics, Operation<Void> original) {
+        if (Huds.INSTANCE.getHeldItemTooltip().getPreviewing() || Minecraft.getInstance().gameMode.getPlayerMode() != GameType.SPECTATOR) {
+            original.call(hud, graphics);
+        }
+    }
+    //?}
 
     @ModifyExpressionValue(
             //? if <26 {
@@ -309,27 +350,30 @@ public abstract class GuiEditorMixin {
     }
     //?}
 
-    @ModifyExpressionValue(
+    // PlayerTabOverlayMixin forces these from 26.4 on, where the list decides on its own whether to show
+    //? if <26.4 {
+    /*@ModifyExpressionValue(
             //? if <26 {
-            /*method = "renderTabList",
-            *///?} else {
+            /^method = "renderTabList",
+            ^///?} else {
             method = "extractTabList",
             //?}
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z"))
     private boolean vanillahud$forceTabListKey(boolean original) {
-        return Huds.INSTANCE.getTabList().getPreviewing() || original;
+        return Huds.INSTANCE.getTabList().getPreviewing() && !Huds.INSTANCE.getTabList().getCollapsed() || original;
     }
 
     @ModifyExpressionValue(
             //? if <26 {
-            /*method = "renderTabList",
-            *///?} else {
+            /^method = "renderTabList",
+            ^///?} else {
             method = "extractTabList",
             //?}
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;isLocalServer()Z"))
     private boolean vanillahud$forceTabListLocal(boolean original) {
         return !Huds.INSTANCE.getTabList().getPreviewing() && original;
     }
+    *///?}
 
     @ModifyExpressionValue(
             //? if <26 {
@@ -459,6 +503,18 @@ public abstract class GuiEditorMixin {
         return Huds.INSTANCE.getHeldItemTooltip().getPreviewing() || original;
     }
 
+    @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/ClientPlayerInteractionManager;hidesGui()Z", ordinal = 0))
+    private boolean vanillahud$forceHotbarInSpectator(boolean original) {
+        return original && !Huds.INSTANCE.getHotbar().getPreviewing();
+    }
+
+    @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/ClientPlayerInteractionManager;hidesGui()Z", ordinal = 1))
+    private boolean vanillahud$forceItemNameInSpectator(boolean original) {
+        return original && !Huds.INSTANCE.getHeldItemTooltip().getPreviewing();
+    }
+
     @WrapMethod(method = "renderSelectedItemName")
     private void vanillahud$forceItemName(Window window, Operation<Void> original) {
         if (!Huds.INSTANCE.getHeldItemTooltip().getPreviewing()) {
@@ -586,7 +642,7 @@ public abstract class GuiEditorMixin {
     @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/options/KeyBinding;isPressed()Z"))
     private boolean vanillahud$forceTabListKey(boolean original) {
-        return Huds.INSTANCE.getTabList().getPreviewing() || original;
+        return Huds.INSTANCE.getTabList().getPreviewing() && !Huds.INSTANCE.getTabList().getCollapsed() || original;
     }
 
     @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",

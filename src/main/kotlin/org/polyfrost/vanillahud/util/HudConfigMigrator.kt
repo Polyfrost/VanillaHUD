@@ -10,7 +10,7 @@ import kotlin.math.abs
 
 // HOPEFULLY fixes old hud configs
 object HudConfigMigrator {
-    private const val SCHEMA_VERSION = 18
+    private const val SCHEMA_VERSION = 19
 
     private const val CUSTOM_SCOREBOARD_FILE = "vanillahud-customscoreboard.json"
 
@@ -67,7 +67,6 @@ object HudConfigMigrator {
     )
 
     private const val LEGACY_UNLOCKED_FILE = "vanillahud-unlocked"
-    private const val CUSTOMIZED_FILE = "vanillahud-customized"
 
     private const val SUBTITLES_FILE = "vanillahud-subtitles.json"
     private const val CLOSED_CAPTIONS_FILE = "vanillahud-closedcaptions.json"
@@ -126,8 +125,8 @@ object HudConfigMigrator {
         moveLegacyFolder(folder)
         renameSubtitles(folder)
 
-        val stamp = folder.resolve("vanillahud-migration")
-        val from = readStamp(stamp)
+        ProfileStateFiles.adoptLegacy(folder)
+        val from = readStamp(ProfileStateFiles.source(folder, ProfileStateFiles.MIGRATION))
         if (from >= SCHEMA_VERSION) return
 
         if (from < 3) try { Files.deleteIfExists(folder.resolve("huds").resolve(CUSTOM_SCOREBOARD_FILE)) } catch (_: Throwable) {}
@@ -148,8 +147,9 @@ object HudConfigMigrator {
         if (from < 15) rescaleTitlePadding(folder)
         if (from in 9..16) restoreHotbarShadow(folder)
         if (from < 18) reseedStrandedBars(folder)
+        if (from < 19) moveHotbarTextScale(folder)
 
-        writeStamp(stamp)
+        writeStamp(ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION))
     }
 
     private fun moveLegacyFolder(folder: Path) {
@@ -187,7 +187,8 @@ object HudConfigMigrator {
         }
 
         try { Files.deleteIfExists(folder.resolve(LEGACY_UNLOCKED_FILE)) } catch (_: Throwable) {}
-        try { Files.deleteIfExists(folder.resolve(CUSTOMIZED_FILE)) } catch (_: Throwable) {}
+        try { Files.deleteIfExists(folder.resolve(ProfileStateFiles.CUSTOMIZED)) } catch (_: Throwable) {}
+        try { Files.deleteIfExists(ProfileStateFiles.path(folder, ProfileStateFiles.CUSTOMIZED)) } catch (_: Throwable) {}
     }
 
     /** folds the old status bar and experience settings onto the hotbar and drops its now stale position */
@@ -454,6 +455,21 @@ object HudConfigMigrator {
         }
     }
 
+    private fun moveHotbarTextScale(folder: Path) {
+        val path = folder.resolve("huds").resolve(HOTBAR_FILE)
+        try {
+            val obj = readObject(path) ?: return
+            fun float(key: String) = obj.get(key)?.takeIf { it.isJsonPrimitive }?.asFloat
+            val scale = float("textScale") ?: return
+            if (scale <= 0f || scale == 1f) return
+            obj.addProperty("customScale", (float("customScale") ?: 1f) * scale)
+            for (key in listOf("staticW", "staticH", "bgRadius", "borderSize")) float(key)?.let { obj.addProperty(key, it / scale) }
+            obj.addProperty("textScale", 1f)
+            writeObject(path, obj)
+        } catch (_: Throwable) {
+        }
+    }
+
     /** the experience level's outline moved from vanilla's draws to the hud's own shadow and colour options */
     private fun resetLevelText(folder: Path) {
         val path = folder.resolve("huds").resolve(LEVEL_FILE)
@@ -513,9 +529,11 @@ object HudConfigMigrator {
     /** lets [ForceDefaultPosition] re-seed the hud from its new origin on the next tick */
     private fun unmarkCustomized(folder: Path, hudId: String) {
         try {
-            val path = folder.resolve(CUSTOMIZED_FILE)
-            if (!Files.isRegularFile(path)) return
-            val kept = Files.readAllLines(path).filter { it.trim() != hudId }
+            val source = ProfileStateFiles.source(folder, ProfileStateFiles.CUSTOMIZED)
+            if (!Files.isRegularFile(source)) return
+            val kept = Files.readAllLines(source).filter { it.trim() != hudId }
+            val path = ProfileStateFiles.path(folder, ProfileStateFiles.CUSTOMIZED)
+            Files.createDirectories(path.parent)
             Files.write(path, kept)
         } catch (_: Throwable) {
         }

@@ -6,7 +6,8 @@ import net.minecraft.client.gui.components.LerpingBossEvent
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.client.resources.sounds.SoundInstance
 import net.minecraft.client.sounds.WeighedSoundEvents
-import net.minecraft.resources.Identifier
+//? if <26.4
+//import net.minecraft.resources.Identifier
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
 import net.minecraft.network.chat.Component
@@ -53,7 +54,10 @@ object DemoData {
                 location.y,
                 location.z,
             )
-            val event = WeighedSoundEvents(Identifier.withDefaultNamespace("vanillahud_demo"), name)
+            //? if >=26.4 {
+            val event = WeighedSoundEvents(Component.literal(name))
+            //?} else
+            //val event = WeighedSoundEvents(Identifier.withDefaultNamespace("vanillahud_demo"), name)
             DemoSubtitle(sound, event, Float.POSITIVE_INFINITY)
         }
 
