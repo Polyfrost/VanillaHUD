@@ -348,6 +348,10 @@ class HotbarHud : RotatableHud("vanillahud-hotbar.json", "Hotbar") {
     // asked means the hotbar's Fabric element ran: if the capture didn't run with it, another mod drew the hotbar
     override fun drawsPart(part: Int, asked: Boolean) = !asked
 
+    override val ownScale get() = 1f
+
+    override val contentTextScale get() = layoutStyle.textScale
+
     override val naturalWidth get() = 182f
 
     override val naturalHeight get() = 22f

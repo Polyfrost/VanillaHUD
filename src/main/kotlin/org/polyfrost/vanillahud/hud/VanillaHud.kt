@@ -707,10 +707,12 @@ abstract class VanillaHud(
     /** whether Compose paints this HUD's background, the others draw theirs in the game's own pass */
     protected open val composeBackground: Boolean get() = false
 
-    /** the Designer's size and resize handles change [textScale], and here that sizes the whole element with its background */
+    /** the Designer's Text > Size changes [textScale], and here that sizes the whole element with its background */
     open val ownScale: Float get() = layoutStyle.textScale
 
     val elementScale: Float get() = ownScale * appliedForeignScale
+
+    open val contentTextScale: Float get() = 1f
 
     /** the size padding is drawn at, which grows with the element */
     open val padScale: Float get() = elementScale

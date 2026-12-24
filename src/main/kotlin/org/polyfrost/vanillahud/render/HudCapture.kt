@@ -105,6 +105,9 @@ object HudCapture {
 
         fun y(px: Float, py: Float) = m01 * px + m11 * py + m21
 
+        fun scaled(s: Float, cx: Float, cy: Float) =
+            Pose(m00 * s, m01 * s, m10 * s, m11 * s, x(cx, cy) - (m00 * cx + m10 * cy) * s, y(cx, cy) - (m01 * cx + m11 * cy) * s)
+
         /** this pose with quarter [turns] applied around a point, used to keep icons upright */
         fun turned(turns: Int, cx: Float, cy: Float): Pose {
             val theta = -turns * (PI.toFloat() / 2f)
@@ -939,13 +942,20 @@ object HudCapture {
         val hud = l.hud ?: return false
         if (hud is ExperienceLevelHud && color and 0xFFFFFF == 0) return true
         //? if >=1.21.6 {
-        if (color ushr 24 != 0) textWidth = addText(l, hud, pose(g), text, x, y, color, shadow, tintOf(color))
+        if (color ushr 24 != 0) textWidth = addText(l, hud, textPose(hud, pose(g), x, y) { it.width(text) }, text, x, y, color, shadow, tintOf(color))
         //?} elif > 1.8.9 {
-        /*textWidth = addText(l, hud, pose(g), text, x, y, fontColor(color, blending = true, hud is ScoreboardHud), shadow, tintOf(color))
+        /*textWidth = addText(l, hud, textPose(hud, pose(g), x, y) { it.width(text) }, text, x, y, fontColor(color, blending = true, hud is ScoreboardHud), shadow, tintOf(color))
         *///?} else {
-        /*textWidth = addText(l, hud, pose(g), text, x, y, fontColor(color, blending, hud is ScoreboardHud), shadow, tintOf(color))
+        /*textWidth = addText(l, hud, textPose(hud, pose(g), x, y) { it.width(text) }, text, x, y, fontColor(color, blending, hud is ScoreboardHud), shadow, tintOf(color))
         *///?}
         return true
+    }
+
+    private inline fun textPose(hud: VanillaHud, m: Pose, x: Int, y: Int, width: (McFont) -> Int): Pose {
+        val s = hud.contentTextScale
+        if (s == 1f) return m
+        val font = Minecraft.getInstance().font
+        return m.scaled(s, (x + width(font)).toFloat(), (y + TEXT_HEIGHT).toFloat())
     }
 
     private fun styleKey(s: HudStyle) =
@@ -992,11 +1002,11 @@ object HudCapture {
         //val argb = fontColor(color, blending = true, hud is ScoreboardHud)
         val all = runs.finish()
         if (runs.sprites.isEmpty()) {
-            textWidth = addRuns(l, hud, pose(g), all, null, x.toFloat(), y, argb, shadow, tintOf(color))
+            textWidth = addRuns(l, hud, textPose(hud, pose(g), x, y) { it.width(text) }, all, null, x.toFloat(), y, argb, shadow, tintOf(color))
             return true
         }
         //? if >=1.21.9 {
-        return withSprites(l, hud, pose(g), all, runs.sprites, x, y, argb, shadow, tintOf(color))
+        return withSprites(l, hud, textPose(hud, pose(g), x, y) { it.width(text) }, all, runs.sprites, x, y, argb, shadow, tintOf(color))
         //?} else
         //return false
     }
@@ -1437,6 +1447,8 @@ object HudCapture {
 
     private const val CLIP_NUDGE = 1f / 64f
 
+    private const val TEXT_HEIGHT = 8
+
     internal fun snapFar(near: Float, far: Float, scale: Float, offset: Float): Float {
         val n = snap(near, scale, offset)
         val f = snap(far, scale, offset)
@@ -1527,7 +1539,22 @@ object HudCapture {
             restore()
         }
         // vanilla draws the count and durability bar after popping the stretch
-        if (op.decorated) icon.drawDecorations(this, x, y, size)
+        if (!op.decorated) return
+        //? if = 1.8.9 {
+        /*val textScale = hud.contentTextScale
+        if (textScale != 1f) {
+            icon.drawDecorations(this, x, y, size, "")
+            val count = op.stack.size
+            if (count > 1) {
+                val text = count.toString()
+                val k = size / 16f * textScale
+                val edge = size * 17f / 16f
+                mcText(text, x + edge - McFontQueue.measureTextWidth(text, 1f) * k, y + edge - TEXT_HEIGHT * k, -1, true, k)
+            }
+            return
+        }
+        *///?}
+        icon.drawDecorations(this, x, y, size)
     }
 }
 

@@ -81,7 +81,7 @@ class HudStyleDefaultsTest {
     }
 
     @Test
-    fun `the designer's size scales the whole box, except a title which already sizes itself`() {
+    fun `the designer's text size scales the whole box, except a title which already sizes itself`() {
         val hud = ActionBarHud()
         val natural = hud.height
         hud.padTop = 2f
@@ -153,6 +153,68 @@ class HudStyleDefaultsTest {
             assertEquals(5f, s.get("padRight").asFloat)
         } finally {
             for (p in listOf(title, subtitle)) Files.deleteIfExists(p)
+            if (stampWas != null) Files.writeString(stamp, stampWas) else Files.deleteIfExists(stamp)
+        }
+    }
+
+    @Test
+    fun `the hotbar's text size leaves its box alone`() {
+        val hud = HotbarHud()
+        for (scale in listOf(0.5f, 1f, 2f)) {
+            hud.textScale = scale
+            assertEquals(182f, hud.boxWidth)
+            assertEquals(22f, hud.boxHeight)
+            assertEquals(scale, hud.contentTextScale)
+        }
+    }
+
+    @Test
+    fun `a hotbar size saved as text size becomes its scale`() {
+        val folder = ConfigManager.active().folder
+        val huds = folder.resolve("huds")
+        Files.createDirectories(huds)
+        val stamp = ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION)
+        val stampWas = if (Files.exists(stamp)) Files.readString(stamp) else null
+        val hotbar = huds.resolve("vanillahud-hotbar.json")
+        val siblings = mapOf(
+            huds.resolve("vanillahud-health.json") to """{"textScale":0.5,"customScale":1.5,"bgRadius":4.0}""",
+            huds.resolve("vanillahud-title.json") to """{"textScale":2.0,"staticW":200.0,"borderSize":2.0}""",
+        )
+        fun hudFiles() = Files.list(huds).use { files -> files.iterator().asSequence().toSet() }
+        try {
+            Files.createDirectories(stamp.parent)
+            for ((path, json) in siblings) Files.writeString(path, json)
+            for (size in listOf(0.5f, 2f)) {
+                Files.writeString(stamp, "18")
+                Files.writeString(hotbar, """{"textScale":$size,"customScale":1.5,"padLeft":3.0,"bgRadius":4.0,"staticW":200.0}""")
+                val before = hudFiles()
+
+                repeat(2) { HudConfigMigrator.migrate() }
+
+                assertEquals(before, hudFiles())
+                for ((path, json) in siblings) assertEquals(json, Files.readString(path), "$path")
+
+                val h = JsonParser.parseString(Files.readString(hotbar)).asJsonObject
+                assertEquals(1f, h.get("textScale").asFloat)
+                assertEquals(1.5f * size, h.get("customScale").asFloat)
+                assertEquals(3f, h.get("padLeft").asFloat)
+                assertEquals(4f / size, h.get("bgRadius").asFloat)
+                assertEquals(200f / size, h.get("staticW").asFloat)
+            }
+            for (json in listOf("""{"textScale":1.0,"customScale":1.5,"bgRadius":4.0}""", """{"customScale":1.5,"bgRadius":4.0}""")) {
+                Files.writeString(stamp, "18")
+                Files.writeString(hotbar, json)
+                val before = hudFiles()
+
+                HudConfigMigrator.migrate()
+
+                assertEquals(before, hudFiles())
+                assertEquals(json, Files.readString(hotbar))
+                for ((path, sibling) in siblings) assertEquals(sibling, Files.readString(path), "$path")
+            }
+        } finally {
+            Files.deleteIfExists(hotbar)
+            for (path in siblings.keys) Files.deleteIfExists(path)
             if (stampWas != null) Files.writeString(stamp, stampWas) else Files.deleteIfExists(stamp)
         }
     }
