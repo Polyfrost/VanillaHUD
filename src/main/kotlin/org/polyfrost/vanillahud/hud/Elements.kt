@@ -43,6 +43,7 @@ import org.polyfrost.oneconfig.api.config.v1.showWhen
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.oneconfig.api.hud.v1.HudSnapEdge
 import org.polyfrost.oneconfig.api.hud.v1.previewValue
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
@@ -116,6 +117,7 @@ class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Cate
 }
 
 class BossBarHud : BackdropHud("vanillahud-bossbar.json", "Boss Bar", Category.COMBAT, 0x78000000) {
+    override val middleRowEdgeY get() = HudSnapEdge.Start
     override val drawsUnderChat: Boolean get() = true
 
     @Switch(title = "Show Boss Name")
@@ -1119,6 +1121,8 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     override val anchorX get() = 0.5f
     override val anchorY get() = 0f
 
+    override val middleRowEdgeY get() = HudSnapEdge.Start
+
     private var animOpen = false
     private var animStart = 0L
     private var animFrom = 0f
@@ -1621,6 +1625,8 @@ class SubtitleHud : TitleLineHud("vanillahud-subtitle.json", "Subtitle") {
 
 //? if > 1.8.9 {
 class StatusEffectsHud : VanillaHud("vanillahud-statuseffects.json", "Status Effects", Category.PLAYER) {
+    override val middleRowEdgeY get() = HudSnapEdge.Start
+
     override val composeBackground get() = true
 
     override val drawsUnderChat: Boolean get() = true
@@ -1700,6 +1706,8 @@ class StatusEffectsHud : VanillaHud("vanillahud-statuseffects.json", "Status Eff
 //?}
 
 class ClosedCaptionsHud : VanillaHud("vanillahud-closedcaptions.json", "Closed Captioning", Category.INFO) {
+    override val middleRowEdgeY get() = HudSnapEdge.End
+
     override val previewsBehindMenu: Boolean get() = false
 
     init {
