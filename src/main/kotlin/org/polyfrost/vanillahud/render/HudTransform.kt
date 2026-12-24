@@ -120,6 +120,8 @@ object HudTransform {
         var elementScale = 1f
         var offX = 0f
         var offY = 0f
+        var lift = 0f
+        var liftAt = 0L
         var rev = 0
         var foreignRev = 0
         var scoreboardRev = 0
@@ -141,6 +143,11 @@ object HudTransform {
     fun placesStatBars() = !HudManager.isSamplingVanilla &&
         !Huds.health.isDrawnAsVanilla && !Huds.armor.isDrawnAsVanilla &&
         !Huds.hunger.isDrawnAsVanilla && !Huds.air.isDrawnAsVanilla
+
+    private const val LIFT_INTERVAL = 50_000_000L
+
+    /** the box is what the background is drawn to, so a lift moves it and the content inside together */
+    internal fun boxTop(frameTop: Float, lift: Float) = frameTop - lift
 
     /** [part] tells apart the game's HUD elements that draw into the same [provider], see [HudCapture.begin] */
     @JvmStatic
@@ -197,12 +204,19 @@ object HudTransform {
             p.scoreboardRev = HudInternals.scoreboardRevision
             p.huds = HudManager.activeInstances.size
             p.schema = hud?.posSchema ?: 0
+            p.liftAt = System.nanoTime() - LIFT_INTERVAL
         }
         if (!again) {
             p.mirrored = src.mirrored
             p.elementScale = src.elementScale
             p.offX = src.contentOffsetX
             p.offY = src.contentOffsetY
+            // the rows only change on a game tick, and the lift walks every bar's anchor chain
+            val now = System.nanoTime()
+            if (now - p.liftAt >= LIFT_INTERVAL) {
+                p.lift = src.boxLift()
+                p.liftAt = now
+            }
         }
         p.frame = VanillaHud.frame
         val hud = p.hud
@@ -210,7 +224,7 @@ object HudTransform {
         val ox = p.ox
         val oy = p.oy
         val gx = p.gx
-        val gy = p.gy
+        val gy = boxTop(p.gy, p.lift)
 
         HudCapture.begin(src, part)
         val elementScale = p.elementScale
