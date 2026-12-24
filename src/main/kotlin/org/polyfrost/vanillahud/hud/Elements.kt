@@ -24,6 +24,7 @@ import net.minecraft.scoreboard.ScoreboardObjective
 import net.minecraft.scoreboard.ScoreboardScore
 import net.minecraft.scoreboard.team.Team
 import net.minecraft.text.Text
+import org.polyfrost.vanillahud.compat.OffWorldDemo
 import org.polyfrost.vanillahud.compat.SoundFixCaptions
 import org.polyfrost.vanillahud.mixin.compat.soundfix.ISubtitleEntry
 import org.lwjgl.input.Keyboard
@@ -42,11 +43,12 @@ import org.polyfrost.oneconfig.api.config.v1.showWhen
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.oneconfig.api.hud.v1.HudSnapEdge
 import org.polyfrost.oneconfig.api.hud.v1.previewValue
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
-import org.polyfrost.vanillahud.compat.PolytoneXpColor
+import org.polyfrost.vanillahud.compat.PackXpColor
 import org.polyfrost.vanillahud.compat.TabListCompat
 import org.polyfrost.vanillahud.mixin.access.IBossHealthOverlay
 import org.polyfrost.vanillahud.mixin.access.IPlayerTabOverlay
@@ -99,6 +101,7 @@ class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Cate
     *///?}
 
     override fun boxLift(): Float {
+        if (previewing) return 0f
         val name = activeOf<HeldItemTooltipHud>() ?: return liftOverStatRows()
         return maxOf(liftOverStatRows(), name.liftOfTextAbove(this))
     }
@@ -120,6 +123,7 @@ class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Cate
 }
 
 class BossBarHud : BackdropHud("vanillahud-bossbar.json", "Boss Bar", Category.COMBAT, 0x78000000) {
+    override val middleRowEdgeY get() = HudSnapEdge.Start
     override val drawsUnderChat: Boolean get() = true
 
     @Switch(title = "Show Boss Name")
@@ -369,7 +373,6 @@ class HotbarHud : RotatableHud("vanillahud-hotbar.json", "Hotbar") {
 }
 
 private val VanillaHud.screenRight get() = x + boxWidth * frameScale
-private val VanillaHud.screenBottom get() = y + boxHeight * frameScale
 
 private const val TEXT_GAP = 2f
 
@@ -381,22 +384,28 @@ private fun drawsVanillaBackdrop() = try { mc.options.getBackgroundColor(0f) != 
 //?} else
 //private fun drawsVanillaBackdrop() = false
 
-private fun VanillaHud.backdropBottom(backdrop: Boolean) =
-    if (backdrop) maxOf(screenBottom, y + (contentOffsetY + VANILLA_BACKDROP_BOTTOM * elementScale) * frameScale) else screenBottom
+private fun VanillaHud.backdropBottom(backdrop: Boolean, top: Float): Float {
+    val bottom = top + boxHeight * frameScale
+    return if (backdrop) maxOf(bottom, top + (contentOffsetY + VANILLA_BACKDROP_BOTTOM * elementScale) * frameScale) else bottom
+}
 
 private fun BackdropHud.liftOverStatRows(): Float {
-    if (previewing || !pinned || anchoredByHand) return 0f
+    if (previewing || StatRows.healthRise(false) <= 0f && StatRows.mountRise() <= 0f) return 0f
+    if (!pinned || anchoredByHand) return 0f
     val backdrop = drawsVanillaBackdrop()
+    // x and y resolve the whole anchor chain on every read
+    val left = x
+    val top = y
     val reach = (if (width > 0f) boxWidth else maxOf(boxWidth, naturalWidth * elementScale)) * frameScale / 2f
     val half = reach + if (backdrop) VANILLA_BACKDROP_MARGIN * elementScale * frameScale else 0f
-    val centre = (x + screenRight) / 2f
-    val bottom = backdropBottom(backdrop)
-    val extra = bottom - screenBottom
+    val centre = left + boxWidth * frameScale / 2f
+    val bottom = backdropBottom(backdrop, top)
+    val extra = bottom - (top + boxHeight * frameScale)
     var lift = 0f
     val huds = HudManager.activeInstances
     for (i in 0 until huds.size) {
         val bar = huds[i] as? StatBarHud ?: continue
-        lift = maxOf(lift, bar.coveredByRows(centre - half, centre + half, y, bottom, extra))
+        lift = maxOf(lift, bar.coveredByRows(centre - half, centre + half, top, bottom, extra))
     }
     return lift
 }
@@ -467,9 +476,10 @@ abstract class StatBarHud(
     internal fun coveredByRows(left: Float, right: Float, textTop: Float, bottom: Float, backdropExtra: Float): Float {
         if (quarterTurns != BOTTOM || !shouldDraw() || hudAccessor != null && !hasContent()) return 0f
         if (isDrawnAsVanilla || (anchorParent as? VanillaHud)?.isDrawnAsVanilla == true) return 0f
-        if (x >= right || screenRight <= left) return 0f
         val raised = raisedByRows()
         if (raised <= 0f) return 0f
+        val barLeft = x
+        if (barLeft >= right || barLeft + boxWidth * frameScale <= left) return 0f
         val top = y
         if (textTop >= top + raised + naturalHeight * frameScale * elementScale) return 0f
         return (bottom + TEXT_GAP * frameScale - top).coerceIn(0f, raised + backdropExtra)
@@ -616,7 +626,7 @@ class ExperienceLevelHud : RotatableHud("vanillahud-experience-level.json", "Exp
         shadowColor = 0xFF000000.toInt()
     }
 
-    override val managesTextColor get() = PolytoneXpColor.packSetsColor
+    override val managesTextColor get() = PackXpColor.argb != null
 
     override val naturalWidth get() = 18f
     override val naturalHeight get() = 9f
@@ -691,7 +701,7 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
     //?} else {
     /*// 1.8.9 leaves selectedItem null rather than holding an empty stack
     override fun hasLiveData() = hudAccessor?.let {
-        it.lastToolHighlight != null && (!fadeOut || it.itemSelectedTimer > 0)
+        mc.player?.isSpectator == false && it.lastToolHighlight != null && (!fadeOut || it.itemSelectedTimer > 0)
     } == true
 
     fun previewItem(): ItemStack =
@@ -710,12 +720,13 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
     internal fun drawsName() = shouldDraw() && hasContent() && heldNamesOn()
 
     internal fun liftOfTextAbove(text: VanillaHud): Float {
-        if (isDrawnAsVanilla || !drawsName() || text.x >= screenRight || text.screenRight <= x) return 0f
+        if (isDrawnAsVanilla || !drawsName()) return 0f
+        val lift = liftOverStatRows()
+        if (lift <= 0f || text.x >= screenRight || text.screenRight <= x) return 0f
         val backdrop = drawsVanillaBackdrop()
         val margin = if (backdrop) VANILLA_BACKDROP_MARGIN * elementScale * frameScale else 0f
-        val gap = y - margin - text.backdropBottom(backdrop)
+        val gap = y - margin - text.backdropBottom(backdrop, text.y)
         if (gap < -1f) return 0f
-        val lift = liftOverStatRows()
         return if (gap <= GLYPH_HEIGHT * frameScale) lift else (lift - gap).coerceAtLeast(0f)
     }
 
@@ -1203,6 +1214,8 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     }
     override val anchorX get() = 0.5f
     override val anchorY get() = 0f
+
+    override val middleRowEdgeY get() = HudSnapEdge.Start
 
     private var animOpen = false
     private var animStart = 0L
@@ -1706,6 +1719,8 @@ class SubtitleHud : TitleLineHud("vanillahud-subtitle.json", "Subtitle") {
 
 //? if > 1.8.9 {
 class StatusEffectsHud : VanillaHud("vanillahud-statuseffects.json", "Status Effects", Category.PLAYER) {
+    override val middleRowEdgeY get() = HudSnapEdge.Start
+
     override val composeBackground get() = true
 
     override val drawsUnderChat: Boolean get() = true
@@ -1785,6 +1800,8 @@ class StatusEffectsHud : VanillaHud("vanillahud-statuseffects.json", "Status Eff
 //?}
 
 class ClosedCaptionsHud : VanillaHud("vanillahud-closedcaptions.json", "Closed Captioning", Category.INFO) {
+    override val middleRowEdgeY get() = HudSnapEdge.End
+
     override val previewsBehindMenu: Boolean get() = false
 
     init {
@@ -1853,9 +1870,10 @@ class ClosedCaptionsHud : VanillaHud("vanillahud-closedcaptions.json", "Closed C
     override fun hasLiveData() = mc.options.showSubtitles().get() &&
         (hudAccessor?.subtitleOverlay as? ISubtitleOverlay)?.subtitles?.isNotEmpty() == true
     //?} else {
-    /*private fun texts(): List<String> = SoundFixCaptions.texts()
+    /*private fun texts(): List<String> = if (OffWorldDemo.active()) SoundFixCaptions.demoTexts() else SoundFixCaptions.texts()
 
     private fun textsKey(): Long {
+        if (OffWorldDemo.active()) return 1L
         val subtitles = SoundFixCaptions.audible() ?: return mix(0L, 0)
         var h = 0L
         var n = 0
