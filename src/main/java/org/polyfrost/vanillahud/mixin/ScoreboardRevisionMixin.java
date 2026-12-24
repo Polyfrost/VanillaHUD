@@ -1,17 +1,17 @@
 package org.polyfrost.vanillahud.mixin;
 
+import net.minecraft.world.scores.Scoreboard;
 //? if > 1.8.9 {
 import net.minecraft.server.ServerScoreboard;
 import net.minecraft.world.scores.PlayerTeam;
-import net.minecraft.world.scores.Scoreboard;
 //?} else {
-/*import net.minecraft.scoreboard.Scoreboard;
-import net.minecraft.scoreboard.ScoreboardObjective;
+/*import net.minecraft.world.scores.Objective;
 import net.minecraft.scoreboard.ScoreboardScore;
 import net.minecraft.server.scoreboard.ServerScoreboard;
 *///?}
 import org.polyfrost.vanillahud.hud.HudInternals;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -39,15 +39,16 @@ public class ScoreboardRevisionMixin {
             require = 12
     )
     private void vanillahud$bump(CallbackInfo ci) {
-        bump();
+        vanillahud$bumpRevision();
     }
 
     @Inject(method = "addPlayerToTeam", at = @At("HEAD"))
     private void vanillahud$bumpMembership(String player, PlayerTeam team, CallbackInfoReturnable<Boolean> cir) {
-        bump();
+        vanillahud$bumpRevision();
     }
 
-    private void bump() {
+    @Unique
+    private void vanillahud$bumpRevision() {
         if (!((Object) this instanceof ServerScoreboard)) HudInternals.bumpScoreboardRevision();
     }
     //?} else {
@@ -65,32 +66,33 @@ public class ScoreboardRevisionMixin {
                     "onTeamUpdated",
                     "onTeamRemoved",
                     "setDisplayObjective",
-                    "removeMemberFromTeam(Ljava/lang/String;Lnet/minecraft/scoreboard/team/Team;)V"
+                    "removeMemberFromTeam(Ljava/lang/String;Lnet/minecraft/world/scores/PlayerTeam;)V"
             },
             at = @At("HEAD"),
             require = 11
     )
     private void vanillahud$bump(CallbackInfo ci) {
-        bump();
+        vanillahud$bumpRevision();
     }
 
     @Inject(method = "removeMemberFromTeam(Ljava/lang/String;)Z", at = @At("HEAD"), require = 1)
     private void vanillahud$bumpTeamLeave(String player, CallbackInfoReturnable<Boolean> cir) {
-        bump();
+        vanillahud$bumpRevision();
     }
 
     @Inject(method = "addMemberToTeam", at = @At("HEAD"), require = 1)
     private void vanillahud$bumpMembership(String player, String team, CallbackInfoReturnable<Boolean> cir) {
-        bump();
+        vanillahud$bumpRevision();
     }
 
     @Inject(method = "getScore", at = @At(value = "INVOKE",
             target = "Ljava/util/Map;put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", ordinal = 1), require = 1)
-    private void vanillahud$bumpCreated(String owner, ScoreboardObjective objective, CallbackInfoReturnable<ScoreboardScore> cir) {
-        bump();
+    private void vanillahud$bumpCreated(String owner, Objective objective, CallbackInfoReturnable<ScoreboardScore> cir) {
+        vanillahud$bumpRevision();
     }
 
-    private void bump() {
+    @Unique
+    private void vanillahud$bumpRevision() {
         if (!((Object) this instanceof ServerScoreboard)) HudInternals.bumpScoreboardRevision();
     }
     *///?}

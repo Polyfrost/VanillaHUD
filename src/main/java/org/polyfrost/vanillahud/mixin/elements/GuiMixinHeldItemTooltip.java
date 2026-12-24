@@ -9,6 +9,8 @@ import net.minecraft.client.render.Window;
 import org.polyfrost.vanillahud.render.TextBackdrop;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
 import org.polyfrost.vanillahud.render.HudTransform;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 *///?}
 
 //? if > 1.8.9 {
@@ -34,28 +36,26 @@ import org.spongepowered.asm.mixin.injection.At;
 /*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.polyfrost.vanillahud.render.HudTransform;
 *///?}
 
 //? if >=26.2 {
 import net.minecraft.client.gui.Hud;
-//?} elif > 1.8.9 {
+//?} else {
 /*import net.minecraft.client.gui.Gui;
-*///?} else {
-/*import net.minecraft.client.gui.GameGui;
 *///?}
 
 //? if >=26.2 {
 @Mixin(Hud.class)
-//?} elif > 1.8.9 {
+//?} else {
 /*@Mixin(Gui.class)
-*///?} else {
-/*@Mixin(GameGui.class)
 *///?}
 public class GuiMixinHeldItemTooltip {
     //? if > 1.8.9 {
     //? if <1.21.6 && >1.8.9 {
-    /*@WrapMethod(method = "renderSelectedItemName")
+    /*@AllowInjector.OriginalCall(reason = "Immersive Hotbar swaps the item at HEAD and restores it at RETURN, which a cancel skips")
+    @WrapMethod(method = "renderSelectedItemName")
     private void vanillahud$itemName(GuiGraphicsExtractor graphics, Operation<Void> original) {
         if (!Huds.INSTANCE.getHeldItemTooltip().shouldDraw()) return;
 
@@ -110,7 +110,7 @@ public class GuiMixinHeldItemTooltip {
     )
     //? if >=1.21.8 {
     private void vanillahud$itemNameText(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y,
-                                      int width, int color, Operation<Void> original) {
+            int width, int color, Operation<Void> original) {
     //?} else
     //private int vanillahud$itemNameText(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int width, int color, Operation<Integer> original) {
         HeldItemTooltipHud hud = Huds.INSTANCE.getHeldItemTooltip();
@@ -139,10 +139,19 @@ public class GuiMixinHeldItemTooltip {
         }
     }
     //?} else {
-    /*@WrapMethod(method = "renderSelectedItemName")
+    /*@Inject(method = "renderSelectedItemName", at = @At("HEAD"), order = 1100, cancellable = true)
+    private void vanillahud$itemName$hide(CallbackInfo ci) {
+        HeldItemTooltipHud hud = Huds.INSTANCE.getHeldItemTooltip();
+        if (!hud.hasContent() || !hud.shouldDraw()) ci.cancel();
+    }
+
+    @WrapMethod(method = "renderSelectedItemName")
     private void vanillahud$itemName(Window window, Operation<Void> original) {
         HeldItemTooltipHud hud = Huds.INSTANCE.getHeldItemTooltip();
-        if (!hud.hasContent() || !hud.shouldDraw()) return;
+        if (!hud.hasContent() || !hud.shouldDraw()) {
+            original.call(window);
+            return;
+        }
 
         HudTransform.begin(LegacyDrawContext.INSTANCE, hud);
         original.call(window);
@@ -161,7 +170,7 @@ public class GuiMixinHeldItemTooltip {
 
     // the first read gates the draw and the second one scales the alpha, same as the newer versions
     @ModifyExpressionValue(method = "renderSelectedItemName", at = @At(value = "FIELD",
-            target = "Lnet/minecraft/client/gui/GameGui;itemSelectedTimer:I", ordinal = 0,
+            target = "Lnet/minecraft/client/gui/Gui;itemSelectedTimer:I", ordinal = 0,
             opcode = Opcodes.GETFIELD))
     private int vanillahud$gateTimer(int original) {
         HeldItemTooltipHud hud = Huds.INSTANCE.getHeldItemTooltip();
@@ -169,7 +178,7 @@ public class GuiMixinHeldItemTooltip {
     }
 
     @ModifyExpressionValue(method = "renderSelectedItemName", at = @At(value = "FIELD",
-            target = "Lnet/minecraft/client/gui/GameGui;itemSelectedTimer:I", ordinal = 1,
+            target = "Lnet/minecraft/client/gui/Gui;itemSelectedTimer:I", ordinal = 1,
             opcode = Opcodes.GETFIELD))
     private int vanillahud$alphaTimer(int original) {
         HeldItemTooltipHud hud = Huds.INSTANCE.getHeldItemTooltip();

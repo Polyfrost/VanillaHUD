@@ -13,7 +13,7 @@
         "sources": "https://github.com/Polyfrost/VanillaHUD",
         "issues": "https://github.com/Polyfrost/VanillaHUD/issues"
     },
-    "license": "GPL-3.0",
+    "license": "LicenseRef-GPL-3.0-with-Minecraft-Linking-Exception",
     "environment": "client",
     "entrypoints": {
         "client": [
@@ -23,14 +23,13 @@
             }
         ]
     },
+    "accessWidener": "vanillahud.ct",
     "mixins": [
-        "mixins.vanillahud.soundfix.json",
         "mixins.vanillahud.json"
     ],
     "depends": {
         "minecraft": "${minecraft_version_range}",
         "fabricloader": ">=${loader_version}",
-        "fabric-api": "*",
         "oneconfigv1": ">=${oneconfig_version}",
         "polycompose": ">=${polycompose_version}"
     },

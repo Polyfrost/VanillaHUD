@@ -1,8 +1,6 @@
 package org.polyfrost.vanillahud.test
 
-//? if > 1.8.9
-import net.minecraft.SharedConstants
-import net.minecraft.server.Bootstrap
+import org.polyfrost.gradle.test.TestBootstrap
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -55,11 +53,7 @@ class TitlePositionTest {
         @JvmStatic
         @BeforeAll
         fun boot() {
-            //? if > 1.8.9 {
-            SharedConstants.tryDetectVersion()
-            Bootstrap.bootStrap()
-            //?} else
-            //LegacyBootstrap.once()
+            TestBootstrap.run()
             clearStoredTrees()
             HudConfigMigrator.migrate()
             clearStoredTrees()
@@ -90,8 +84,8 @@ class TitlePositionTest {
             } catch (t: Throwable) {
                 "a chmod here is not supported at all: $t"
             } finally {
-                runCatching { Files.setPosixFilePermissions(probe, PosixFilePermissions.fromString("rw-------")) }
-                runCatching { Files.deleteIfExists(probe) }
+                val _ = runCatching { Files.setPosixFilePermissions(probe, PosixFilePermissions.fromString("rw-------")) }
+                val _ = runCatching { Files.deleteIfExists(probe) }
             }
         }
 
@@ -116,7 +110,7 @@ class TitlePositionTest {
     }
 
     private fun makeProfile(name: String) {
-        runCatching { ConfigManager.deleteProfile(name) }
+        val _ = runCatching { ConfigManager.deleteProfile(name) }
         ConfigManager.createProfile(name)
     }
 
@@ -130,6 +124,7 @@ class TitlePositionTest {
     private fun <T : Hud> fresh(hud: T): T {
         HudManager.activeInstances.removeAll { it::class == hud::class }
         ConfigManager.active().delete("huds/${hud.id}")
+        // make() returns a new instance of the hud's own class
         @Suppress("UNCHECKED_CAST")
         val made = hud.make() as T
         made.useGuiScale = true
@@ -975,7 +970,7 @@ class TitlePositionTest {
         var measures = 0
         override fun measuredWidth(): Float {
             measures++
-            if (failMeasure) throw IllegalStateException("the size is not measurable yet")
+            if (failMeasure) error("the size is not measurable yet")
             return naturalWidth
         }
     }
@@ -1189,7 +1184,7 @@ class TitlePositionTest {
         override fun vanillaOriginX(screenWidth: Int, screenHeight: Int): Float {
             if (failOrigin) {
                 failOrigin = false
-                throw IllegalStateException("the origin is not readable yet")
+                error("the origin is not readable yet")
             }
             return 0f
         }
@@ -1220,7 +1215,7 @@ class TitlePositionTest {
     private class ThrowingPlaceHud : CentredHud("vanillahud-throwing-place.json", "Throwing Place") {
         var failOnCentre = false
         override fun measuredWidth(): Float {
-            if (failOnCentre && section == Section.Center) throw IllegalStateException("not measurable yet")
+            if (failOnCentre && section == Section.Center) error("not measurable yet")
             return naturalWidth
         }
     }
@@ -1359,7 +1354,7 @@ class TitlePositionTest {
         }
 
         override fun vanillaOriginX(screenWidth: Int, screenHeight: Int): Float {
-            if (failOrigin) throw IllegalStateException("the origin is not readable yet")
+            if (failOrigin) error("the origin is not readable yet")
             return 0f
         }
     }
@@ -1468,7 +1463,7 @@ class TitlePositionTest {
             )
         } finally {
             ForceDefaultPosition.nanos = System::nanoTime
-            runCatching { Files.delete(file) }
+            val _ = runCatching { Files.delete(file) }
             if (had != null) Files.write(file, had)
             ForceDefaultPosition.invalidate()
         }
@@ -1578,8 +1573,10 @@ class TitlePositionTest {
                 "a backlog collected against one profile is not one to write into another's file",
             )
         } finally {
-            runCatching { ConfigManager.deleteProfile(SCOPE_PROFILE) }
-            if (ConfigManager.activeProfile() != was) runCatching { ConfigManager.openProfile(was) }
+            val _ = runCatching { ConfigManager.deleteProfile(SCOPE_PROFILE) }
+            if (ConfigManager.activeProfile() != was) {
+                val _ = runCatching { ConfigManager.openProfile(was) }
+            }
             clearStoredTrees()
             if (Files.exists(file)) Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"))
             if (had != null) Files.write(file, had) else Files.deleteIfExists(file)
@@ -1677,12 +1674,12 @@ class TitlePositionTest {
         override val naturalHeight get() = 10f
         override fun measuredWidth(): Float {
             measures++
-            if (failMeasure) throw IllegalStateException("the size is not measurable yet")
+            if (failMeasure) error("the size is not measurable yet")
             return naturalWidth
         }
 
         override fun vanillaOriginX(screenWidth: Int, screenHeight: Int): Float {
-            if (failOrigin) throw IllegalStateException("the origin is not readable yet")
+            if (failOrigin) error("the origin is not readable yet")
             return screenWidth / 3f
         }
 
@@ -1734,7 +1731,7 @@ class TitlePositionTest {
         var measures = 0
         override fun measuredWidth(): Float {
             measures++
-            if (failMeasure) throw IllegalStateException("the size is not measurable yet")
+            if (failMeasure) error("the size is not measurable yet")
             return naturalWidth
         }
     }
@@ -1770,7 +1767,7 @@ class TitlePositionTest {
         var measures = 0
         override fun measuredWidth(): Float {
             measures++
-            if (failMeasure) throw IllegalStateException("the size is not measurable yet")
+            if (failMeasure) error("the size is not measurable yet")
             return naturalWidth
         }
     }
@@ -1888,8 +1885,10 @@ class TitlePositionTest {
                 "a warm list belonging to the last profile is not this one's to answer from",
             )
         } finally {
-            runCatching { ConfigManager.deleteProfile(LIST_PROFILE) }
-            if (ConfigManager.activeProfile() != was) runCatching { ConfigManager.openProfile(was) }
+            val _ = runCatching { ConfigManager.deleteProfile(LIST_PROFILE) }
+            if (ConfigManager.activeProfile() != was) {
+                val _ = runCatching { ConfigManager.openProfile(was) }
+            }
             clearStoredTrees()
             if (had != null) Files.write(file, had) else Files.deleteIfExists(file)
             ForceDefaultPosition.invalidate()
@@ -1922,7 +1921,7 @@ class TitlePositionTest {
     private class AnchorRestoreHud : CentredHud("vanillahud-anchor-restore.json", "Anchor Restore") {
         var failUpdate = false
         override fun updateRelativeX(absX: Float) {
-            if (failUpdate) throw IllegalStateException("the position is not writable yet")
+            if (failUpdate) error("the position is not writable yet")
             super.updateRelativeX(absX)
         }
     }
@@ -1958,7 +1957,7 @@ class TitlePositionTest {
         var measures = 0
         override fun measuredWidth(): Float {
             measures++
-            if (failMeasure) throw IllegalStateException("the size is not measurable yet")
+            if (failMeasure) error("the size is not measurable yet")
             return naturalWidth
         }
     }
@@ -1995,7 +1994,7 @@ class TitlePositionTest {
         var measures = 0
         override fun measuredWidth(): Float {
             measures++
-            if (failMeasure) throw IllegalStateException("the size is not measurable yet")
+            if (failMeasure) error("the size is not measurable yet")
             return naturalWidth
         }
     }
@@ -2430,7 +2429,7 @@ class TitlePositionTest {
         var seen = 0
         override val positionAnchorX: Float
             get() {
-                if (++seen == failAt) throw IllegalStateException("not placeable yet")
+                if (++seen == failAt) error("not placeable yet")
                 return super.positionAnchorX
             }
     }
@@ -2559,10 +2558,12 @@ class TitlePositionTest {
                 "a flush with nothing left to push must not write the file at all",
             )
         } finally {
-            runCatching { ConfigManager.deleteProfile(FLUSH_PROFILE) }
-            if (ConfigManager.activeProfile() != was) runCatching { ConfigManager.openProfile(was) }
+            val _ = runCatching { ConfigManager.deleteProfile(FLUSH_PROFILE) }
+            if (ConfigManager.activeProfile() != was) {
+                val _ = runCatching { ConfigManager.openProfile(was) }
+            }
             clearStoredTrees()
-            runCatching { Files.delete(file) }
+            val _ = runCatching { Files.delete(file) }
             if (had != null) Files.write(file, had)
             ForceDefaultPosition.invalidate()
         }
@@ -2605,10 +2606,12 @@ class TitlePositionTest {
             )
         } finally {
             ForceDefaultPosition.nanos = System::nanoTime
-            runCatching { ConfigManager.deleteProfile(RACE_PROFILE) }
-            if (ConfigManager.activeProfile() != was) runCatching { ConfigManager.openProfile(was) }
+            val _ = runCatching { ConfigManager.deleteProfile(RACE_PROFILE) }
+            if (ConfigManager.activeProfile() != was) {
+                val _ = runCatching { ConfigManager.openProfile(was) }
+            }
             clearStoredTrees()
-            runCatching { Files.delete(file) }
+            val _ = runCatching { Files.delete(file) }
             if (had != null) Files.write(file, had)
             ForceDefaultPosition.invalidate()
         }
@@ -2626,10 +2629,7 @@ class TitlePositionTest {
         assertTrue(hud.anchorsToVanillaOrigin(), "a hud that never moved has to read as being on its default")
 
         drag(hud)
-        try {
-            assertFalse(hud.anchorsToVanillaOrigin(), "a hud the user has hold of is theirs to move")
-        } finally {
-        }
+        assertFalse(hud.anchorsToVanillaOrigin(), "a hud the user has hold of is theirs to move")
     }
 
     private class HeldDrawHud : CornerHud("vanillahud-held-draw.json", "Held Draw")

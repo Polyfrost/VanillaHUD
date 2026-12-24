@@ -62,7 +62,7 @@ object ForeignAttribution {
     private fun mixinsMergedIntoStack(): List<String> {
         val loader = Thread.currentThread().contextClassLoader
         val mixins = ArrayList<String>()
-        for (frame in Throwable().stackTrace) {
+        for (frame in Thread.currentThread().stackTrace) {
             if (OWN_STACK_PREFIXES.any { frame.className.startsWith(it) }) continue
             try {
                 val owner = Class.forName(frame.className, false, loader)

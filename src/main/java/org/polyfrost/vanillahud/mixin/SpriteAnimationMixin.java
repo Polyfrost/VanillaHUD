@@ -2,6 +2,7 @@ package org.polyfrost.vanillahud.mixin;
 
 //? if > 1.8.9 {
 import net.minecraft.client.renderer.texture.SpriteContents;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.vanillahud.render.AnimatedSprite;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -12,10 +13,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(SpriteContents.class)
 public abstract class SpriteAnimationMixin implements AnimatedSprite {
     @Unique
-    private Object vanillahud$animation;
+    private @Nullable Object vanillahud$animation;
 
     @Unique
-    private Object vanillahud$animationState;
+    private @Nullable Object vanillahud$animationState;
 
     @Inject(method = "createAnimatedTexture", at = @At("RETURN"))
     private void vanillahud$keepAnimation(CallbackInfoReturnable<?> cir) {
@@ -31,20 +32,13 @@ public abstract class SpriteAnimationMixin implements AnimatedSprite {
     }
 
     @Override
-    public Object vanillahud$animation() {
+    public @Nullable Object vanillahud$animation() {
         return this.vanillahud$animation;
     }
 
     @Override
-    public Object vanillahud$animationState() {
+    public @Nullable Object vanillahud$animationState() {
         return this.vanillahud$animationState;
     }
 }
-//?} else {
-/*import net.minecraft.client.gui.GameGui;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(GameGui.class)
-public abstract class SpriteAnimationMixin {
-}
-*///?}
+//?}

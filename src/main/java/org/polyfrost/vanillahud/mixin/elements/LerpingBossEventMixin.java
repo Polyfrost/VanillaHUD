@@ -28,12 +28,4 @@ public class LerpingBossEventMixin {
         return hud.isDrawnAsVanilla() ? original : hud.getLerpSpeed();
     }
 }
-//?} else {
-/*// 1.8.9 has no lerping boss event, BossBarHud smooths the health itself
-import net.minecraft.client.gui.GameGui;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(GameGui.class)
-public class LerpingBossEventMixin {
-}
-*///?}
+//?}

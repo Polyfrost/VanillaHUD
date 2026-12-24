@@ -1,39 +1,34 @@
 package org.polyfrost.vanillahud.mixin.elements;
 
-import org.spongepowered.asm.mixin.Mixin;
-
 //? if <1.21.6 && >1.8.9 {
 /*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.render.HudTransform;
-*///?}
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-//? if >=26.2 {
-import net.minecraft.client.gui.Hud;
-//?} elif > 1.8.9 {
-/*import net.minecraft.client.gui.Gui;
-*///?} else {
-/*import net.minecraft.client.gui.GameGui;
-*///?}
-
-//? if >=26.2 {
-@Mixin(Hud.class)
-//?} elif > 1.8.9 {
-/*@Mixin(Gui.class)
-*///?} else {
-/*@Mixin(GameGui.class)
-*///?}
+@Mixin(Gui.class)
 public class GuiMixinMountHealth {
-    //? if <1.21.6 && >1.8.9 {
-    /*@WrapMethod(method = "renderVehicleHealth")
+    @Inject(method = "renderVehicleHealth", at = @At("HEAD"), order = 1100, cancellable = true)
+    private void vanillahud$mount$hide(CallbackInfo ci) {
+        if (!Huds.INSTANCE.getHunger().shouldDraw()) ci.cancel();
+    }
+
+    @WrapMethod(method = "renderVehicleHealth")
     private void vanillahud$mount(GuiGraphicsExtractor graphics, Operation<Void> original) {
-        if (!Huds.INSTANCE.getHunger().shouldDraw()) return;
+        if (!Huds.INSTANCE.getHunger().shouldDraw()) {
+            original.call(graphics);
+            return;
+        }
 
         HudTransform.beginIcons(graphics, Huds.INSTANCE.getHunger());
         original.call(graphics);
         HudTransform.endIcons(graphics);
     }
-    *///?}
 }
+*///?}

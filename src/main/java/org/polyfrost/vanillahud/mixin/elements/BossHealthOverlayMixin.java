@@ -15,7 +15,7 @@ import net.minecraft.world.BossEvent;
 //?} else {
 /*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import net.minecraft.client.gui.BossBar;
-import net.minecraft.client.gui.GameGui;
+import net.minecraft.client.gui.Gui;
 import org.polyfrost.oneconfig.api.hud.v1.HudManager;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
 import org.polyfrost.vanillahud.render.HudTransform;
@@ -27,11 +27,13 @@ import org.polyfrost.vanillahud.render.TextBackdrop;
 import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+//? if != 1.21.1 {
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+//?}
 
 //? if >=1.21.8 {
 import org.polyfrost.vanillahud.render.ForeignTransform;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //?}
 
 //? if > 1.8.9
@@ -39,13 +41,14 @@ import java.util.Collection;
 
 //? if <1.21.4 && >1.8.9 {
 /*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.polyfrost.vanillahud.render.HudTransform;
 *///?}
 
 //? if > 1.8.9 {
 @Mixin(BossHealthOverlay.class)
 //?} else {
-/*@Mixin(GameGui.class)
+/*@Mixin(Gui.class)
 *///?}
 public class BossHealthOverlayMixin {
     //? if >=1.21.8 {
@@ -64,7 +67,8 @@ public class BossHealthOverlayMixin {
 
     //? if > 1.8.9 {
     //? if <1.21.4 && >1.8.9 {
-    /*@WrapMethod(method = "render")
+    /*@AllowInjector.OriginalCall(reason = "Balm fires its boss bar event at HEAD and the matching one at TAIL, which a cancel skips")
+    @WrapMethod(method = "render")
     private void vanillahud$boss(GuiGraphicsExtractor graphics, Operation<Void> original) {
         if (!Huds.INSTANCE.getBossBar().shouldDraw()) return;
 
@@ -120,7 +124,7 @@ public class BossHealthOverlayMixin {
             )
             *///?}
     )
-            //? if <1.21.6 && >1.8.9 {
+    //? if <1.21.6 && >1.8.9 {
     /*private int vanillahud$bossText(GuiGraphicsExtractor graphics, Font font, Component name, int x, int y, int color, Operation<Integer> original) {
         BossBarHud hud = Huds.INSTANCE.getBossBar();
         if (hud.isDrawnAsVanilla()) return original.call(graphics, font, name, x, y, color);
@@ -194,12 +198,18 @@ public class BossHealthOverlayMixin {
     }
     //?} else {
     /*
+    @Inject(method = "renderBossBars", at = @At("HEAD"), order = 1100, cancellable = true)
+    private void vanillahud$boss$hide(CallbackInfo ci) {
+        if (!Huds.INSTANCE.getBossBar().shouldDraw()) ci.cancel();
+    }
+
     @WrapMethod(method = "renderBossBars")
     private void vanillahud$boss(Operation<Void> original) {
         BossBarHud hud = Huds.INSTANCE.getBossBar();
-        if ((BossBar.name == null || BossBar.timer <= 0) && !hud.getPreviewing()) return;
-
-        if (!hud.shouldDraw()) return;
+        if (((BossBar.name == null || BossBar.timer <= 0) && !hud.getPreviewing()) || !hud.shouldDraw()) {
+            original.call();
+            return;
+        }
 
         HudTransform.begin(LegacyDrawContext.INSTANCE, hud);
         original.call();
@@ -207,8 +217,8 @@ public class BossHealthOverlayMixin {
     }
 
     @WrapOperation(method = "renderBossBars", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GameGui;drawTexture(IIIIII)V"))
-    private void vanillahud$bossHealth(GameGui self, int x, int y, int u, int v, int width, int height,
+            target = "Lnet/minecraft/client/gui/Gui;drawTexture(IIIIII)V"))
+    private void vanillahud$bossHealth(Gui self, int x, int y, int u, int v, int width, int height,
                                        Operation<Void> original) {
         BossBarHud hud = Huds.INSTANCE.getBossBar();
         if (hud.isDrawnAsVanilla() || HudManager.isSamplingVanilla) {
