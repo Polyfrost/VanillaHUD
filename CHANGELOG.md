@@ -1,3 +1,6 @@
+## Unreleased changes
+- Fixed fading white titles and subtitles flashing for one frame
+
 ## 3.5.26
 - HUD previews now show in Edit HUD when it is opened without a world, like from the title screen
 - The experience level now keeps the resource pack color set through Cera on 1.8.9
