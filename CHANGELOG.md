@@ -2,6 +2,7 @@
 - Fixed fading white titles and subtitles flashing for one frame
 - Fixed the tab list running off both sides of the screen with "Don't Squash Long Names" on; the whole list is now drawn smaller to fit
 - Fixed HUD text in server resource pack fonts being misplaced with a text case, bold or Poppins selected
+- Fixed the tab list flashing on 1.8.9 with Kolify's rank gradients on
 - Less CPU work each frame for HUDs that have nothing to show
 - The hotbar's Text > Size now only scales the stack counts. Use Scale or the corner handles to resize the whole hotbar
 

@@ -7,13 +7,24 @@ import org.polyfrost.vanillahud.compat.LegacyDrawContext;
 import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.polyfrost.vanillahud.render.HudCapture;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Font.class)
 public abstract class CaptureFontMixin {
+    @Shadow
+    private void reset() {
+    }
+
+    @Shadow
+    private int drawLayer(String text, float x, float y, int color, boolean shadow) {
+        return 0;
+    }
+
     @ModifyVariable(method = "draw(Ljava/lang/String;FFIZ)I", at = @At("HEAD"), argsOnly = true)
     private boolean vanillahud$shadow(boolean shadow) {
         return TextShadowHook.apply(shadow);
@@ -22,10 +33,21 @@ public abstract class CaptureFontMixin {
     @Inject(method = "draw(Ljava/lang/String;FFIZ)I", at = @At("HEAD"), cancellable = true)
     private void vanillahud$draw(String text, float x, float y, int color, boolean shadow, CallbackInfoReturnable<Integer> cir) {
         shadow = TextShadowHook.apply(shadow);
-        if (text != null && HudCapture.text(LegacyDrawContext.INSTANCE, text, (int) x, (int) y, color, shadow)) {
+        if (text != null && HudCapture.needsFont(text)) {
+            cir.setReturnValue(HudCapture.throughFont((Font) (Object) this, text, (int) x, (int) y, color, shadow, () -> {
+                reset();
+                return drawLayer(text, x, y, color, false);
+            }));
+        } else if (text != null && HudCapture.text(LegacyDrawContext.INSTANCE, text, (int) x, (int) y, color, shadow)) {
             int width = HudCapture.getTextWidth();
             cir.setReturnValue((int) x + (width >= 0 ? width : HudCapture.width((Font) (Object) this, text)) + (shadow ? 1 : 0));
         }
+    }
+
+    // after the hooks of mods that draw the text themselves, before Argentum's, which cancels at 2000
+    @Inject(method = "drawLayer(Ljava/lang/String;Z)V", at = @At("HEAD"), cancellable = true, order = 1500)
+    private void vanillahud$glyphs(String text, boolean shadow, CallbackInfo ci) {
+        if (HudCapture.fontReached()) ci.cancel();
     }
 
     @ModifyReturnValue(method = "width(Ljava/lang/String;)I", at = @At("RETURN"))

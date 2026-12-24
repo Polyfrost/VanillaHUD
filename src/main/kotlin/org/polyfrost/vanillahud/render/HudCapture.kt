@@ -24,9 +24,11 @@ import org.polyfrost.vanillahud.mixin.access.IFrameInfo
 //? if <1.21.11
 /*import org.joml.Matrix4f*/
 //?} else {
-/*import org.lwjgl.BufferUtils
+/*import java.util.function.IntSupplier
+import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL11
 import org.polyfrost.vanillahud.compat.GuiGraphicsExtractor
+import org.polyfrost.vanillahud.compat.LegacyDrawContext
 *///?}
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -213,7 +215,7 @@ object HudCapture {
     private val layers = HashMap<Class<out VanillaHud>, Layer>()
     private val open = ArrayList<Part>()
 
-    private var active: Layer? = null
+    private val active: Layer? get() = open.lastOrNull()?.layer
 
     private fun layer(hud: Class<out VanillaHud>) = layers.getOrPut(hud) { Layer() }
 
@@ -309,7 +311,6 @@ object HudCapture {
     private fun swap() {
         tintCount = 0
         open.clear()
-        active = null
         var iconsChanged = false
         hasDeferredText = false
         for (l in layers.values) {
@@ -411,7 +412,6 @@ object HudCapture {
     @JvmStatic
     fun closeIcons() {
         open.clear()
-        active = null
         for (l in layers.values) {
             for (icon in l.icons) icon.close()
             l.icons.clear()
@@ -460,7 +460,6 @@ object HudCapture {
         l.texts = p.texts
         l.previous = p.shown
         open.add(p)
-        active = l
         //? if = 1.8.9
         //modelViewStale = true
     }
@@ -526,7 +525,6 @@ object HudCapture {
                 break
             }
         }
-        active = open.lastOrNull()?.layer
     }
 
     /** where the open element landed on screen, which is what a stretched background has to line up with */
@@ -949,7 +947,7 @@ object HudCapture {
         //?} elif > 1.8.9 {
         /*textWidth = addText(l, hud, textPose(hud, pose(g), x, y) { it.width(text) }, text, x, y, fontColor(color, blending = true, hud is ScoreboardHud), shadow, tintOf(color))
         *///?} else {
-        /*textWidth = addText(l, hud, textPose(hud, pose(g), x, y) { it.width(text) }, text, x, y, fontColor(color, blending, hud is ScoreboardHud), shadow, tintOf(color))
+        /*textWidth = addText(l, hud, textPose(hud, pose(g), x, y) { it.width(text) }, text, x, y, fontColor(color, blending, hud is ScoreboardHud), shadow || pieceShadow, tintOf(color))
         *///?}
         return true
     }
@@ -1326,6 +1324,55 @@ object HudCapture {
 
     @JvmStatic
     fun width(font: McFont, text: String): Int = fontWidth(cachedRawWidth(font, text), text)
+
+    private class FontText(val text: String, val x: Int, val y: Int, val color: Int) {
+        var width = NOT_DRAWN
+    }
+
+    private const val NOT_DRAWN = -2
+
+    /** the text the font is laying out on the open element's behalf, until its glyphs are due */
+    private var fontText: FontText? = null
+
+    /** set while another mod draws its own pieces of a text, which take the shadow of the whole */
+    private var pieceShadow = false
+
+    /**
+     * Mods mark names with private use characters and draw those texts themselves inside the font,
+     * so the font has to run for their pieces to come back through [text].
+     */
+    @JvmStatic
+    fun needsFont(text: String): Boolean = active?.hud != null && text.any { it in '\uE000'..'\uF8FF' }
+
+    /** runs [layout] for a text that [needsFont], returning where the text ends */
+    @JvmStatic
+    fun throughFont(font: McFont, text: String, x: Int, y: Int, color: Int, shadow: Boolean, layout: IntSupplier): Int {
+        val outer = fontText
+        val outerShadow = pieceShadow
+        val asked = FontText(text, x, y, color)
+        fontText = asked
+        pieceShadow = shadow || outerShadow
+        val end = try {
+            layout.asInt
+        } finally {
+            fontText = outer
+            pieceShadow = outerShadow
+        }
+        val right = when (asked.width) {
+            NOT_DRAWN -> end
+            -1 -> x + width(font, text)
+            else -> x + asked.width
+        }
+        return if (shadow) right + 1 else right
+    }
+
+    /** records the text the font was asked for once it gets to the glyphs, which means no mod drew it */
+    @JvmStatic
+    fun fontReached(): Boolean {
+        val asked = fontText ?: return false
+        if (asked.width == NOT_DRAWN && text(LegacyDrawContext, asked.text, asked.x, asked.y, asked.color, pieceShadow)) asked.width = textWidth
+        return true
+    }
     *///?}
 
     /** the width [addRuns] lays [runs] out at, with the hud's case and bold applied to each */
