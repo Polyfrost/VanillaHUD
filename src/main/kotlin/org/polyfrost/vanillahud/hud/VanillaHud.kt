@@ -457,10 +457,15 @@ abstract class VanillaHud(
         val w = HudManager.guiScreenWidth.toInt()
         val h = HudManager.guiScreenHeight.toInt()
         if (w <= 0 || h <= 0) return
-        val offsetX = defaultAnchorOffsetX(target, w, h)
-        val offsetY = defaultAnchorOffsetY(target, w, h)
-        if (isAnchored && abs(anchorOffsetX - offsetX) < 1e-3f && abs(anchorOffsetY - offsetY) < 1e-3f) return
-        holdDefaultAnchor(target, w, h)
+        placing++
+        try {
+            val offsetX = defaultAnchorOffsetX(target, w, h)
+            val offsetY = defaultAnchorOffsetY(target, w, h)
+            if (isAnchored && abs(anchorOffsetX - offsetX) < 1e-3f && abs(anchorOffsetY - offsetY) < 1e-3f) return
+            holdDefaultAnchor(target, w, h)
+        } finally {
+            placing--
+        }
     }
 
     fun applyForceDefault() {
