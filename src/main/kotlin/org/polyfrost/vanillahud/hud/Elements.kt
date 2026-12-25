@@ -683,7 +683,7 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
     override val defaultAnchorPoint get() = HudAnchor.Bottom
     override val defaultAnchorTargetPoint get() = HudAnchor.Top
 
-    private val vanillaDrop get() = if (previewing || statusBarsShown()) 0f else 14f
+    protected open val vanillaDrop get() = if (previewing || statusBarsShown()) 0f else 14f
 
     // how much of vanilla's creative drop anchorOffsetY already holds, saved with it so a restart doesn't add it again
     @Include
@@ -691,9 +691,18 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
 
     override fun restoreDefaultAnchor() {
         val drop = vanillaDrop
-        if (drop != appliedDrop && isAnchored && !anchoredByHand) anchorOffsetY += drop - appliedDrop
-        appliedDrop = drop
+        if (isAnchored && !anchoredByHand) {
+            if (drop != appliedDrop) anchorOffsetY += drop - appliedDrop
+            appliedDrop = drop
+        } else if (anchorTargetId.isEmpty() || isAnchored && anchorParent !is HotbarHud) {
+            appliedDrop = drop
+        }
         super.restoreDefaultAnchor()
+    }
+
+    override fun holdDefaultAnchor(target: VanillaHud, screenWidth: Int, screenHeight: Int) {
+        super.holdDefaultAnchor(target, screenWidth, screenHeight)
+        appliedDrop = vanillaDrop
     }
 
     //? if > 1.8.9 {

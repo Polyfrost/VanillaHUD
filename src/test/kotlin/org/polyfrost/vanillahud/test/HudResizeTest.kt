@@ -377,6 +377,51 @@ class HudResizeTest {
         HudManager::class.java.getDeclaredField("isEditorOpen").apply { isAccessible = true }.setBoolean(null, open)
     }
 
+    private class DroppingNameHud : HeldItemTooltipHud() {
+        var drop = 0f
+        override val vanillaDrop get() = drop
+    }
+
+    @Test
+    fun `an item name placed by hand keeps its height when a tick runs before the hotbar is there`() {
+        screen(640, 360)
+        cluster()
+        val name = fresh(DroppingNameHud())
+        settled(name)
+        ForceDefaultPosition.tick()
+        name.y -= 20f
+        ForceDefaultPosition.tick()
+        assertFalse(name.backAtDefault)
+        val hotbar = made.first { it is HotbarHud }
+        val offset = name.anchorOffsetY
+
+        name.drop = 14f
+        HudManager.activeInstances.remove(hotbar)
+        ForceDefaultPosition.tick()
+        HudManager.activeInstances.add(hotbar)
+        name.drop = 0f
+        ForceDefaultPosition.tick()
+
+        assertEquals(offset, name.anchorOffsetY, 0.01f)
+    }
+
+    @Test
+    fun `an item name put back on its default between two ticks is not moved by the next one`() {
+        screen(640, 360)
+        cluster()
+        val name = fresh(DroppingNameHud())
+        settled(name)
+        ForceDefaultPosition.tick()
+        val survival = name.anchorOffsetY
+
+        name.drop = 14f
+        settled(name)
+        assertEquals(survival + 14f, name.anchorOffsetY, 0.01f)
+        ForceDefaultPosition.tick()
+
+        assertEquals(survival + 14f, name.anchorOffsetY, 0.01f)
+    }
+
     private class NoItemNameHud : HeldItemTooltipHud() {
         override fun hasContent() = false
     }
