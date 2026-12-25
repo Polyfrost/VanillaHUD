@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Fixed other mods' features disappearing with a hidden HUD, such as Simple Voice Chat's icons with the status effects on 1.21.1
+- Fixed errors flooding the log while the F3 profiler chart is open and the air bar is hidden on 1.21.1
 
 ## [3.5.27] - 2026-12-24
 
