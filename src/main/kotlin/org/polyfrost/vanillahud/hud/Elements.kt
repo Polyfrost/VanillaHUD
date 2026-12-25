@@ -947,7 +947,8 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
             size()
         } catch (_: Throwable) {
             null
-        } ?: return half(screenHeight) - naturalHeight / 2f
+        }
+        if (s == null) return half(screenHeight) - (naturalHeight - 10f) * 2f / 3f - 10f
         return half(screenHeight) - s.scores * 6f - if (s.title) 10f else 1f
     }
 

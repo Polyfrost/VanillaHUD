@@ -1803,11 +1803,11 @@ class TitlePositionTest {
         board.queueForceDefault()
         VanillaHud.refreshAll()
 
-        assertEquals(LAPTOP_H / 2f - 45f, board.y, 0.5f, "a reset has to land the scoreboard on its default")
+        assertEquals(LAPTOP_H / 2 - 190f / 3f, board.y, 0.5f, "a reset has to land the scoreboard on its default")
 
         screen(MONITOR_W, MONITOR_H)
         VanillaHud.refreshAll()
-        assertEquals(MONITOR_H / 2f - 45f, board.y, 0.5f, "and it has to follow the screen it is drawn on")
+        assertEquals(MONITOR_H / 2 - 190f / 3f, board.y, 0.5f, "and it has to follow the screen it is drawn on")
     }
 
     @Test

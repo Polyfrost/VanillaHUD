@@ -25,6 +25,7 @@ import org.polyfrost.vanillahud.hud.HealthHud
 import org.polyfrost.vanillahud.hud.HeldItemTooltipHud
 import org.polyfrost.vanillahud.hud.HotbarHud
 import org.polyfrost.vanillahud.hud.HungerHud
+import org.polyfrost.vanillahud.hud.ScoreboardHud
 import org.polyfrost.vanillahud.hud.StatRows
 import org.polyfrost.vanillahud.hud.TitleHud
 import org.polyfrost.vanillahud.hud.hungerShown
@@ -375,6 +376,18 @@ class HudResizeTest {
 
     private fun editorOpen(open: Boolean) {
         HudManager::class.java.getDeclaredField("isEditorOpen").apply { isAccessible = true }.setBoolean(null, open)
+    }
+
+    @Test
+    fun `a scoreboard centred by hand does not count as default while there is no sidebar`() {
+        screen(640, 360)
+        val board = fresh(ScoreboardHud())
+        settled(board)
+        ForceDefaultPosition.tick()
+        board.y = 180f - board.boxHeight / 2f
+        ForceDefaultPosition.tick()
+
+        assertFalse(board.backAtDefault)
     }
 
     private class NoItemNameHud : HeldItemTooltipHud() {
