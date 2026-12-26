@@ -306,7 +306,7 @@ abstract class RotatableHud(hudId: String, title: String) : VanillaHud(hudId, ti
     internal fun releaseHangingBars() {
         if (!leftBarsHanging || HudManager.guiScreenWidth <= 0f) return
         leftBarsHanging = false
-        leaveForSide()
+        leaveForSide(repair = true)
     }
 
     private var measuredTurns: Int? = null

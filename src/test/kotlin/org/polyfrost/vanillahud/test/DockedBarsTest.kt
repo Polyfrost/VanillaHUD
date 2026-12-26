@@ -10,6 +10,7 @@ import org.polyfrost.gradle.test.TestBootstrap
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.oneconfig.internal.ui.hud.resetAllHudProperties
 import org.polyfrost.oneconfig.internal.ui.hud.resetHudPosition
 import org.polyfrost.vanillahud.api.VanillaHudApi
 import org.polyfrost.vanillahud.hud.AirHud
@@ -123,9 +124,10 @@ class DockedBarsTest {
         checkNotNull(hud.tree).getProp("side").setAs(side)
     }
 
-    // what loading a profile saved by an earlier version does: the side is set without anything being told
+    // what a profile looks like that an earlier version saved: the bars still hang from the docked one
     private fun loadDocked(hud: RotatableHud, side: Int) {
         hud.side = side
+        repeat(2) { pass() }
         hud.leftBarsHanging = true
     }
 
@@ -317,6 +319,74 @@ class DockedBarsTest {
     }
 
     @Test
+    fun `bars moved by half a pixel or partly off the screen stay as well`() {
+        for ((bar, hotbar) in listOf((0f to -0.5f) to (-130f to -65f), (40f to -30f) to (200f to 50f))) {
+            val c = Cluster()
+            drag(c.xp, bar.first, bar.second)
+            drag(c.hotbar, hotbar.first, hotbar.second)
+            val at = c.xp.x to c.xp.y
+            dock(c.hotbar, RotatableHud.TOP)
+            repeat(3) { pass() }
+            assertEquals(at.first, c.xp.x, 0.5f)
+            assertEquals(at.second, c.xp.y, 0.5f)
+            dock(c.hotbar, RotatableHud.BOTTOM)
+            repeat(3) { pass() }
+            assertEquals(at, c.xp.x to c.xp.y)
+        }
+    }
+
+    @Test
+    fun `a bar the player put back exactly counts as unmoved`() {
+        // OneConfig rounds the stored place on an odd width, so only the offset tells
+        val c = Cluster(427, 240)
+        val usual = c.places()
+        drag(c.xp, 20f, -40f)
+        dock(c.hotbar, RotatableHud.TOP)
+        pass()
+        dock(c.hotbar, RotatableHud.BOTTOM)
+        pass()
+        drag(c.xp, -20f, 40f)
+        drag(c.hotbar, 0f, -60f)
+        dock(c.hotbar, RotatableHud.TOP)
+        repeat(3) { pass() }
+        assertPlaces(usual, c, "docked")
+    }
+
+    @Test
+    fun `hearts the player anchored to the hotbar itself stay and hang from it again afterwards`() {
+        val c = Cluster()
+        editing(true)
+        c.health.anchorTo(c.hotbar, HudAnchor.TopLeft, HudAnchor.BottomLeft)
+        editing(false)
+        drag(c.health, 0f, -5f)
+        val moved = c.places()
+        for (side in SIDES) {
+            dock(c.hotbar, side)
+            repeat(3) { pass() }
+            assertPlaces(moved, c, "docked to side $side")
+            dock(c.hotbar, RotatableHud.BOTTOM)
+            repeat(3) { pass() }
+            assertPlaces(moved, c, "back from side $side")
+            assertSame(c.hotbar, c.health.anchorParent)
+        }
+    }
+
+    @Test
+    fun `resetting the settings of a moved bar while the hotbar is docked keeps its anchor`() {
+        val c = Cluster()
+        drag(c.xp, 12f, -30f)
+        val moved = c.places()
+        dock(c.hotbar, RotatableHud.TOP)
+        pass()
+        resetAllHudProperties(c.xp)
+        repeat(2) { pass() }
+        dock(c.hotbar, RotatableHud.BOTTOM)
+        repeat(2) { pass() }
+        assertPlaces(moved, c, "undocked")
+        assertSame(c.hotbar, c.xp.anchorParent)
+    }
+
+    @Test
     fun `moved bars stay on odd screen widths too`() {
         val c = Cluster(427, 240)
         editing(true)
@@ -417,10 +487,10 @@ class DockedBarsTest {
     }
 
     @Test
-    fun `moved bars an earlier version took off the screen come back`() {
+    fun `moved bars an earlier version took along come back`() {
         for (side in SIDES) {
             val c = Cluster()
-            drag(c.xp, 12f, -30f)
+            drag(c.xp, 120f, -30f)
             drag(c.name, 30f, -40f)
             val moved = c.places()
             loadDocked(c.hotbar, side)
