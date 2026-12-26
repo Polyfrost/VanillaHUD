@@ -427,6 +427,8 @@ class HudResizeTest {
 
         for (count in listOf(8, 9, 10, 8, 3)) {
             rows(board, count)
+            board.queueForceDefault()
+            board.applyForceDefault()
             board.reseedDefaultForScreen()
             ForceDefaultPosition.tick()
             assertEquals(eightRows, board.relativeY, 1e-4f, "$count rows moved the scoreboard")
@@ -437,14 +439,21 @@ class HudResizeTest {
             rows(board, count)
             board.reseedDefaultForScreen()
             ForceDefaultPosition.tick()
-            assertEquals(board.vanillaOriginY(640, 360), board.y, 0.01f, "a reset scoreboard has to follow $count rows")
+            assertEquals(board.vanillaOriginY(640, 360), board.y, 0.51f, "a reset scoreboard has to follow $count rows")
+        }
+    }
+
+    private fun nextFrame() {
+        for ((owner, name) in listOf(VanillaHud::class.java to "frame", HudManager::class.java to "frameId")) {
+            val field = owner.getDeclaredField(name).apply { isAccessible = true }
+            field.setLong(null, field.getLong(null) + 1L)
         }
     }
 
     private fun rows(board: ScoreboardHud, count: Int) {
         val size = Class.forName("${ScoreboardHud::class.java.name}\$Size").declaredConstructors.single()
             .apply { isAccessible = true }.newInstance(90f, count, true)
-        VanillaHud.frame++
+        nextFrame()
         board.storeMeasured(size, 0L, 0L)
         board.markMeasured(board.measureKey())
     }

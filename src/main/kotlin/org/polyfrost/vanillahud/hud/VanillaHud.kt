@@ -453,7 +453,7 @@ abstract class VanillaHud(
     open fun restoreDefaultAnchor() {
         val target = defaultAnchorTarget?.takeIf { it.tree != null } ?: return
         if (tree == null || !positionSchemaReady || !matchesDefaultPosition(fallback = false)) return
-        if (isAnchored && anchorParent !== target) return
+        if (isAnchored && anchorParent !== target || placedByPlayer()) return
         val w = HudManager.guiScreenWidth.toInt()
         val h = HudManager.guiScreenHeight.toInt()
         if (w <= 0 || h <= 0) return
@@ -465,7 +465,7 @@ abstract class VanillaHud(
 
     fun applyForceDefault() {
         if (!forcePending || tree == null || !positionSchemaReady) return
-        if (!pinned || (isAnchored && !onDefaultAnchor)) {
+        if (!pinned || placedByPlayer() || (isAnchored && !onDefaultAnchor)) {
             forcePending = false
             return
         }
@@ -493,7 +493,7 @@ abstract class VanillaHud(
     }
 
     private fun isAtDefaultPosition(fallback: Boolean = false): Boolean =
-        !isAnchored && matchesDefaultPosition(fallback)
+        !isAnchored && matchesDefaultPosition(fallback) && !placedByPlayer()
 
     private fun placedByPlayer(): Boolean =
         ForceDefaultPosition.customized(this) == true && getProperty("movedByPlayer").get() == true
@@ -549,7 +549,7 @@ abstract class VanillaHud(
             }
             syncRenderedSize()
             if (screenSame && renderedW == seed.hudW && renderedH == seed.hudH) return
-            val wasDefault = isAtDefaultPosition() && !placedByPlayer()
+            val wasDefault = isAtDefaultPosition()
             captureDefaults()
             if (wasDefault) {
                 val (dx, dy) = defaultPosition()
