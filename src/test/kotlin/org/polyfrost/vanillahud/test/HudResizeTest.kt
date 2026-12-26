@@ -408,9 +408,10 @@ class HudResizeTest {
     fun `a scoreboard placed by hand stays put when another row count's default reaches it`() {
         screen(640, 360)
         val board = fresh(ScoreboardHud())
-        rows(board, 8)
         settled(board)
         ForceDefaultPosition.tick()
+        rows(board, 8)
+        board.reseedDefaultForScreen()
         val eightRows = board.relativeY
         rows(board, 10)
         board.reseedDefaultForScreen()
