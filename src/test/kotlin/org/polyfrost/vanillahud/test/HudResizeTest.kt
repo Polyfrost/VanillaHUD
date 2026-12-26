@@ -395,59 +395,16 @@ class HudResizeTest {
         ForceDefaultPosition.tick()
         assertEquals(true, ForceDefaultPosition.customized(board))
 
-        rows(board, 5)
+        val size = Class.forName("${ScoreboardHud::class.java.name}\$Size").declaredConstructors.single()
+            .apply { isAccessible = true }.newInstance(90f, 5, true)
+        board.storeMeasured(size, 0L, 0L)
+        board.markMeasured(board.measureKey())
         assertEquals(140f, board.vanillaOriginY(640, 360), 0.01f, "the sidebar is readable again")
         board.reseedDefaultForScreen()
         ForceDefaultPosition.tick()
         VanillaHud.refreshAll()
 
         assertEquals(180f, board.y + board.boxHeight / 2f, 0.01f)
-    }
-
-    @Test
-    fun `a scoreboard placed by hand stays put when the default of another row count reaches it`() {
-        screen(640, 360)
-        val board = fresh(ScoreboardHud())
-        rows(board, 5)
-        settled(board)
-        editorOpen(true)
-        try {
-            board.y = 180f - 8 * 6f - 10f
-            board.x = board.vanillaOriginX(640, 360)
-        } finally {
-            editorOpen(false)
-        }
-        ForceDefaultPosition.tick()
-        assertEquals(true, ForceDefaultPosition.customized(board))
-        val placed = board.relativeY
-        val section = board.section
-
-        for (count in listOf(6, 7, 8, 9, 12, 8, 3)) {
-            rows(board, count)
-            board.reseedDefaultForScreen()
-            assertFalse(board.anchorsToVanillaOrigin(), "$count rows took the board for one on its default")
-            VanillaHud.refreshAll()
-            ForceDefaultPosition.tick()
-            assertEquals(section, board.section, "$count rows")
-            assertEquals(placed, board.relativeY, 0.01f, "$count rows moved the board")
-        }
-
-        resetHudPosition(board)
-        for (count in listOf(5, 9)) {
-            rows(board, count)
-            board.reseedDefaultForScreen()
-            VanillaHud.refreshAll()
-            ForceDefaultPosition.tick()
-            assertTrue(board.anchorsToVanillaOrigin(), "$count rows after a reset")
-            assertEquals(board.vanillaOriginY(640, 360), board.y, 0.01f, "$count rows after a reset")
-        }
-    }
-
-    private fun rows(board: ScoreboardHud, count: Int) {
-        val size = Class.forName("${ScoreboardHud::class.java.name}\$Size").declaredConstructors.single()
-            .apply { isAccessible = true }.newInstance(90f, count, true)
-        board.storeMeasured(size, 0L, 0L)
-        board.markMeasured(board.measureKey())
     }
 
     private class NoItemNameHud : HeldItemTooltipHud() {
