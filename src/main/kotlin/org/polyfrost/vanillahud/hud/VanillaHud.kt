@@ -437,7 +437,7 @@ abstract class VanillaHud(
         target.placedOriginY(screenWidth, screenHeight), target.height * target.appliedForeignScale, defaultAnchorTargetPoint.fractionY(),
     )
 
-    private fun holdDefaultAnchor(target: VanillaHud, screenWidth: Int, screenHeight: Int) {
+    protected open fun holdDefaultAnchor(target: VanillaHud, screenWidth: Int, screenHeight: Int) {
         withSystemPosition {
             positionRevision++
             anchorTo(target, defaultAnchorTargetPoint, defaultAnchorPoint)

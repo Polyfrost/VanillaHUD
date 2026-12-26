@@ -25,6 +25,7 @@ import org.polyfrost.vanillahud.hud.HealthHud
 import org.polyfrost.vanillahud.hud.HeldItemTooltipHud
 import org.polyfrost.vanillahud.hud.HotbarHud
 import org.polyfrost.vanillahud.hud.HungerHud
+import org.polyfrost.vanillahud.hud.RotatableHud
 import org.polyfrost.vanillahud.hud.StatRows
 import org.polyfrost.vanillahud.hud.TitleHud
 import org.polyfrost.vanillahud.hud.hungerShown
@@ -375,6 +376,110 @@ class HudResizeTest {
 
     private fun editorOpen(open: Boolean) {
         HudManager::class.java.getDeclaredField("isEditorOpen").apply { isAccessible = true }.setBoolean(null, open)
+    }
+
+    private class DroppingNameHud : HeldItemTooltipHud() {
+        var drop = 0f
+        override val vanillaDrop get() = drop
+    }
+
+    @Test
+    fun `an item name placed by hand keeps its height when a tick runs before the hotbar is there`() {
+        screen(640, 360)
+        cluster()
+        val name = fresh(DroppingNameHud())
+        settled(name)
+        ForceDefaultPosition.tick()
+        name.y -= 20f
+        ForceDefaultPosition.tick()
+        assertFalse(name.backAtDefault)
+        val hotbar = made.first { it is HotbarHud }
+        val offset = name.anchorOffsetY
+
+        name.drop = 14f
+        HudManager.activeInstances.remove(hotbar)
+        ForceDefaultPosition.tick()
+        HudManager.activeInstances.add(hotbar)
+        name.drop = 0f
+        ForceDefaultPosition.tick()
+
+        assertEquals(offset, name.anchorOffsetY, 0.01f)
+    }
+
+    @Test
+    fun `an item name placed by hand on a side hotbar keeps its gap when the hotbar goes back to the bottom`() {
+        screen(640, 360)
+        val hotbar = cluster().first() as HotbarHud
+        val name = fresh(DroppingNameHud())
+        settled(name)
+        hotbar.side = RotatableHud.LEFT
+        name.appliedDrop = 14f
+        ForceDefaultPosition.tick()
+        name.y -= 20f
+        name.movedByUser = true
+        ForceDefaultPosition.tick()
+        val offset = name.anchorOffsetY
+
+        hotbar.side = RotatableHud.BOTTOM
+        ForceDefaultPosition.tick()
+
+        assertFalse(name.backAtDefault)
+        assertEquals(offset, name.anchorOffsetY, 0.01f)
+    }
+
+    @Test
+    fun `an item name loses its creative drop when the game mode changed while the hotbar was on a side`() {
+        screen(640, 360)
+        val hotbar = cluster().first() as HotbarHud
+        val name = fresh(DroppingNameHud())
+        settled(name)
+        ForceDefaultPosition.tick()
+        name.y -= 20f
+        val offset = name.anchorOffsetY
+        name.drop = 14f
+        ForceDefaultPosition.tick()
+        assertEquals(offset + 14f, name.anchorOffsetY, 0.01f)
+
+        hotbar.side = RotatableHud.LEFT
+        name.drop = 0f
+        ForceDefaultPosition.tick()
+        hotbar.side = RotatableHud.BOTTOM
+        ForceDefaultPosition.tick()
+
+        assertEquals(offset, name.anchorOffsetY, 0.01f)
+    }
+
+    @Test
+    fun `an item name put back on its default between two ticks is not moved by the next one`() {
+        screen(640, 360)
+        cluster()
+        val name = fresh(DroppingNameHud())
+        settled(name)
+        ForceDefaultPosition.tick()
+        val survival = name.anchorOffsetY
+
+        name.drop = 14f
+        settled(name)
+        assertEquals(survival + 14f, name.anchorOffsetY, 0.01f)
+        ForceDefaultPosition.tick()
+
+        assertEquals(survival + 14f, name.anchorOffsetY, 0.01f)
+    }
+
+    @Test
+    fun `an item name remembers its creative drop after a restart`() {
+        screen(640, 360)
+        val before = fresh(HeldItemTooltipHud())
+        before.appliedDrop = 14f
+        val id = before.tree!!.id!!
+        assertTrue(ConfigManager.active().save(id))
+        ConfigManager.active().unregister(id)
+
+        val after = HeldItemTooltipHud()
+        assertEquals(0f, after.appliedDrop)
+        after.make()
+
+        assertEquals(14f, after.appliedDrop, 0.01f)
     }
 
     private class NoItemNameHud : HeldItemTooltipHud() {
