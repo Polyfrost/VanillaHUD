@@ -545,8 +545,9 @@ object HudCapture {
     /** draws the deferred text of the HUDs under chat, or later of all the ones that didn't get drawn there */
     @JvmStatic
     fun drawDeferredText(graphics: GuiGraphicsExtractor, underChat: Boolean) {
-        // OneConfig can cancel the game's whole HUD, which leaves the last captured text with nothing to sit on
-        if (!underChat && !guiFramePending) return
+        // OneConfig can cancel the game's whole HUD, which leaves the last captured text with nothing to sit on.
+        // Gnetum also skips it between its passes, but the HUDs still draw then and need their text
+        if (!underChat && !guiFramePending && !gnetum) return
         val skipUnder = !underChat && drewUnderChat
         drewUnderChat = underChat
         var drew = false
