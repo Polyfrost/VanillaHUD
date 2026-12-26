@@ -35,7 +35,6 @@ import org.polyfrost.vanillahud.render.HudTransform
 import org.polyfrost.vanillahud.util.ForceDefaultPosition
 import org.polyfrost.vanillahud.util.ProfileStateFiles
 import java.nio.file.Files
-import kotlin.math.abs
 import kotlin.math.ceil
 
 class HudResizeTest {
@@ -403,83 +402,6 @@ class HudResizeTest {
         VanillaHud.refreshAll()
 
         assertEquals(180f, board.y + board.boxHeight / 2f, 0.01f)
-    }
-
-    @Test
-    fun `a scoreboard placed by hand stays put when the default of another row count reaches it`() {
-        screen(640, 360)
-        val board = fresh(ScoreboardHud())
-        rows(board, 8)
-        settled(board)
-        val eightRows = board.relativeY
-        rows(board, 5)
-        board.reseedDefaultForScreen()
-        assertTrue(abs(board.relativeY - eightRows) > 1f, "the default has to move with the row count")
-        editorOpen(true)
-        try {
-            board.y -= 1f
-            board.relativeY = eightRows
-        } finally {
-            editorOpen(false)
-        }
-        ForceDefaultPosition.tick()
-        assertEquals(true, ForceDefaultPosition.customized(board))
-
-        assertStaysThroughRows(board, eightRows)
-
-        resetHudPosition(board)
-        ForceDefaultPosition.tick()
-        assertEquals(false, ForceDefaultPosition.customized(board), "a reset board is no longer the user's")
-        VanillaHud.refreshAll()
-        assertFollowsRows(board)
-    }
-
-    @Test
-    fun `a scoreboard placed by hand stays put after a restart`() {
-        screen(640, 360)
-        val before = fresh(ScoreboardHud())
-        rows(before, 8)
-        settled(before)
-        val section = before.section
-        val eightRows = before.relativeY
-        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
-        Files.createDirectories(file.parent)
-        Files.write(file, listOf(before.hudId))
-        ForceDefaultPosition.invalidate()
-
-        val board = fresh(ScoreboardHud())
-        board.section = section
-        board.relativeX = before.relativeX
-        board.relativeY = eightRows
-        VanillaHud.refreshAll()
-        ForceDefaultPosition.tick()
-
-        assertStaysThroughRows(board, eightRows)
-    }
-
-    private fun assertStaysThroughRows(board: ScoreboardHud, placed: Float) {
-        val section = board.section
-        for (count in listOf(6, 8, 9, 12, 8, 3)) {
-            rows(board, count)
-            board.reseedDefaultForScreen()
-            assertFalse(board.anchorsToVanillaOrigin(), "$count rows took the board for one on its default")
-            VanillaHud.refreshAll()
-            ForceDefaultPosition.tick()
-            assertEquals(true, ForceDefaultPosition.customized(board), "$count rows")
-            assertEquals(section, board.section, "$count rows")
-            assertEquals(placed, board.relativeY, 0.01f, "$count rows moved the board")
-        }
-    }
-
-    private fun assertFollowsRows(board: ScoreboardHud) {
-        for (count in listOf(5, 9)) {
-            rows(board, count)
-            board.reseedDefaultForScreen()
-            VanillaHud.refreshAll()
-            ForceDefaultPosition.tick()
-            assertTrue(board.anchorsToVanillaOrigin(), "$count rows after a reset")
-            assertEquals(board.vanillaOriginY(640, 360), board.y, 0.01f, "$count rows after a reset")
-        }
     }
 
     private fun rows(board: ScoreboardHud, count: Int) {

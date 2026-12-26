@@ -15,7 +15,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Fixed a vertically centred scoreboard moving back up when you switch worlds or servers
-- Fixed a HUD you placed by hand snapping to its default spot when the default moved onto it while you play
 - Fixed other mods' features disappearing with a hidden HUD, such as Simple Voice Chat's icons with the status effects on 1.21.1
 
 ## [3.5.27] - 2026-12-24

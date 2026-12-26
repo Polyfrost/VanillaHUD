@@ -329,16 +329,11 @@ abstract class VanillaHud(
         }
     }
 
-    /** With [handPlaced], a default that lands on the stored position is not recorded, as the HUD would then pass for reset */
-    private fun captureDefaults(handPlaced: Boolean = false) {
+    private fun captureDefaults() {
         if (tree == null) return
         val (dx, dy) = defaultPosition()
-        val storedSection = section
-        val storedX = relativeX
-        val storedY = relativeY
         restoringPosition(keepOnSuccess = false) {
             placeAt(dx, dy)
-            if (handPlaced && isStoredAt(storedSection, storedX, storedY)) return
             getProperty("section").addMetadata("default", section)
             getProperty("relativeX").addMetadata("default", relativeX)
             getProperty("relativeY").addMetadata("default", relativeY)
@@ -505,14 +500,13 @@ abstract class VanillaHud(
             val relXDef = getProperty("relativeX").getMetadata<Float?>("default") ?: return fallback
             val relYDef = getProperty("relativeY").getMetadata<Float?>("default") ?: return fallback
             val sectionDef = getProperty("section").getMetadata<Any?>("default") ?: return fallback
-            isStoredAt(sectionDef, relXDef, relYDef)
+            sectionDef == section &&
+                abs(relXDef - relativeX) < 1e-4f &&
+                abs(relYDef - relativeY) < 1e-4f
         } catch (_: Throwable) {
             fallback
         }
     }
-
-    private fun isStoredAt(section: Any, relX: Float, relY: Float) =
-        section == this.section && abs(relX - relativeX) < 1e-4f && abs(relY - relativeY) < 1e-4f
 
     fun anchorsToVanillaOrigin(): Boolean =
         tree != null && pinned && positionSchemaReady && isAtDefaultPosition(fallback = true)
@@ -552,9 +546,8 @@ abstract class VanillaHud(
             }
             syncRenderedSize()
             if (screenSame && renderedW == seed.hudW && renderedH == seed.hudH) return
-            val matched = matchesDefaultPosition(fallback = false)
-            val wasDefault = matched && !isAnchored
-            captureDefaults(handPlaced = seed != null && !matched && !isAnchored && ForceDefaultPosition.customized(this) == true)
+            val wasDefault = isAtDefaultPosition()
+            captureDefaults()
             if (wasDefault) {
                 val (dx, dy) = defaultPosition()
                 placeAt(dx, dy)
