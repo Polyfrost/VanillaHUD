@@ -1,6 +1,10 @@
 package org.polyfrost.vanillahud.render
 
 //? if > 1.8.9 {
+//? if >=1.21.8 {
+import androidx.compose.runtime.AbstractApplier
+import androidx.compose.runtime.currentComposer
+//?}
 import com.mojang.blaze3d.platform.NativeImage
 //? if <1.21.8 {
 /*import com.mojang.blaze3d.platform.GlConst
@@ -546,7 +550,8 @@ object HudCapture {
         var drew = false
         for (l in layers.values) {
             val hud = l.hud ?: continue
-            if (hud.isDrawnAsVanilla || underChat && !hud.drawsUnderChat || skipUnder && hud.drawsUnderChat) continue
+            if (!l.hasDeferredText || underChat && !hud.drawsUnderChat || skipUnder && hud.drawsUnderChat) continue
+            if (hud.isDrawnAsVanilla || !hud.isVisible.value) continue
             val parts = l.partList
             for (i in parts.indices) {
                 val texts = parts[i].shownTexts
@@ -1623,6 +1628,8 @@ object HudCapture {
     @Composable
     fun Replay(hud: VanillaHud, width: Float, height: Float) {
         val layer = remember(hud.javaClass) { layer(hud.javaClass) }
+        //? if >=1.21.8
+        val root = (currentComposer.applier as? AbstractApplier<*>)?.root
         NodeBox(modifier = hud.hudBackground(PolyModifier.size(width, height))) {
             NodeCanvas(PolyModifier.size(width, height)) { x, y, _, _ ->
                 val ops = layer.shown
@@ -1630,9 +1637,10 @@ object HudCapture {
                 painting(layer, hud, x, y, captureFit(source, hud, width, height)) {
                     replay(ops, 0, ops.size) { op, n -> layer.icons.getOrNull(n)?.let { drawIcon(source, it, op, layer.shownScale) } }
                 }
-                // runs each time the HUD layer is submitted, so the game's own text lands right above this HUD
+                // runs each time the HUD layer is submitted, so the game's own text lands right above this HUD.
+                // A menu's preview composes the same HUD in its own root, where text at its in-game spot would be stray
                 //? if >=1.21.8
-                if (layer.hasDeferredText && layer.hud === hud) renderer.live { submitText(layer) }
+                if (layer.hasDeferredText && layer.hud === hud && root === hud.runtimeOrNull?.root) renderer.live { submitText(layer) }
             }
         }
     }
