@@ -405,7 +405,7 @@ class HudResizeTest {
     }
 
     @Test
-    fun `a scoreboard placed by hand stays put when another row count's default reaches it`() {
+    fun `a scoreboard placed by hand stays put when the default of another row count reaches it`() {
         screen(640, 360)
         val board = fresh(ScoreboardHud())
         settled(board)
@@ -444,6 +444,7 @@ class HudResizeTest {
     private fun rows(board: ScoreboardHud, count: Int) {
         val size = Class.forName("${ScoreboardHud::class.java.name}\$Size").declaredConstructors.single()
             .apply { isAccessible = true }.newInstance(90f, count, true)
+        VanillaHud.frame++
         board.storeMeasured(size, 0L, 0L)
         board.markMeasured(board.measureKey())
     }
