@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.scores.Objective
 import net.minecraft.world.scores.PlayerTeam
+import net.minecraft.world.scores.Scoreboard
 import net.minecraft.client.gui.components.PlayerTabOverlay
 //? if > 1.8.9 {
 import com.mojang.blaze3d.platform.InputConstants
@@ -968,8 +969,7 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
             scoreboard.getPlayersTeam(player.scoreboardName) != null
     }
 
-    private fun liveObjective(): Objective? {
-        val scoreboard = mc.level?.scoreboard ?: return null
+    private fun findObjective(scoreboard: Scoreboard): Objective? {
         val team = mc.player?.let { scoreboard.getPlayersTeam(it.scoreboardName) }
         //? if >=26.2 {
         val slot = team?.color?.orElse(null)?.displaySlot()
@@ -992,8 +992,7 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
             scoreboard.getTeamOfMember(player.name) != null
     }
 
-    private fun liveObjective(): Objective? {
-        val scoreboard = mc.level?.scoreboard ?: return null
+    private fun findObjective(scoreboard: Scoreboard): Objective? {
         val color = mc.player?.let { scoreboard.getTeamOfMember(it.name) }?.color?.id ?: -1
         return (if (color >= 0) scoreboard.getDisplayObjective(3 + color) else null)
             ?: scoreboard.getDisplayObjective(SIDEBAR_SLOT)
@@ -1005,6 +1004,24 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
         previewValue("scoreboard", { liveObjective() }, null)
             ?: DemoData.demoScoreboardObjective()
     *///?}
+
+    private var liveScoreboard: Scoreboard? = null
+    private var livePlayer: Any? = null
+    private var liveRevision = 0
+    private var liveObjective: Objective? = null
+
+    private fun liveObjective(): Objective? {
+        val scoreboard = mc.level?.scoreboard ?: return null
+        val player = mc.player
+        val revision = HudInternals.scoreboardRevision
+        if (scoreboard !== liveScoreboard || player !== livePlayer || revision != liveRevision) {
+            liveObjective = findObjective(scoreboard)
+            liveScoreboard = scoreboard
+            livePlayer = player
+            liveRevision = revision
+        }
+        return liveObjective
+    }
 
     private class Size(val width: Float, val scores: Int, val title: Boolean)
 
