@@ -914,13 +914,7 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
         val scores = objective.scoreboard.listPlayerScores(objective)
         sidebarHasRows = scores.any { !it.isHidden }
         //?} else {
-        /*val scores = objective.scoreboard.getScores(objective)
-        var rows = 0
-        for (score in scores) {
-            val owner = score.owner
-            if (owner != null && !owner.startsWith("#")) rows++
-        }
-        sidebarRows = minOf(rows, 15)
+        sidebarRows = scores.size
         *///?}
         sidebarShowsPoints = showScorePoints(scores)
         sidebarObjective = objective
@@ -973,10 +967,19 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
             scoreboard.getPlayersTeam(player.scoreboardName) != null
     }
 
-    override fun hasLiveData() = mc.level?.scoreboard?.getDisplayObjective(DisplaySlot.SIDEBAR) != null
+    private fun liveObjective(): Objective? {
+        val scoreboard = mc.level?.scoreboard ?: return null
+        val team = mc.player?.let { scoreboard.getPlayersTeam(it.scoreboardName) }
+        //? if >=26.2 {
+        val slot = team?.color?.orElse(null)?.displaySlot()
+        //?} else
+        return slot?.let { scoreboard.getDisplayObjective(it) } ?: scoreboard.getDisplayObjective(DisplaySlot.SIDEBAR)
+    }
+
+    override fun hasLiveData() = liveObjective() != null
 
     fun previewObjective(): Objective? =
-        previewValue("scoreboard", { mc.level?.scoreboard?.getDisplayObjective(DisplaySlot.SIDEBAR) }, null)
+        previewValue("scoreboard", { liveObjective() }, null)
             ?: DemoData.demoScoreboardObjective()
     //?} else {
     /*override fun hasContent(): Boolean {
@@ -987,10 +990,17 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
             scoreboard.getTeamOfMember(player.name) != null
     }
 
-    override fun hasLiveData() = mc.level?.scoreboard?.getDisplayObjective(SIDEBAR_SLOT) != null
+    private fun liveObjective(): Objective? {
+        val scoreboard = mc.level?.scoreboard ?: return null
+        val color = mc.player?.let { scoreboard.getTeamOfMember(it.name) }?.color?.id ?: -1
+        return (if (color >= 0) scoreboard.getDisplayObjective(3 + color) else null)
+            ?: scoreboard.getDisplayObjective(SIDEBAR_SLOT)
+    }
+
+    override fun hasLiveData() = liveObjective() != null
 
     fun previewObjective(): Objective? =
-        previewValue("scoreboard", { mc.level?.scoreboard?.getDisplayObjective(SIDEBAR_SLOT) }, null)
+        previewValue("scoreboard", { liveObjective() }, null)
             ?: DemoData.demoScoreboardObjective()
     *///?}
 
@@ -998,10 +1008,7 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
 
     private fun size(): Size? = measureOnce({
         var h = HudInternals.scoreboardRevision.toLong()
-        //? if > 1.8.9 {
-        h = mix(h, mc.level?.scoreboard?.getDisplayObjective(DisplaySlot.SIDEBAR))
-        //?} else
-        //h = mix(h, mc.level?.scoreboard?.getDisplayObjective(SIDEBAR_SLOT))
+        h = mix(h, liveObjective())
         h = mix(h, scoreboardPoints)
         h = mix(h, hideRepeatingScores)
         h = mix(h, scoreboardTitle)
@@ -1010,8 +1017,7 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
 
     //? if > 1.8.9 {
     private fun measureSize(): Size? {
-        val objective = (if (previewing) previewObjective()
-        else mc.level?.scoreboard?.getDisplayObjective(DisplaySlot.SIDEBAR)) ?: return null
+        val objective = (if (previewing) previewObjective() else liveObjective()) ?: return null
         val font = mc.font
         val scoreboard = objective.scoreboard
         val scores = scoreboard.listPlayerScores(objective)
@@ -1037,14 +1043,17 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
         return Size((maxWidth + 4).toFloat(), scores.size, showTitle)
     }
     //?} else {
-    /*private fun measureSize(): Size? {
-        val objective = (if (previewing) previewObjective()
-        else mc.level?.scoreboard?.getDisplayObjective(SIDEBAR_SLOT)) ?: return null
+    private fun drawnScores(objective: Objective): List<ScoreboardScore> {
+        val all = objective.scoreboard.getScores(objective)
+        val visible = all.filter { it.owner?.startsWith("#") == false }
+        return if (visible.size > 15) visible.drop(all.size - 15) else visible
+    }
+
+    private fun measureSize(): Size? {
+        val objective = (if (previewing) previewObjective() else liveObjective()) ?: return null
         val font = mc.font
         val scoreboard = objective.scoreboard
-        val scores = scoreboard.getScores(objective)
-            .sortedByDescending { it.get() }
-            .take(15)
+        val scores = drawnScores(objective)
         val showTitle = scoreboardTitle
         if (scores.isEmpty() && !(persistentTitle && showTitle)) return null
 

@@ -379,15 +379,32 @@ class HudResizeTest {
     }
 
     @Test
-    fun `a scoreboard centred by hand does not count as default while there is no sidebar`() {
+    fun `a scoreboard centred by hand stays centred when the sidebar comes back`() {
         screen(640, 360)
         val board = fresh(ScoreboardHud())
         settled(board)
         ForceDefaultPosition.tick()
-        board.y = 180f - board.boxHeight / 2f
+        val centred = 180f - board.boxHeight / 2f
+        editorOpen(true)
+        try {
+            board.y = centred
+        } finally {
+            editorOpen(false)
+        }
+        assertTrue(board.movedByUser)
         ForceDefaultPosition.tick()
+        assertEquals(true, ForceDefaultPosition.customized(board))
 
-        assertFalse(board.backAtDefault)
+        val size = Class.forName("${ScoreboardHud::class.java.name}\$Size").declaredConstructors.single()
+            .apply { isAccessible = true }.newInstance(90f, 5, true)
+        board.storeMeasured(size, 0L, 0L)
+        board.markMeasured(board.measureKey())
+        assertEquals(140f, board.vanillaOriginY(640, 360), 0.01f, "the sidebar is readable again")
+        board.reseedDefaultForScreen()
+        ForceDefaultPosition.tick()
+        VanillaHud.refreshAll()
+
+        assertEquals(180f, board.y + board.boxHeight / 2f, 0.01f)
     }
 
     private class NoItemNameHud : HeldItemTooltipHud() {
