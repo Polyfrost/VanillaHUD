@@ -711,7 +711,8 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
     override fun restoreDefaultAnchor() {
         val drop = vanillaDrop
         if (drop != appliedDrop) {
-            if (hangsFromHome) anchorOffsetY += drop - appliedDrop
+            // the user's own anchor to a docked hotbar has nothing to do with where the game draws the name
+            if (hangsFromHome && (!anchoredByHand || activeHotbar()?.leftBarsHanging == true)) anchorOffsetY += drop - appliedDrop
             else if (!isAnchored && pinned) queueForceDefault()
         }
         appliedDrop = drop

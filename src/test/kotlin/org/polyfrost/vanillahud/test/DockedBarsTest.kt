@@ -338,19 +338,37 @@ class DockedBarsTest {
 
     @Test
     fun `picking another growth anchor for a held bar doesn't let go of it`() {
+        // the second one leaves the experience bar on its usual place
+        for ((dx, dy, hotbarX) in listOf(Triple(12f, -30f, 0f), Triple(30f, 0f, -30f))) {
+            val c = Cluster()
+            drag(c.xp, dx, dy)
+            drag(c.hotbar, hotbarX, 0f)
+            val at = c.xp.x to c.xp.y
+            dock(c.hotbar, RotatableHud.TOP)
+            pass()
+            editing(true)
+            c.xp.setGrowthAnchorKeepingPosition(HudAnchor.BottomLeft)
+            pass()
+            editing(false)
+            dock(c.hotbar, RotatableHud.BOTTOM)
+            repeat(2) { pass() }
+            assertEquals(at, c.xp.x to c.xp.y)
+            assertSame(c.hotbar, c.xp.anchorParent)
+        }
+    }
+
+    @Test
+    fun `an item name the player put below a docked hotbar stays there in creative`() {
         val c = Cluster()
-        drag(c.xp, 12f, -30f)
-        val moved = c.places()
         dock(c.hotbar, RotatableHud.TOP)
         pass()
         editing(true)
-        c.xp.setGrowthAnchorKeepingPosition(HudAnchor.Left)
-        pass()
+        c.name.anchorTo(c.hotbar, HudAnchor.Bottom, HudAnchor.Top)
         editing(false)
-        dock(c.hotbar, RotatableHud.BOTTOM)
+        drag(c.name, 0f, 24f - c.name.y)
+        c.name.drop = 14f
         repeat(2) { pass() }
-        assertPlaces(moved, c, "undocked")
-        assertSame(c.hotbar, c.xp.anchorParent)
+        assertEquals(24f, c.name.y, 0.01f)
     }
 
     @Test

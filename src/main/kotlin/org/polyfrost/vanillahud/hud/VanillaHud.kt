@@ -541,7 +541,11 @@ abstract class VanillaHud(
             anchorTargetId = HELD + anchorTargetId
             if (!repair) setAbsolutePosition(atX, atY)
         }
-        // keeps it from matching its default, which only a reset should do. OneConfig rounds this away
+        setApartFromDefault()
+    }
+
+    // only a reset should put a moved HUD on its default place. OneConfig rounds this away
+    private fun setApartFromDefault() {
         relativeX += 0.01f
     }
 
@@ -555,6 +559,7 @@ abstract class VanillaHud(
             positionRevision++
             // the user may have anchored that one to this in the meantime
             anchorTargetId = if (target.anchorChainContains(this)) "" else id
+            setApartFromDefault()
             return
         }
     }
