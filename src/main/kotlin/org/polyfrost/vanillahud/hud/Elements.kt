@@ -914,6 +914,7 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
         val scores = objective.scoreboard.listPlayerScores(objective)
         sidebarHasRows = scores.any { !it.isHidden }
         //?} else {
+        /*val scores = drawnScores(objective)
         sidebarRows = scores.size
         *///?}
         sidebarShowsPoints = showScorePoints(scores)
@@ -973,6 +974,7 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
         //? if >=26.2 {
         val slot = team?.color?.orElse(null)?.displaySlot()
         //?} else
+        //val slot = team?.let { DisplaySlot.teamColorToSlot(it.color) }
         return slot?.let { scoreboard.getDisplayObjective(it) } ?: scoreboard.getDisplayObjective(DisplaySlot.SIDEBAR)
     }
 
@@ -1043,7 +1045,7 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
         return Size((maxWidth + 4).toFloat(), scores.size, showTitle)
     }
     //?} else {
-    private fun drawnScores(objective: Objective): List<ScoreboardScore> {
+    /*private fun drawnScores(objective: Objective): List<ScoreboardScore> {
         val all = objective.scoreboard.getScores(objective)
         val visible = all.filter { it.owner?.startsWith("#") == false }
         return if (visible.size > 15) visible.drop(all.size - 15) else visible
