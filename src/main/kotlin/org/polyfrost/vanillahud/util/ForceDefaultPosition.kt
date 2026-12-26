@@ -110,7 +110,13 @@ object ForceDefaultPosition {
                 markCustomized(hud)
                 continue
             }
-            if (moved) unmarkCustomized(hud)
+            if (moved) {
+                unmarkCustomized(hud)
+            } else if (customized(hud) == true && hud.backAtDefault) {
+                // OneConfig's reset writes the default position without a user move
+                unmarkCustomized(hud)
+                hud.queueForceDefault()
+            }
             if (customized(hud) != false) continue
             if (forced.add(hud.hudId)) hud.queueForceDefault()
         }
