@@ -71,7 +71,7 @@ class DockedBarsTest {
         return instance
     }
 
-    /** reads the drop in creative from here, since there is no player to ask */
+    // reads the drop in creative from here, since there is no player to ask
     private class NameHud : HeldItemTooltipHud() {
         var drop = 0f
         override val vanillaDrop get() = drop
@@ -103,7 +103,7 @@ class DockedBarsTest {
         pass()
     }
 
-    /** one client tick and the frame after it, in which OneConfig measures the sizes last, as on 1.8.9 */
+    // one client tick and the frame after it, in which OneConfig measures the sizes last, as on 1.8.9
     private fun pass() {
         ForceDefaultPosition.tick()
         VanillaHud.refreshAll()
@@ -265,6 +265,17 @@ class DockedBarsTest {
         }
         drag(c.hotbar, 10f, 0f)
         assertEquals(usual[0].first + 10f, c.xp.x, 0.01f, "it still hangs from the hotbar")
+        drag(c.hotbar, -10f, 0f)
+
+        dock(c.hotbar, RotatableHud.TOP)
+        pass()
+        screen(427, 240)
+        dock(c.hotbar, RotatableHud.BOTTOM)
+        repeat(2) { pass() }
+        screen(640, 360)
+        repeat(2) { pass() }
+        assertEquals(usual[0].first, c.xp.x, 0.5f, "after a resize")
+        assertEquals(offset, c.xp.anchorOffsetX, 0.01f, "after a resize")
     }
 
     @Test
@@ -286,6 +297,17 @@ class DockedBarsTest {
             assertPlaces(moved, c, "back from side $side")
             assertSame(c.xp, c.health.anchorParent)
         }
+    }
+
+    @Test
+    fun `moved bars stay even if the hotbar was only moved by a pixel`() {
+        val c = Cluster()
+        drag(c.hotbar, 0f, -1f)
+        drag(c.level, 20f, -30f)
+        val y = c.level.y
+        dock(c.hotbar, RotatableHud.TOP)
+        repeat(3) { pass() }
+        assertEquals(y, c.level.y, 0.5f)
     }
 
     @Test
@@ -373,6 +395,40 @@ class DockedBarsTest {
             c.name.drop = 0f
             repeat(3) { pass() }
         }
+    }
+
+    @Test
+    fun `moved bars an earlier version took off the screen come back`() {
+        for (side in SIDES) {
+            val c = Cluster()
+            drag(c.xp, 12f, -30f)
+            // the same distance as the drop in creative, but up
+            drag(c.name, 0f, -14f)
+            val moved = c.places()
+            c.hotbar.side = side
+            repeat(3) { pass() }
+            assertPlaces(moved, c, "docked to side $side")
+            dock(c.hotbar, RotatableHud.BOTTOM)
+            repeat(3) { pass() }
+            assertPlaces(moved, c, "back from side $side")
+            assertSame(c.hotbar, c.xp.anchorParent)
+        }
+    }
+
+    @Test
+    fun `a bar the player placed next to a docked hotbar stays when that goes to another side`() {
+        val c = Cluster()
+        dock(c.hotbar, RotatableHud.LEFT)
+        repeat(3) { pass() }
+        editing(true)
+        c.xp.anchorTo(c.hotbar, HudAnchor.Right, HudAnchor.Left)
+        editing(false)
+        drag(c.xp, 24f - c.xp.x, 0f)
+        repeat(2) { pass() }
+        val x = c.xp.x
+        dock(c.hotbar, RotatableHud.TOP)
+        repeat(3) { pass() }
+        assertEquals(x, c.xp.x, 0.5f)
     }
 
     @Test

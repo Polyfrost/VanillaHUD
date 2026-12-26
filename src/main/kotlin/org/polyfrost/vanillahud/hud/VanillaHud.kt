@@ -406,14 +406,14 @@ abstract class VanillaHud(
         forcePending = false
     }
 
-    /** the HUD below this one in vanilla */
+    // the HUD below this one in vanilla
     protected open val homeAnchorTarget: VanillaHud? get() = null
 
-    /** the HUD this one follows until the user moves it, none while either is docked to another side than the bottom */
+    // the HUD this one follows until the user moves it, none while either is docked to another side than the bottom
     private val defaultAnchorTarget: VanillaHud?
         get() = homeAnchorTarget?.takeIf { quarterTurns == 0 && it.quarterTurns == 0 }
 
-    /** set for a HUD the user moved while a bar below it is docked, its anchor offset waits for that to come back */
+    // set while a bar below is docked for a HUD the user moved before, whose anchor offset waits for that to come back
     @Include
     var anchorOnHold = false
 
@@ -468,10 +468,14 @@ abstract class VanillaHud(
         if (anchorOnHold && !home.offItsPlace) resumeAnchor(home)
         val target = defaultAnchorTarget
         if (target == null) {
-            if (anchorParent === home && hangsAsUsual(home, creativeDrop)) {
+            if (anchorParent !== home) return
+            // earlier versions took the bars along
+            if (hangsAsUsual(home, dropInOtherMode)) {
                 placeOnDefault()
-                // earlier versions listed it as moved by the user, which the tick takes back after a look at its place
+                // they also listed it as moved by the user, which the tick takes back after a look at its place
                 movedByUser = true
+            } else if (leavesScreen()) {
+                hold { anchorTargetId = "" }
             }
             return
         }
@@ -486,13 +490,16 @@ abstract class VanillaHud(
         holdDefaultAnchor(target, w, h)
     }
 
-    /** whether this HUD or one below it is docked to another side than the bottom */
+    // whether this HUD or one below it is docked to another side than the bottom
     private val offItsPlace: Boolean get() = quarterTurns != 0 || homeAnchorTarget?.offItsPlace == true
 
-    /** how much lower the game draws this in creative, which a saved anchor offset may or may not hold */
-    protected open val creativeDrop: Float get() = 0f
+    // how much lower the game draws this in the other game mode, for which an anchor offset may have been saved
+    protected open val dropInOtherMode: Float get() = 0f
 
-    /** whether this HUD hangs from [target] the way it does until the user moves it, which docking either doesn't change */
+    private fun leavesScreen(): Boolean =
+        x < -1f || y < -1f || x + scaledWidth > HudManager.guiScreenWidth + 1f || y + scaledHeight > HudManager.guiScreenHeight + 1f
+
+    // whether this HUD hangs from target the way it does until the user moves it, which docking either doesn't change
     private fun hangsAsUsual(target: VanillaHud, drop: Float = 0f): Boolean {
         if (anchorPoint != defaultAnchorTargetPoint || selfAnchorPoint != defaultAnchorPoint) return false
         val w = HudManager.guiScreenWidth.toInt()
@@ -505,11 +512,11 @@ abstract class VanillaHud(
             vanillaOriginY(w, h), unrotatedHeight, defaultAnchorPoint.fractionY(),
             target.vanillaOriginY(w, h), target.unrotatedHeight, defaultAnchorTargetPoint.fractionY(),
         )
-        val offY = abs(anchorOffsetY - offsetY * appliedForeignScale)
-        return abs(anchorOffsetX - offsetX * appliedForeignScale) < 1f && (offY < 1f || abs(offY - drop) < 1f)
+        val offY = anchorOffsetY - offsetY * appliedForeignScale
+        return abs(anchorOffsetX - offsetX * appliedForeignScale) < 1f && (abs(offY) < 1f || abs(offY - drop) < 1f)
     }
 
-    /** runs [action] for the bars that hang from this one where the game stacks them */
+    // for the bars that hang from this one where the game stacks them
     private inline fun forEachBarAbove(action: (VanillaHud) -> Unit) {
         val huds = HudManager.activeInstances
         for (i in 0 until huds.size) {
@@ -518,7 +525,7 @@ abstract class VanillaHud(
         }
     }
 
-    /** called right after this was docked, lets go of the bars above and of the one below, unless the user moved this one */
+    // called right after this was docked, lets go of the bars above and of the one below, unless the user moved this one
     protected fun leaveForSide() {
         forEachBarAbove { bar ->
             if (bar.pinned || bar.hangsAsUsual(this)) bar.returnToDefault() else bar.holdPlace()
@@ -527,10 +534,10 @@ abstract class VanillaHud(
         if (home != null && anchorParent === home && pinned) placeOnDefault()
     }
 
-    /** goes to the usual place without taking along the bars above that the user moved */
+    // goes to the usual place without taking along the bars above that the user moved
     private fun returnToDefault() {
         val (dx, dy) = defaultPosition()
-        if (abs(x - dx) > 1f || abs(y - dy) > 1f) holdMovedAbove()
+        if (abs(x - dx) > 0.5f || abs(y - dy) > 0.5f) holdMovedAbove()
         placeOnDefault()
     }
 
@@ -538,12 +545,15 @@ abstract class VanillaHud(
         forEachBarAbove { bar -> if (bar.pinned || bar.hangsAsUsual(this)) bar.holdMovedAbove() else bar.holdPlace() }
     }
 
-    private fun holdPlace() {
+    private fun holdPlace() = hold { clearAnchor() }
+
+    // detaches this but keeps its offset
+    private fun hold(detach: () -> Unit) {
         val offsetX = anchorOffsetX
         val offsetY = anchorOffsetY
         val self = selfAnchorPoint
         positionRevision++
-        withSystemPosition { clearAnchor() }
+        withSystemPosition(detach)
         anchorOffsetX = offsetX
         anchorOffsetY = offsetY
         selfAnchorPoint = self
@@ -551,9 +561,9 @@ abstract class VanillaHud(
         setApartFromDefault()
     }
 
-    /** marks a HUD the user moved that happens to sit on its default place, OneConfig rounds this away */
+    // keeps a HUD the user moved from matching its default, even if it happens to sit there after rounding
     private fun setApartFromDefault() {
-        if (matchesDefaultPosition(fallback = false)) relativeX += 0.01f
+        relativeX += 0.01f
     }
 
     private fun resumeAnchor(target: VanillaHud) {
@@ -673,6 +683,9 @@ abstract class VanillaHud(
             placing--
         }
     }
+
+    // the turns this was last placed with
+    protected val placedTurns: Int get() = seed?.turns ?: 0
 
     private fun commitSeed(w: Int, h: Int, hudW: Float, hudH: Float, origin: Float) {
         seed = Seed(w, h, hudW, hudH, quarterTurns, growthAnchor, ForeignTransform.revision, origin)

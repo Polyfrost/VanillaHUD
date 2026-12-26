@@ -290,21 +290,21 @@ abstract class RotatableHud(hudId: String, title: String) : VanillaHud(hudId, ti
         tree.getProp("side").addCallback {
             if (quarterTurns != BOTTOM) {
                 // the bars above still hang from the box this had before it turned
-                measuresUpright = true
+                measuredTurns = placedTurns
                 frameMinimumSize()
-                measuresUpright = false
+                measuredTurns = null
                 leaveForSide()
             }
             false
         }
     }
 
-    private var measuresUpright = false
+    private var measuredTurns: Int? = null
 
     protected abstract val homeAnchorX: Float
     protected abstract val homeAnchorY: Float
 
-    override val quarterTurns get() = if (measuresUpright) BOTTOM else side.coerceIn(BOTTOM, RIGHT)
+    override val quarterTurns get() = measuredTurns ?: side.coerceIn(BOTTOM, RIGHT)
 
     override val mirrored: Boolean
         get() {
@@ -395,6 +395,8 @@ class HotbarHud : RotatableHud("vanillahud-hotbar.json", "Hotbar") {
 private val VanillaHud.screenRight get() = x + boxWidth * frameScale
 
 private const val TEXT_GAP = 2f
+
+private const val CREATIVE_DROP = 14f
 
 private const val VANILLA_BACKDROP_BOTTOM = 11f
 private const val VANILLA_BACKDROP_MARGIN = 2f
@@ -692,9 +694,9 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
     override val defaultAnchorPoint get() = HudAnchor.Bottom
     override val defaultAnchorTargetPoint get() = HudAnchor.Top
 
-    protected open val vanillaDrop get() = if (previewing || statusBarsShown()) 0f else creativeDrop
+    protected open val vanillaDrop get() = if (previewing || statusBarsShown()) 0f else CREATIVE_DROP
 
-    override val creativeDrop get() = 14f
+    override val dropInOtherMode get() = CREATIVE_DROP - 2f * vanillaDrop
 
     // how much of vanilla's creative drop anchorOffsetY already holds, saved with it so a restart doesn't add it again
     @Include
