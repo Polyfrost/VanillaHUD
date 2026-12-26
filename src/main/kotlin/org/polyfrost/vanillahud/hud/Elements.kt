@@ -691,12 +691,8 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
 
     override fun restoreDefaultAnchor() {
         val drop = vanillaDrop
-        if (isAnchored && !anchoredByHand) {
-            if (drop != appliedDrop) anchorOffsetY += drop - appliedDrop
-            appliedDrop = drop
-        } else if (anchorTargetId.isEmpty() || isAnchored && anchorParent !is HotbarHud) {
-            appliedDrop = drop
-        }
+        if (drop != appliedDrop && isAnchored && !anchoredByHand) anchorOffsetY += drop - appliedDrop
+        if (movedByUser || anchorTargetId.isEmpty() || isAnchored && (!anchoredByHand || anchorParent !is HotbarHud)) appliedDrop = drop
         super.restoreDefaultAnchor()
     }
 
