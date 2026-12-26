@@ -353,8 +353,10 @@ public abstract class DrawCaptureMixin {
             for (int[] c : clips) g.enableScissor(c[0], c[1], c[2], c[3]);
             float[] old = RenderSystem.getShaderColor().clone();
             RenderSystem.setShaderColor(tint[0], tint[1], tint[2], tint[3]);
+            // each layer of the game's HUD sits higher than the last, so text kept at its own depth would fail the depth test
+            float z = Math.max(pose.m32(), g.pose().last().pose().m32());
             g.pose().pushPose();
-            g.pose().last().pose().set(pose);
+            g.pose().last().pose().set(pose).m32(z);
             g.drawString(font, text, x, y, color, shadow);
             g.pose().popPose();
             RenderSystem.setShaderColor(old[0], old[1], old[2], old[3]);

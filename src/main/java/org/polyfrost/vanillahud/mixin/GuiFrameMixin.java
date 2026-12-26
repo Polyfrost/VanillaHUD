@@ -9,6 +9,8 @@ import net.minecraft.client.gui.Hud;
 //?} else {
 /*import net.minecraft.client.gui.Gui;
 *///?}
+//? if <1.21.8
+//import org.polyfrost.oneconfig.api.hud.v1.HudManager;
 import org.polyfrost.vanillahud.hud.VanillaHud;
 import org.polyfrost.vanillahud.render.HudCapture;
 import org.spongepowered.asm.mixin.Mixin;
@@ -45,5 +47,13 @@ public class GuiFrameMixin {
         HudCapture.endFrame();
     }
     //?}
+
+    // OneConfig draws the HUDs that go under chat at the head of this method
+    //? if <1.21.8 {
+    /*@Inject(method = "renderChat", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;isChatFocused()Z"))
+    private void vanillahud$deferredTextUnderChat(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
+        if (HudCapture.hasDeferredText && HudManager.getChatLayersSplit() && !HudManager.INSTANCE.isEditorOpen()) HudCapture.drawDeferredText(graphics, true);
+    }
+    *///?}
 }
 //?}
