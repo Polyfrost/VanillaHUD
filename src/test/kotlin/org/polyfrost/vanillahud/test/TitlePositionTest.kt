@@ -1214,10 +1214,12 @@ class TitlePositionTest {
 
     private class ThrowingPlaceHud : CentredHud("vanillahud-throwing-place.json", "Throwing Place") {
         var failOnCentre = false
-        override fun measuredWidth(): Float {
-            if (failOnCentre && section == Section.Center) error("not measurable yet")
-            return naturalWidth
-        }
+        override var relativeX: Float
+            get() = super.relativeX
+            set(v) {
+                if (failOnCentre && section == Section.Center) error("not placeable yet")
+                super.relativeX = v
+            }
     }
 
     @Test

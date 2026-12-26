@@ -102,11 +102,14 @@ class DockedBarsTest {
         pass()
     }
 
-    /** one client tick and the frame after it */
+    /** one client tick and the frame after it, in which OneConfig measures the sizes last, as on 1.8.9 */
     private fun pass() {
         ForceDefaultPosition.tick()
         VanillaHud.refreshAll()
         made.forEach { it.reseedDefaultForScreen() }
+        val frame = HudManager::class.java.getDeclaredField("frameId").apply { isAccessible = true }
+        frame.setLong(null, frame.getLong(null) + 1)
+        made.forEach { it.frameMinimumSize() }
     }
 
     private fun dock(hud: RotatableHud, side: Int) {
@@ -151,10 +154,12 @@ class DockedBarsTest {
                 repeat(3) { pass() }
                 assertPlaces(usual, c, "docked to side $side on ${w}x$h")
                 assertEquals(if (side == RotatableHud.RIGHT) w - 22f else if (side == RotatableHud.LEFT) 0f else w / 2 - 91f, c.hotbar.x, 0.5f)
+                assertEquals(if (side == RotatableHud.TOP) 0f else h / 2 - 91f, c.hotbar.y, 0.5f)
 
                 dock(c.hotbar, RotatableHud.BOTTOM)
                 repeat(3) { pass() }
                 assertPlaces(usual, c, "back from side $side on ${w}x$h")
+                assertEquals(h - 22f, c.hotbar.y, 0.01f, "the hotbar is back at the bottom from side $side")
                 assertSame(c.hotbar, c.xp.anchorParent)
                 assertSame(c.hotbar, c.name.anchorParent)
                 assertTrue(c.bars.all { it.onDefaultAnchor }, "every bar counts as unmoved again")

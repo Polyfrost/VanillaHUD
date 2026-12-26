@@ -853,6 +853,10 @@ abstract class VanillaHud(
             return (maxOf(s.staticH, drawn) - drawn) * alignmentFractionY(s.alignment)
         }
 
+    // OneConfig keeps the minimum size it measured at the start of its frame, which is too big right after a turn
+    override val scaledWidth: Float get() = if (placing > 0 && !isCollapsed) renderedW else super.scaledWidth
+    override val scaledHeight: Float get() = if (placing > 0 && !isCollapsed) renderedH else super.scaledHeight
+
     private fun syncRenderedSize() {
         val scale = effectiveScale
         val w = layoutWidth * scale
