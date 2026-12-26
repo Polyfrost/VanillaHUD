@@ -264,11 +264,8 @@ abstract class VanillaHud(
 
     internal var movedByUser = false
 
-    private var defaultCaughtUp = false
-
     val pinned: Boolean
-        get() = !movedByUser &&
-            (ForceDefaultPosition.customized(this) != true || (!defaultCaughtUp && matchesDefaultPosition(fallback = false)))
+        get() = !movedByUser && (ForceDefaultPosition.customized(this) != true || matchesDefaultPosition(fallback = false))
 
     override fun updateRelativeX(absX: Float) {
         super.updateRelativeX(absX)
@@ -283,7 +280,6 @@ abstract class VanillaHud(
     private fun noteUserMove() {
         if (tree != null && !HudManager.isSystemPosition && previewing()) {
             movedByUser = true
-            defaultCaughtUp = false
             refreshDetection()
         }
     }
@@ -394,7 +390,6 @@ abstract class VanillaHud(
         sectionChecked = false
         forcePending = false
         measureOwed = false
-        defaultCaughtUp = false
         seed = null
         measuredValid = false
         measuredFrame = -1L
@@ -551,11 +546,8 @@ abstract class VanillaHud(
             }
             syncRenderedSize()
             if (screenSame && renderedW == seed.hudW && renderedH == seed.hudH) return
-            val matched = !defaultCaughtUp && matchesDefaultPosition(fallback = false)
-            val wasDefault = matched && !isAnchored
+            val wasDefault = isAtDefaultPosition()
             captureDefaults()
-            defaultCaughtUp = seed != null && !matched && ForceDefaultPosition.customized(this) == true &&
-                matchesDefaultPosition(fallback = false)
             if (wasDefault) {
                 val (dx, dy) = defaultPosition()
                 placeAt(dx, dy)
