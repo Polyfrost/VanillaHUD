@@ -404,6 +404,42 @@ class HudResizeTest {
         assertEquals(180f, board.y + board.boxHeight / 2f, 0.01f)
     }
 
+    @Test
+    fun `a scoreboard placed by hand stays put when another row count's default reaches it`() {
+        screen(640, 360)
+        val board = fresh(ScoreboardHud())
+        rows(board, 8)
+        settled(board)
+        ForceDefaultPosition.tick()
+        val eightRows = board.relativeY
+        rows(board, 10)
+        board.reseedDefaultForScreen()
+        editorOpen(true)
+        try {
+            board.y += 3f
+        } finally {
+            editorOpen(false)
+        }
+        ForceDefaultPosition.tick()
+        assertEquals(eightRows, board.relativeY, 1e-4f, "three pixels down is where eight rows sit by default")
+        assertEquals(true, ForceDefaultPosition.customized(board))
+
+        for (count in listOf(8, 9, 10, 8, 3)) {
+            rows(board, count)
+            board.reseedDefaultForScreen()
+            ForceDefaultPosition.tick()
+            assertEquals(eightRows, board.relativeY, 1e-4f, "$count rows moved the scoreboard")
+        }
+
+        resetHudPosition(board)
+        for (count in listOf(5, 9)) {
+            rows(board, count)
+            board.reseedDefaultForScreen()
+            ForceDefaultPosition.tick()
+            assertEquals(board.vanillaOriginY(640, 360), board.y, 0.01f, "a reset scoreboard has to follow $count rows")
+        }
+    }
+
     private fun rows(board: ScoreboardHud, count: Int) {
         val size = Class.forName("${ScoreboardHud::class.java.name}\$Size").declaredConstructors.single()
             .apply { isAccessible = true }.newInstance(90f, count, true)

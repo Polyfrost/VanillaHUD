@@ -495,6 +495,9 @@ abstract class VanillaHud(
     private fun isAtDefaultPosition(fallback: Boolean = false): Boolean =
         !isAnchored && matchesDefaultPosition(fallback)
 
+    private fun placedByPlayer(): Boolean =
+        ForceDefaultPosition.customized(this) == true && getProperty("movedByPlayer").get() == true
+
     private fun matchesDefaultPosition(fallback: Boolean): Boolean {
         return try {
             val relXDef = getProperty("relativeX").getMetadata<Float?>("default") ?: return fallback
@@ -546,7 +549,7 @@ abstract class VanillaHud(
             }
             syncRenderedSize()
             if (screenSame && renderedW == seed.hudW && renderedH == seed.hudH) return
-            val wasDefault = isAtDefaultPosition()
+            val wasDefault = isAtDefaultPosition() && !placedByPlayer()
             captureDefaults()
             if (wasDefault) {
                 val (dx, dy) = defaultPosition()
