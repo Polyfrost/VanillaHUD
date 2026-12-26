@@ -288,20 +288,23 @@ abstract class RotatableHud(hudId: String, title: String) : VanillaHud(hudId, ti
     override fun addCallbacks(tree: Tree) {
         super.addCallbacks(tree)
         tree.getProp("side").addCallback {
-            if (quarterTurns != BOTTOM) releaseBars()
+            if (quarterTurns != BOTTOM) {
+                // the bars above still hang from the box this had before it turned
+                measuresUpright = true
+                frameMinimumSize()
+                measuresUpright = false
+                leaveForSide()
+            }
             false
         }
     }
 
-    private fun releaseBars() {
-        val huds = HudManager.activeInstances
-        for (i in 0 until huds.size) (huds[i] as? VanillaHud)?.leaveDocked(this)
-    }
+    private var measuresUpright = false
 
     protected abstract val homeAnchorX: Float
     protected abstract val homeAnchorY: Float
 
-    override val quarterTurns get() = side.coerceIn(BOTTOM, RIGHT)
+    override val quarterTurns get() = if (measuresUpright) BOTTOM else side.coerceIn(BOTTOM, RIGHT)
 
     override val mirrored: Boolean
         get() {
@@ -689,7 +692,9 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
     override val defaultAnchorPoint get() = HudAnchor.Bottom
     override val defaultAnchorTargetPoint get() = HudAnchor.Top
 
-    protected open val vanillaDrop get() = if (previewing || statusBarsShown()) 0f else 14f
+    protected open val vanillaDrop get() = if (previewing || statusBarsShown()) 0f else creativeDrop
+
+    override val creativeDrop get() = 14f
 
     // how much of vanilla's creative drop anchorOffsetY already holds, saved with it so a restart doesn't add it again
     @Include

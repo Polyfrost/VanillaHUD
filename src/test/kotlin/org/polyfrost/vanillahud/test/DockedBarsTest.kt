@@ -23,6 +23,7 @@ import org.polyfrost.vanillahud.hud.HungerHud
 import org.polyfrost.vanillahud.hud.RotatableHud
 import org.polyfrost.vanillahud.hud.StatRows
 import org.polyfrost.vanillahud.hud.VanillaHud
+import org.polyfrost.vanillahud.render.ForeignPlacement
 import org.polyfrost.vanillahud.render.HudTransform
 import org.polyfrost.vanillahud.util.ForceDefaultPosition
 import org.polyfrost.vanillahud.util.ProfileStateFiles
@@ -107,12 +108,18 @@ class DockedBarsTest {
         ForceDefaultPosition.tick()
         VanillaHud.refreshAll()
         made.forEach { it.reseedDefaultForScreen() }
-        val frame = HudManager::class.java.getDeclaredField("frameId").apply { isAccessible = true }
-        frame.setLong(null, frame.getLong(null) + 1)
+        nextFrame()
         made.forEach { it.frameMinimumSize() }
     }
 
+    private fun nextFrame() {
+        val frame = HudManager::class.java.getDeclaredField("frameId").apply { isAccessible = true }
+        frame.setLong(null, frame.getLong(null) + 1)
+    }
+
     private fun dock(hud: RotatableHud, side: Int) {
+        // OneConfig may not have measured it yet in this frame
+        nextFrame()
         checkNotNull(hud.tree).getProp("side").setAs(side)
     }
 
@@ -135,8 +142,9 @@ class DockedBarsTest {
 
     private fun assertPlaces(expected: List<Pair<Float, Float>>, bars: List<VanillaHud>, what: String) {
         for ((bar, at) in bars.zip(expected)) {
-            // the item name hangs from the hotbar with its shadow, a pixel above the place vanilla draws it at
-            val slack = if (bar is HeldItemTooltipHud) 1f else 0.01f
+            // OneConfig rounds the place of a HUD without an anchor, which moves an odd size by half a pixel. The item
+            // name also hangs from the hotbar with its shadow, a pixel above the place vanilla draws it at.
+            val slack = if (bar is HeldItemTooltipHud) 1f else 0.5f
             assertEquals(at.first, bar.x, slack, "${bar.title} x $what")
             assertEquals(at.second, bar.y, slack, "${bar.title} y $what")
         }
@@ -238,6 +246,67 @@ class DockedBarsTest {
     }
 
     @Test
+    fun `a moved bar keeps its offset even when that puts it on its usual place`() {
+        val c = Cluster()
+        val usual = c.places()
+        drag(c.xp, 30f, 0f)
+        drag(c.hotbar, -30f, 0f)
+        assertEquals(usual[0].first, c.xp.x, 0.01f)
+        val offset = c.xp.anchorOffsetX
+
+        repeat(2) {
+            dock(c.hotbar, RotatableHud.TOP)
+            repeat(3) { pass() }
+            assertEquals(usual[0].first, c.xp.x, 0.01f)
+            dock(c.hotbar, RotatableHud.BOTTOM)
+            repeat(3) { pass() }
+            assertEquals(usual[0].first, c.xp.x, 0.01f)
+            assertEquals(offset, c.xp.anchorOffsetX, 0.01f)
+        }
+        drag(c.hotbar, 10f, 0f)
+        assertEquals(usual[0].first + 10f, c.xp.x, 0.01f, "it still hangs from the hotbar")
+    }
+
+    @Test
+    fun `moved bars further up stay as well when the ones below go back to their usual place`() {
+        val c = Cluster()
+        val usual = c.places()
+        drag(c.hotbar, 0f, -60f)
+        drag(c.health, 12f, -30f)
+        val moved = c.places()
+        // the armor hangs from the hearts
+        val stays = setOf<VanillaHud>(c.health, c.armor)
+
+        for (side in SIDES) {
+            dock(c.hotbar, side)
+            repeat(3) { pass() }
+            assertPlaces(c.bars.indices.map { if (c.bars[it] in stays) moved[it] else usual[it] }, c, "docked to side $side")
+            dock(c.hotbar, RotatableHud.BOTTOM)
+            repeat(3) { pass() }
+            assertPlaces(moved, c, "back from side $side")
+            assertSame(c.xp, c.health.anchorParent)
+        }
+    }
+
+    @Test
+    fun `bars another mod scales can be docked too`() {
+        val c = Cluster()
+        for (hud in listOf(c.hotbar, c.xp)) {
+            hud.foreignOuter = ForeignPlacement(2f, 0f, 0f, 320, 180, 0f, 0f)
+            hud.foreignUpdated()
+        }
+        repeat(3) { pass() }
+        val x = c.xp.x
+        val y = c.xp.y
+        dock(c.xp, RotatableHud.TOP)
+        repeat(3) { pass() }
+        assertEquals(48f, c.xp.y, 0.01f)
+        dock(c.xp, RotatableHud.BOTTOM)
+        repeat(3) { pass() }
+        assertEquals(x to y, c.xp.x to c.xp.y)
+    }
+
+    @Test
     fun `a bar moved while the hotbar is docked stays there afterwards`() {
         val c = Cluster()
         drag(c.xp, 12f, -30f)
@@ -269,19 +338,41 @@ class DockedBarsTest {
     }
 
     @Test
+    fun `an item name reset while the hotbar is docked drops in creative again`() {
+        val c = Cluster()
+        drag(c.name, 30f, -40f)
+        dock(c.hotbar, RotatableHud.TOP)
+        pass()
+        resetHudPosition(c.name)
+        repeat(2) { pass() }
+        val y = c.name.y
+        c.name.drop = 14f
+        repeat(2) { pass() }
+        assertEquals(y + 14f, c.name.y, 0.01f)
+    }
+
+    @Test
     fun `bars an earlier version left hanging from a docked hotbar are put back`() {
         val c = Cluster()
         val usual = c.places()
         val customized = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         Files.createDirectories(customized.parent)
-        Files.write(customized, listOf("vanillahud-experience.json", "vanillahud-itemtooltip.json"))
-        ForceDefaultPosition.invalidate()
-        // what loading the saved profile does: the side is set without anything being told
-        c.hotbar.side = RotatableHud.TOP
+        for (drop in listOf(0f, 14f)) {
+            Files.write(customized, listOf("vanillahud-experience.json", "vanillahud-itemtooltip.json"))
+            ForceDefaultPosition.invalidate()
+            // what loading the saved profile does: the side is set without anything being told
+            c.hotbar.side = RotatableHud.TOP
+            // the profile may have been saved in the other game mode
+            c.name.drop = drop
 
-        repeat(3) { pass() }
-        assertPlaces(usual, c, "after the update")
-        assertEquals(emptyList<String>(), Files.readAllLines(customized), "they don't count as moved by the player")
+            repeat(3) { pass() }
+            assertPlaces(usual.dropLast(1) + (usual.last().first to usual.last().second + drop), c, "after the update")
+            assertEquals(emptyList<String>(), Files.readAllLines(customized), "they don't count as moved by the player")
+
+            dock(c.hotbar, RotatableHud.BOTTOM)
+            c.name.drop = 0f
+            repeat(3) { pass() }
+        }
     }
 
     @Test
