@@ -1,6 +1,7 @@
 package org.polyfrost.vanillahud.mixin.elements;
 
 //? if > 1.8.9 {
+import com.llamalad7.mixinextras.expression.Expression;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
@@ -129,6 +130,19 @@ public abstract class PlayerTabOverlayMixin {
         if ((color >>> 24) == 0) return;
         TextBackdrop.roundedSegment(graphics, x0, y0, x1, y1, hud.getRadius(), roundTop, roundBottom,
                 (a, b, c, d) -> original.call(graphics, a, b, c, d, color));
+    }
+
+    @Expression("? / 2 + @(?) / 2")
+    @ModifyExpressionValue(
+            //? if <26 {
+            /*method = "render",
+            *///?} else {
+            method = "extractContents",
+            //?}
+            at = @At("MIXINEXTRAS:EXPRESSION")
+    )
+    private int vanillahud$keepOddPixel(int original) {
+        return Huds.INSTANCE.getTabList().isDrawnAsVanilla() ? original : original + (original & 1);
     }
 
     @WrapOperation(
@@ -440,6 +454,7 @@ public abstract class PlayerTabOverlayMixin {
 }
 //?} else {
 /*
+import com.llamalad7.mixinextras.expression.Expression;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
@@ -528,6 +543,12 @@ public abstract class PlayerTabOverlayMixin {
         Component footer = hud.isDrawnAsVanilla() ? original : !hud.getShowFooter() ? null : hud.getPreviewing() ? hud.previewFooter(original) : original;
         this.vanillahud$hasFooter = footer != null;
         return footer;
+    }
+
+    @Expression("? / 2 + @(?) / 2")
+    @ModifyExpressionValue(method = "render", at = @At("MIXINEXTRAS:EXPRESSION"))
+    private int vanillahud$keepOddPixel(int original) {
+        return Huds.INSTANCE.getTabList().isDrawnAsVanilla() ? original : original + (original & 1);
     }
 
     @WrapOperation(method = "render", at = @At(value = "INVOKE",
