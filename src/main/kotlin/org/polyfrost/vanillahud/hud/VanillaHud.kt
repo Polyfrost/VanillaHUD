@@ -279,10 +279,15 @@ abstract class VanillaHud(
 
     private fun noteUserMove() {
         if (tree != null && !HudManager.isSystemPosition && previewing()) {
-            if (anchorOnHold) anchorTargetId = ""
             movedByUser = true
             refreshDetection()
         }
+    }
+
+    // unlike the callbacks above, not called when OneConfig only writes the same place again
+    override fun onUserMoved() {
+        super.onUserMoved()
+        if (anchorOnHold) anchorTargetId = ""
     }
 
     private fun ensureSection() {
@@ -413,7 +418,10 @@ abstract class VanillaHud(
         get() = homeAnchorTarget?.takeIf { quarterTurns == 0 && it.quarterTurns == 0 }
 
     // whether this HUD, which the user moved, waits for the one it hangs from to come back from another side
-    protected val anchorOnHold: Boolean get() = anchorTargetId.startsWith(HELD)
+    private val anchorOnHold: Boolean get() = anchorTargetId.startsWith(HELD)
+
+    protected val hangsFromHome: Boolean
+        get() = homeAnchorTarget?.tree?.id?.let { anchorTargetId.endsWith(it) } == true
 
     /** true while this HUD holds its default anchor, false once the user anchors it by hand */
     val onDefaultAnchor: Boolean
@@ -538,10 +546,6 @@ abstract class VanillaHud(
     }
 
     private fun resumeAnchor() {
-        if (matchesDefaultPosition(fallback = false)) {
-            anchorTargetId = ""
-            return
-        }
         val huds = HudManager.activeInstances
         for (i in 0 until huds.size) {
             val target = huds[i] as? VanillaHud ?: continue
@@ -549,7 +553,8 @@ abstract class VanillaHud(
             if (!anchorTargetId.endsWith(id)) continue
             if (target.offItsPlace) return
             positionRevision++
-            anchorTargetId = id
+            // the user may have anchored that one to this in the meantime
+            anchorTargetId = if (target.anchorChainContains(this)) "" else id
             return
         }
     }

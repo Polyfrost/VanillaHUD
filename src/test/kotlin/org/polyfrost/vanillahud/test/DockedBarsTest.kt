@@ -2,6 +2,7 @@ package org.polyfrost.vanillahud.test
 
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
@@ -333,6 +334,56 @@ class DockedBarsTest {
             repeat(3) { pass() }
             assertEquals(at, c.xp.x to c.xp.y)
         }
+    }
+
+    @Test
+    fun `picking another growth anchor for a held bar doesn't let go of it`() {
+        val c = Cluster()
+        drag(c.xp, 12f, -30f)
+        val moved = c.places()
+        dock(c.hotbar, RotatableHud.TOP)
+        pass()
+        editing(true)
+        c.xp.setGrowthAnchorKeepingPosition(HudAnchor.Left)
+        pass()
+        editing(false)
+        dock(c.hotbar, RotatableHud.BOTTOM)
+        repeat(2) { pass() }
+        assertPlaces(moved, c, "undocked")
+        assertSame(c.hotbar, c.xp.anchorParent)
+    }
+
+    @Test
+    fun `a hotbar anchored to a held bar keeps that anchor`() {
+        val c = Cluster()
+        drag(c.xp, 12f, -30f)
+        dock(c.hotbar, RotatableHud.TOP)
+        pass()
+        val y = c.xp.y
+        editing(true)
+        c.hotbar.anchorTo(c.xp, HudAnchor.Top, HudAnchor.Bottom)
+        editing(false)
+        dock(c.hotbar, RotatableHud.BOTTOM)
+        repeat(3) { pass() }
+        assertSame(c.xp, c.hotbar.anchorParent)
+        assertNull(c.xp.anchorParent)
+        assertEquals(y, c.xp.y, 0.5f)
+    }
+
+    @Test
+    fun `an item name hanging from another bar doesn't take on the drop in creative while held`() {
+        val c = Cluster()
+        editing(true)
+        c.name.anchorTo(c.xp, HudAnchor.Top, HudAnchor.Bottom)
+        editing(false)
+        drag(c.name, 0f, -50f)
+        val y = c.name.y
+        dock(c.xp, RotatableHud.TOP)
+        c.name.drop = 14f
+        repeat(2) { pass() }
+        dock(c.xp, RotatableHud.BOTTOM)
+        repeat(2) { pass() }
+        assertEquals(y, c.name.y, 0.01f)
     }
 
     @Test
