@@ -19,7 +19,7 @@ public class GuiMixinAir {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;getMaxAirSupply()I")
     )
     private void vanillahud$air(GuiGraphicsExtractor guiGraphics, CallbackInfo ci) {
-        if (Huds.INSTANCE.getAir().shouldDraw()) HudTransform.beginIcons(guiGraphics, Huds.INSTANCE.getAir());
+        HudTransform.iconRun(guiGraphics, Huds.INSTANCE.getAir());
     }
 
     // the bubbles are the only sprites renderPlayerHealth draws itself
@@ -28,7 +28,7 @@ public class GuiMixinAir {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/resources/Identifier;IIII)V")
     )
     private boolean vanillahud$hideAir(GuiGraphicsExtractor guiGraphics, Identifier sprite, int x, int y, int width, int height) {
-        return Huds.INSTANCE.getAir().shouldDraw();
+        return HudTransform.iconRun(guiGraphics, Huds.INSTANCE.getAir());
     }
 
     @Inject(
@@ -36,7 +36,7 @@ public class GuiMixinAir {
             at = @At("TAIL")
     )
     private void vanillahud$airEnd(GuiGraphicsExtractor guiGraphics, CallbackInfo ci) {
-        if (Huds.INSTANCE.getAir().shouldDraw()) HudTransform.endIcons(guiGraphics);
+        HudTransform.endIconRun(guiGraphics);
     }
 }
 *///?}
