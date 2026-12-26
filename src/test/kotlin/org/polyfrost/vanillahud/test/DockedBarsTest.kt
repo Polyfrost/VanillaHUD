@@ -1,0 +1,405 @@
+package org.polyfrost.vanillahud.test
+
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.polyfrost.gradle.test.TestBootstrap
+import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
+import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.oneconfig.internal.ui.hud.resetHudPosition
+import org.polyfrost.vanillahud.api.VanillaHudApi
+import org.polyfrost.vanillahud.hud.AirHud
+import org.polyfrost.vanillahud.hud.ArmorHud
+import org.polyfrost.vanillahud.hud.ExperienceBarHud
+import org.polyfrost.vanillahud.hud.ExperienceLevelHud
+import org.polyfrost.vanillahud.hud.HealthHud
+import org.polyfrost.vanillahud.hud.HeldItemTooltipHud
+import org.polyfrost.vanillahud.hud.HotbarHud
+import org.polyfrost.vanillahud.hud.HungerHud
+import org.polyfrost.vanillahud.hud.RotatableHud
+import org.polyfrost.vanillahud.hud.StatRows
+import org.polyfrost.vanillahud.hud.VanillaHud
+import org.polyfrost.vanillahud.render.HudTransform
+import org.polyfrost.vanillahud.util.ForceDefaultPosition
+import org.polyfrost.vanillahud.util.ProfileStateFiles
+import java.nio.file.Files
+
+class DockedBarsTest {
+    companion object {
+        private val SIDES = listOf(RotatableHud.LEFT, RotatableHud.TOP, RotatableHud.RIGHT)
+        private val SCREENS = listOf(320 to 240, 427 to 240, 641 to 361, 1920 to 1080)
+
+        @JvmStatic
+        @BeforeAll
+        fun boot() {
+            TestBootstrap.run()
+            TitlePositionTest.clearStoredTrees()
+            ForceDefaultPosition.invalidate()
+        }
+    }
+
+    private val made = ArrayList<VanillaHud>()
+
+    @AfterEach
+    fun release() {
+        HudManager.activeInstances.removeAll(made)
+        made.clear()
+        editing(false)
+        VanillaHudApi.clear()
+        StatRows.healthRowsOverride = null
+        StatRows.mountRowsOverride = null
+        HudTransform.resetFrame()
+        Files.deleteIfExists(ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED))
+        ForceDefaultPosition.invalidate()
+    }
+
+    private fun <T : VanillaHud> fresh(hud: T): T {
+        HudManager.activeInstances.removeAll { it::class == hud::class }
+        ConfigManager.active().delete("huds/${hud.id}")
+        // make() returns a new instance of the hud's own class
+        @Suppress("UNCHECKED_CAST")
+        val instance = hud.make() as T
+        instance.useGuiScale = true
+        instance.customScale = 1f
+        HudManager.activeInstances.add(instance)
+        made.add(instance)
+        return instance
+    }
+
+    /** reads the drop in creative from here, since there is no player to ask */
+    private class NameHud : HeldItemTooltipHud() {
+        var drop = 0f
+        override val vanillaDrop get() = drop
+    }
+
+    private inner class Cluster(w: Int = 640, h: Int = 360) {
+        val hotbar = fresh(HotbarHud())
+        val xp = fresh(ExperienceBarHud())
+        val level = fresh(ExperienceLevelHud())
+        val health = fresh(HealthHud())
+        val armor = fresh(ArmorHud())
+        val hunger = fresh(HungerHud())
+        val air = fresh(AirHud())
+        val name = fresh(NameHud())
+        val bars: List<VanillaHud> = listOf(xp, level, health, armor, hunger, air, name)
+
+        init {
+            screen(w, h)
+            (bars + hotbar).forEach { it.queueForceDefault() }
+            repeat(2) { pass() }
+        }
+
+        fun places() = bars.map { it.x to it.y }
+    }
+
+    private fun screen(w: Int, h: Int) {
+        HudManager.guiScreenWidth = w.toFloat()
+        HudManager.guiScreenHeight = h.toFloat()
+        pass()
+    }
+
+    /** one client tick and the frame after it */
+    private fun pass() {
+        ForceDefaultPosition.tick()
+        VanillaHud.refreshAll()
+        made.forEach { it.reseedDefaultForScreen() }
+    }
+
+    private fun dock(hud: RotatableHud, side: Int) {
+        checkNotNull(hud.tree).getProp("side").setAs(side)
+    }
+
+    private fun drag(hud: VanillaHud, dx: Float, dy: Float) {
+        editing(true)
+        val x = hud.x + dx
+        val y = hud.y + dy
+        hud.x = x
+        hud.y = y
+        pass()
+        editing(false)
+    }
+
+    // previews like the editor does, which itself asks for the current world
+    private fun editing(open: Boolean) {
+        HudManager::class.java.getDeclaredField("isConfigUiOpen").apply { isAccessible = true }.setBoolean(null, open)
+    }
+
+    private fun assertPlaces(expected: List<Pair<Float, Float>>, cluster: Cluster, what: String) = assertPlaces(expected, cluster.bars, what)
+
+    private fun assertPlaces(expected: List<Pair<Float, Float>>, bars: List<VanillaHud>, what: String) {
+        for ((bar, at) in bars.zip(expected)) {
+            // the item name hangs from the hotbar with its shadow, a pixel above the place vanilla draws it at
+            val slack = if (bar is HeldItemTooltipHud) 1f else 0.01f
+            assertEquals(at.first, bar.x, slack, "${bar.title} x $what")
+            assertEquals(at.second, bar.y, slack, "${bar.title} y $what")
+        }
+    }
+
+    @Test
+    fun `the bars keep their usual place while the hotbar is docked to another side`() {
+        val c = Cluster()
+        for ((w, h) in SCREENS) {
+            screen(w, h)
+            val usual = c.places()
+            for (side in SIDES) {
+                dock(c.hotbar, side)
+                assertPlaces(usual, c, "right after docking to side $side on ${w}x$h")
+                repeat(3) { pass() }
+                assertPlaces(usual, c, "docked to side $side on ${w}x$h")
+                assertEquals(if (side == RotatableHud.RIGHT) w - 22f else if (side == RotatableHud.LEFT) 0f else w / 2 - 91f, c.hotbar.x, 0.5f)
+
+                dock(c.hotbar, RotatableHud.BOTTOM)
+                repeat(3) { pass() }
+                assertPlaces(usual, c, "back from side $side on ${w}x$h")
+                assertSame(c.hotbar, c.xp.anchorParent)
+                assertSame(c.hotbar, c.name.anchorParent)
+                assertTrue(c.bars.all { it.onDefaultAnchor }, "every bar counts as unmoved again")
+            }
+        }
+    }
+
+    @Test
+    fun `the bars follow the screen while the hotbar is docked`() {
+        val c = Cluster()
+        val usual = SCREENS.associateWith { (w, h) ->
+            screen(w, h)
+            c.places()
+        }
+        dock(c.hotbar, RotatableHud.TOP)
+        for ((at, places) in usual) {
+            screen(at.first, at.second)
+            assertPlaces(places, c, "docked on ${at.first}x${at.second}")
+        }
+    }
+
+    @Test
+    fun `bars go to their usual place when the hotbar was moved before it was docked`() {
+        val c = Cluster()
+        val usual = c.places()
+        drag(c.hotbar, -100f, -200f)
+        val moved = c.places()
+        assertEquals(usual[0].second - 200f, moved[0].second, 0.01f)
+
+        dock(c.hotbar, RotatableHud.LEFT)
+        repeat(2) { pass() }
+        assertPlaces(usual, c, "docked")
+
+        dock(c.hotbar, RotatableHud.BOTTOM)
+        repeat(2) { pass() }
+        assertPlaces(moved, c, "undocked")
+    }
+
+    @Test
+    fun `moving the hotbar to an edge by hand never lets go of the bars`() {
+        val c = Cluster()
+        val usual = c.places()
+        val startX = c.hotbar.x
+        val startY = c.hotbar.y
+        for ((x, y) in listOf(0f to 0f, 1f to 0f, 0f to 3f, 458f to 0f, 229f to 1f, 0f to 338f, 229f to 170f)) {
+            drag(c.hotbar, x - c.hotbar.x, y - c.hotbar.y)
+            repeat(2) { pass() }
+            assertPlaces(usual.map { it.first + x - startX to it.second + y - startY }, c, "with the hotbar at $x, $y")
+            assertSame(c.hotbar, c.xp.anchorParent)
+        }
+    }
+
+    @Test
+    fun `a bar the player moved stays where it is and hangs from the hotbar again afterwards`() {
+        val c = Cluster()
+        drag(c.xp, 12f, -30f)
+        drag(c.name, -40f, -50f)
+        val moved = c.places()
+        val offsets = listOf(c.xp, c.name).map { it.anchorOffsetX to it.anchorOffsetY }
+
+        for (side in SIDES) {
+            dock(c.hotbar, side)
+            assertPlaces(moved, c, "right after docking to side $side")
+            repeat(3) { pass() }
+            assertPlaces(moved, c, "docked to side $side")
+
+            dock(c.hotbar, RotatableHud.BOTTOM)
+            repeat(3) { pass() }
+            assertPlaces(moved, c, "back from side $side")
+            assertSame(c.hotbar, c.xp.anchorParent)
+            assertEquals(offsets, listOf(c.xp, c.name).map { it.anchorOffsetX to it.anchorOffsetY })
+        }
+
+        drag(c.hotbar, 5f, -7f)
+        assertPlaces(moved.map { it.first + 5f to it.second - 7f }, c, "after moving the hotbar")
+    }
+
+    @Test
+    fun `a bar moved while the hotbar is docked stays there afterwards`() {
+        val c = Cluster()
+        drag(c.xp, 12f, -30f)
+        dock(c.hotbar, RotatableHud.TOP)
+        pass()
+        drag(c.xp, 7f, -11f)
+        val moved = c.places()
+
+        dock(c.hotbar, RotatableHud.BOTTOM)
+        repeat(2) { pass() }
+        assertPlaces(moved, c, "undocked")
+    }
+
+    @Test
+    fun `a moved bar reset while the hotbar is docked goes back to hanging from it as usual`() {
+        val c = Cluster()
+        val usual = c.places()
+        drag(c.xp, 12f, -30f)
+        dock(c.hotbar, RotatableHud.TOP)
+        pass()
+        resetHudPosition(c.xp)
+        repeat(2) { pass() }
+        assertPlaces(usual, c, "reset while docked")
+
+        dock(c.hotbar, RotatableHud.BOTTOM)
+        repeat(2) { pass() }
+        assertPlaces(usual, c, "undocked")
+        assertTrue(c.xp.onDefaultAnchor)
+    }
+
+    @Test
+    fun `bars an earlier version left hanging from a docked hotbar are put back`() {
+        val c = Cluster()
+        val usual = c.places()
+        val customized = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
+        Files.createDirectories(customized.parent)
+        Files.write(customized, listOf("vanillahud-experience.json", "vanillahud-itemtooltip.json"))
+        ForceDefaultPosition.invalidate()
+        // what loading the saved profile does: the side is set without anything being told
+        c.hotbar.side = RotatableHud.TOP
+
+        repeat(3) { pass() }
+        assertPlaces(usual, c, "after the update")
+        assertEquals(emptyList<String>(), Files.readAllLines(customized), "they don't count as moved by the player")
+    }
+
+    @Test
+    fun `a bar the player placed next to a docked hotbar stays there`() {
+        val c = Cluster()
+        dock(c.hotbar, RotatableHud.TOP)
+        repeat(2) { pass() }
+        editing(true)
+        c.xp.anchorTo(c.hotbar, HudAnchor.Bottom, HudAnchor.Top)
+        repeat(2) { pass() }
+        assertSame(c.hotbar, c.xp.anchorParent, "picking the hotbar as the anchor is the player's choice")
+        screen(700, 400)
+        screen(640, 360)
+        assertSame(c.hotbar, c.xp.anchorParent, "also after a resize")
+        editing(false)
+        drag(c.xp, 0f, 24f - c.xp.y)
+        repeat(2) { pass() }
+        assertSame(c.hotbar, c.xp.anchorParent)
+        assertEquals(24f, c.xp.y, 0.01f)
+        assertEquals(24f - 10f, c.health.y, 0.01f, "the hearts follow the experience bar")
+
+        drag(c.hotbar, 3f, 40f)
+        screen(800, 450)
+        assertSame(c.hotbar, c.xp.anchorParent)
+        assertEquals(64f, c.xp.y, 0.01f, "and it still follows the hotbar")
+    }
+
+    @Test
+    fun `docking the experience bar on its own leaves the bars above it at the bottom`() {
+        val c = Cluster()
+        val usual = c.places()
+        for (side in SIDES) {
+            dock(c.xp, side)
+            repeat(2) { pass() }
+            assertPlaces(usual.drop(1), c.bars.drop(1), "with the experience bar on side $side")
+            // as far from that edge as it usually is from the bottom, past the place of the hotbar
+            when (side) {
+                RotatableHud.LEFT -> assertEquals(24f, c.xp.x, 0.01f)
+                RotatableHud.TOP -> assertEquals(24f, c.xp.y, 0.01f)
+                RotatableHud.RIGHT -> assertEquals(640f - 24f - 5f, c.xp.x, 0.01f)
+            }
+            dock(c.xp, RotatableHud.BOTTOM)
+            repeat(2) { pass() }
+            assertPlaces(usual, c, "back from side $side")
+        }
+    }
+
+    @Test
+    fun `a bar can be docked next to the docked hotbar in either order`() {
+        val c = Cluster()
+        dock(c.hotbar, RotatableHud.TOP)
+        dock(c.xp, RotatableHud.TOP)
+        repeat(2) { pass() }
+        assertEquals(24f, c.xp.y, 0.01f, "hotbar first")
+
+        dock(c.hotbar, RotatableHud.BOTTOM)
+        dock(c.xp, RotatableHud.BOTTOM)
+        repeat(2) { pass() }
+        dock(c.xp, RotatableHud.TOP)
+        dock(c.hotbar, RotatableHud.TOP)
+        repeat(2) { pass() }
+        assertEquals(24f, c.xp.y, 0.01f, "experience bar first")
+    }
+
+    @Test
+    fun `extra rows still stack upwards from the usual place`() {
+        val c = Cluster()
+        StatRows.healthRowsOverride = 3
+        StatRows.mountRowsOverride = 2
+        repeat(2) { pass() }
+        val usual = c.places()
+        dock(c.hotbar, RotatableHud.TOP)
+        repeat(2) { pass() }
+        assertPlaces(usual, c, "with extra rows")
+        StatRows.healthRowsOverride = 1
+        StatRows.mountRowsOverride = 1
+        repeat(2) { pass() }
+        val single = c.places()
+        dock(c.hotbar, RotatableHud.BOTTOM)
+        repeat(2) { pass() }
+        assertPlaces(single, c, "undocked with single rows")
+    }
+
+    @Test
+    fun `the item name still drops in creative`() {
+        val c = Cluster()
+        for (moved in listOf(false, true)) {
+            if (moved) drag(c.name, 30f, -40f)
+            val survival = c.places()
+            c.name.drop = 14f
+            repeat(2) { pass() }
+            val creative = c.places()
+            assertEquals(survival.last().second + 14f, creative.last().second, 0.01f)
+
+            dock(c.hotbar, RotatableHud.TOP)
+            repeat(2) { pass() }
+            assertPlaces(creative, c, "docked in creative")
+            c.name.drop = 0f
+            repeat(2) { pass() }
+            if (!moved) assertPlaces(survival, c, "docked in survival")
+            dock(c.hotbar, RotatableHud.BOTTOM)
+            repeat(2) { pass() }
+            assertPlaces(survival, c, "undocked in survival")
+        }
+    }
+
+    @Test
+    fun `previews and elements drawn as vanilla change nothing about the places`() {
+        val c = Cluster()
+        val usual = c.places()
+        dock(c.hotbar, RotatableHud.LEFT)
+        pass()
+        editing(true)
+        repeat(2) { pass() }
+        assertPlaces(usual, c, "in a preview")
+        editing(false)
+        for (hud in listOf(c.hotbar, c.xp)) {
+            VanillaHudApi.setDrawnAsVanilla(hud.hudId, true)
+            repeat(2) { pass() }
+            assertPlaces(usual, c, "with ${hud.title} drawn as vanilla")
+            VanillaHudApi.clear()
+        }
+        repeat(2) { pass() }
+        assertPlaces(usual, c, "afterwards")
+    }
+}

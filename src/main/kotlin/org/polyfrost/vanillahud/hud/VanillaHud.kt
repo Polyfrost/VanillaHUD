@@ -22,6 +22,7 @@ import org.polyfrost.compose.layout.PolyAlign
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.config.v1.annotations.Include
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.hud.v1.ExternalPlacement
 import org.polyfrost.oneconfig.api.hud.v1.Font
@@ -279,6 +280,7 @@ abstract class VanillaHud(
 
     private fun noteUserMove() {
         if (tree != null && !HudManager.isSystemPosition && previewing()) {
+            anchorOnHold = false
             movedByUser = true
             refreshDetection()
         }
@@ -404,8 +406,16 @@ abstract class VanillaHud(
         forcePending = false
     }
 
-    /** the HUD this one follows until the user moves it, as the status bars follow the hotbar in vanilla */
-    protected open val defaultAnchorTarget: VanillaHud? get() = null
+    /** the HUD below this one in vanilla */
+    protected open val homeAnchorTarget: VanillaHud? get() = null
+
+    /** the HUD this one follows until the user moves it, none while either is docked to another side than the bottom */
+    private val defaultAnchorTarget: VanillaHud?
+        get() = homeAnchorTarget?.takeIf { quarterTurns == 0 && it.quarterTurns == 0 }
+
+    /** set while [homeAnchorTarget] is docked for a HUD the user moved, whose anchor offset waits for the target to come back */
+    @Include
+    var anchorOnHold = false
 
     /** true while this HUD holds its default anchor, false once the user anchors it by hand */
     val onDefaultAnchor: Boolean
@@ -451,8 +461,19 @@ abstract class VanillaHud(
      * leaves a dragged offset in place. A stored position back on its default is how a reset shows up.
      */
     open fun restoreDefaultAnchor() {
-        val target = defaultAnchorTarget?.takeIf { it.tree != null } ?: return
-        if (tree == null || !positionSchemaReady || !matchesDefaultPosition(fallback = false)) return
+        val home = homeAnchorTarget?.takeIf { it.tree != null } ?: return
+        if (tree == null || !positionSchemaReady) return
+        if (anchorOnHold && home.quarterTurns == 0) resumeAnchor(home)
+        val target = defaultAnchorTarget
+        if (target == null) {
+            if (anchorParent === home && hangsAsUsual(home)) {
+                placeOnDefault()
+                // earlier versions listed it as moved by the user, which the tick takes back after a look at its place
+                movedByUser = true
+            }
+            return
+        }
+        if (!matchesDefaultPosition(fallback = false)) return
         if (isAnchored && anchorParent !== target) return
         val w = HudManager.guiScreenWidth.toInt()
         val h = HudManager.guiScreenHeight.toInt()
@@ -463,12 +484,61 @@ abstract class VanillaHud(
         holdDefaultAnchor(target, w, h)
     }
 
+    /** whether this HUD hangs from [target] the way it does until the user moves it, which docking either doesn't change */
+    private fun hangsAsUsual(target: VanillaHud): Boolean {
+        if (anchorPoint != defaultAnchorTargetPoint || selfAnchorPoint != defaultAnchorPoint) return false
+        val w = HudManager.guiScreenWidth.toInt()
+        val h = HudManager.guiScreenHeight.toInt()
+        val offsetX = ForeignTransform.anchorOffset(
+            vanillaOriginX(w, h), unrotatedWidth, defaultAnchorPoint.fractionX(),
+            target.vanillaOriginX(w, h), target.unrotatedWidth, defaultAnchorTargetPoint.fractionX(),
+        )
+        val offsetY = ForeignTransform.anchorOffset(
+            vanillaOriginY(w, h), unrotatedHeight, defaultAnchorPoint.fractionY(),
+            target.vanillaOriginY(w, h), target.unrotatedHeight, defaultAnchorTargetPoint.fractionY(),
+        )
+        return abs(anchorOffsetX - offsetX) < 1f && abs(anchorOffsetY - offsetY) < 1f
+    }
+
+    /** lets go of [target], which was just docked to another side, before it takes this HUD along */
+    internal fun leaveDocked(target: VanillaHud) {
+        if (tree == null || !positionSchemaReady || homeAnchorTarget !== target || anchorParent !== target) return
+        if (pinned || hangsAsUsual(target)) {
+            placeOnDefault()
+            return
+        }
+        val offsetX = anchorOffsetX
+        val offsetY = anchorOffsetY
+        val self = selfAnchorPoint
+        positionRevision++
+        withSystemPosition { clearAnchor() }
+        anchorOffsetX = offsetX
+        anchorOffsetY = offsetY
+        selfAnchorPoint = self
+        anchorOnHold = true
+    }
+
+    private fun resumeAnchor(target: VanillaHud) {
+        anchorOnHold = false
+        if (isAnchored || matchesDefaultPosition(fallback = false)) return
+        val offsetX = anchorOffsetX
+        val offsetY = anchorOffsetY
+        positionRevision++
+        withSystemPosition { anchorTo(target, anchorPoint, selfAnchorPoint) }
+        anchorOffsetX = offsetX
+        anchorOffsetY = offsetY
+    }
+
     fun applyForceDefault() {
         if (!forcePending || tree == null || !positionSchemaReady) return
         if (!pinned || (isAnchored && !onDefaultAnchor)) {
             forcePending = false
             return
         }
+        placeOnDefault()
+    }
+
+    private fun placeOnDefault() {
         val w = HudManager.guiScreenWidth.toInt()
         val h = HudManager.guiScreenHeight.toInt()
         if (w <= 0 || h <= 0) return

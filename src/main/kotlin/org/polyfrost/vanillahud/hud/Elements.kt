@@ -285,6 +285,19 @@ abstract class RotatableHud(hudId: String, title: String) : VanillaHud(hudId, ti
     @Switch(title = "Reverse Direction", description = "Reverse the order of the element's contents.")
     var reverseDirection = false
 
+    override fun addCallbacks(tree: Tree) {
+        super.addCallbacks(tree)
+        tree.getProp("side").addCallback {
+            if (quarterTurns != BOTTOM) releaseBars()
+            false
+        }
+    }
+
+    private fun releaseBars() {
+        val huds = HudManager.activeInstances
+        for (i in 0 until huds.size) (huds[i] as? VanillaHud)?.leaveDocked(this)
+    }
+
     protected abstract val homeAnchorX: Float
     protected abstract val homeAnchorY: Float
 
@@ -425,12 +438,6 @@ private inline fun <reified T : Hud> activeOf(): T? {
     return null
 }
 
-/** the active [T] this bar hangs from, unless either of them is rotated since a rotated bar docks to its own screen edge */
-private inline fun <reified T : RotatableHud> RotatableHud.dockedTo(): T? {
-    if (quarterTurns != RotatableHud.BOTTOM) return null
-    return activeOf<T>()?.takeIf { it.quarterTurns == RotatableHud.BOTTOM }
-}
-
 private fun statusBarsShown() = mc.gameMode?.canHurtPlayer() == true
 private fun experienceShown() = mc.gameMode?.hasExperience() == true
 
@@ -498,7 +505,7 @@ abstract class StatBarHud(
     override val homeAnchorY get() = 1f
 
     // the bottom corner on the side it sits hangs from the matching top corner of what is below it
-    abstract override val defaultAnchorTarget: VanillaHud?
+    abstract override val homeAnchorTarget: VanillaHud?
 
     override val defaultAnchorPoint get() = if (rightSide) HudAnchor.BottomRight else HudAnchor.BottomLeft
     override val defaultAnchorTargetPoint get() = if (rightSide) HudAnchor.TopRight else HudAnchor.TopLeft
@@ -522,7 +529,7 @@ class HealthHud : StatBarHud("vanillahud-health.json", "Health", StatBarHud.ALIG
     override fun rise() = StatRows.healthRise(previewing)
     override fun stack() = StatRows.healthRise(previewing)
 
-    override val defaultAnchorTarget: VanillaHud? get() = dockedTo<ExperienceBarHud>()
+    override val homeAnchorTarget: VanillaHud? get() = activeOf<ExperienceBarHud>()
 }
 
 class ArmorHud : StatBarHud("vanillahud-armor.json", "Armor", StatBarHud.ALIGN_LEFT, rightSide = false, aboveFirstRow = true) {
@@ -535,7 +542,7 @@ class ArmorHud : StatBarHud("vanillahud-armor.json", "Armor", StatBarHud.ALIGN_L
     override fun rise() = StatRows.healthRise(previewing)
     override fun stack() = 0f
 
-    override val defaultAnchorTarget: VanillaHud? get() = dockedTo<HealthHud>()
+    override val homeAnchorTarget: VanillaHud? get() = activeOf<HealthHud>()
 }
 
 /** Whether Hunger's slot is drawn: its food, or the mount's hearts that take its place. */
@@ -566,7 +573,7 @@ class HungerHud : StatBarHud("vanillahud-hunger.json", "Hunger", StatBarHud.ALIG
     //? if >=1.21.6
     override fun drawsPart(part: Int, asked: Boolean) = if (part == 0) asked else StatRows.mountRows() > 0
 
-    override val defaultAnchorTarget: VanillaHud? get() = dockedTo<ExperienceBarHud>()
+    override val homeAnchorTarget: VanillaHud? get() = activeOf<ExperienceBarHud>()
 }
 
 class AirHud : StatBarHud("vanillahud-air.json", "Air", StatBarHud.ALIGN_RIGHT, rightSide = true, aboveFirstRow = true) {
@@ -592,7 +599,7 @@ class AirHud : StatBarHud("vanillahud-air.json", "Air", StatBarHud.ALIGN_RIGHT, 
     *///?}
     override fun stack() = 0f
 
-    override val defaultAnchorTarget: VanillaHud? get() = dockedTo<HungerHud>()
+    override val homeAnchorTarget: VanillaHud? get() = activeOf<HungerHud>()
 }
 
 class ExperienceBarHud : RotatableHud("vanillahud-experience.json", "Experience Bar") {
@@ -622,7 +629,7 @@ class ExperienceBarHud : RotatableHud("vanillahud-experience.json", "Experience 
     override val homeAnchorX get() = 0.5f
     override val homeAnchorY get() = 1f
 
-    override val defaultAnchorTarget: VanillaHud? get() = dockedTo<HotbarHud>()
+    override val homeAnchorTarget: VanillaHud? get() = activeOf<HotbarHud>()
     override val defaultAnchorPoint get() = HudAnchor.Bottom
     override val defaultAnchorTargetPoint get() = HudAnchor.Top
 }
@@ -648,7 +655,7 @@ class ExperienceLevelHud : RotatableHud("vanillahud-experience-level.json", "Exp
     override val homeAnchorX get() = 0.5f
     override val homeAnchorY get() = 1f
 
-    override val defaultAnchorTarget: VanillaHud? get() = dockedTo<ExperienceBarHud>()
+    override val homeAnchorTarget: VanillaHud? get() = activeOf<ExperienceBarHud>()
     override val defaultAnchorPoint get() = HudAnchor.Bottom
     override val defaultAnchorTargetPoint get() = HudAnchor.Top
 }
@@ -678,12 +685,11 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
     override val anchorX get() = 0.5f
     override val anchorY get() = 1f
 
-    override val defaultAnchorTarget: VanillaHud?
-        get() = activeHotbar()?.takeIf { it.quarterTurns == RotatableHud.BOTTOM }
+    override val homeAnchorTarget: VanillaHud? get() = activeHotbar()
     override val defaultAnchorPoint get() = HudAnchor.Bottom
     override val defaultAnchorTargetPoint get() = HudAnchor.Top
 
-    private val vanillaDrop get() = if (previewing || statusBarsShown()) 0f else 14f
+    protected open val vanillaDrop get() = if (previewing || statusBarsShown()) 0f else 14f
 
     // how much of vanilla's creative drop anchorOffsetY already holds, saved with it so a restart doesn't add it again
     @Include
@@ -691,7 +697,10 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
 
     override fun restoreDefaultAnchor() {
         val drop = vanillaDrop
-        if (drop != appliedDrop && isAnchored && !anchoredByHand) anchorOffsetY += drop - appliedDrop
+        if (drop != appliedDrop) {
+            if (isAnchored && !anchoredByHand || anchorOnHold) anchorOffsetY += drop - appliedDrop
+            else if (!isAnchored && pinned) queueForceDefault()
+        }
         appliedDrop = drop
         super.restoreDefaultAnchor()
     }
