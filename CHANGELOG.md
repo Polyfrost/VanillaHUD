@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed custom-font text, such as a server's scoreboard, drawing over chat, and on 1.21.11 and newer also over HUDs above it
 - Fixed other mods' features disappearing with a hidden HUD, such as Simple Voice Chat's icons with the status effects on 1.21.1
 
 ## [3.5.27] - 2026-12-24

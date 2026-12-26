@@ -2,6 +2,10 @@ package org.polyfrost.vanillahud.render
 
 //? if > 1.8.9 {
 import com.mojang.blaze3d.platform.NativeImage
+//? if <1.21.8 {
+/*import com.mojang.blaze3d.platform.GlConst
+import com.mojang.blaze3d.systems.RenderSystem
+*///?}
 import net.minecraft.client.gui.GuiGraphicsExtractor
 //? if <26.4 {
 /*import net.minecraft.client.renderer.texture.DynamicTexture
@@ -208,6 +212,8 @@ object HudCapture {
         var shown = ArrayList<Any>()
         var spare = ArrayList<Any>()
         val icons = ArrayList<McItemIconHandle>()
+
+        var hasDeferredText = false
     }
 
     private val layers = HashMap<Class<out VanillaHud>, Layer>()
@@ -321,6 +327,7 @@ object HudCapture {
             val held = !previewChanged && hud != null && gnetum && wouldDraw(hud)
             var ran = false
             var cleared = false
+            var deferred = false
             val parts = l.partList
             for (i in parts.indices) {
                 val p = parts[i]
@@ -346,7 +353,13 @@ object HudCapture {
                 }
                 p.ran = false
                 p.asked = false
-                if (p.shownTexts.isNotEmpty()) hasDeferredText = true
+                if (p.shownTexts.isNotEmpty()) deferred = true
+            }
+            if (deferred) hasDeferredText = true
+            // the replay only holds a slot for the text while there is some, so it's redrawn when that changes
+            if (deferred != l.hasDeferredText) {
+                l.hasDeferredText = deferred
+                hud?.capturedDrawsChanged()
             }
             if (held && !ran && !cleared) continue
             val done = l.spare.also { it.clear() }
@@ -432,6 +445,7 @@ object HudCapture {
             l.previous.clear()
             l.shown.clear()
             l.spare.clear()
+            l.hasDeferredText = false
             if (hadDraws) l.hud?.capturedDrawsChanged()
         }
     }
@@ -506,20 +520,48 @@ object HudCapture {
         return true
     }
 
+    //? if >=1.21.8 {
+    /** takes the text states [submitText] hands to the game, set by the owner of the GUI render state */
+    @JvmField
+    var textSink: Consumer<Any>? = null
+
+    private fun submitText(l: Layer) {
+        if (l.hud?.isDrawnAsVanilla != false) return
+        val sink = textSink ?: return
+        val parts = l.partList
+        for (i in parts.indices) {
+            val texts = parts[i].shownTexts
+            for (j in texts.indices) sink.accept(texts[j])
+        }
+    }
+    //?} elif > 1.8.9 {
+    /*private var drewUnderChat = false
+
+    /** draws the deferred text of the HUDs under chat, or later of all the ones that didn't get drawn there */
     @JvmStatic
-    fun <T> forEachDeferredText(action: Consumer<T>) {
+    fun drawDeferredText(graphics: GuiGraphicsExtractor, underChat: Boolean) {
+        val skipUnder = !underChat && drewUnderChat
+        drewUnderChat = underChat
+        var drew = false
         for (l in layers.values) {
             val hud = l.hud ?: continue
-            if (hud.isDrawnAsVanilla) continue
+            if (hud.isDrawnAsVanilla || underChat && !hud.drawsUnderChat || skipUnder && hud.drawsUnderChat) continue
             val parts = l.partList
             for (i in parts.indices) {
                 val texts = parts[i].shownTexts
-                // the deferred texts are the version's own text state, which is what every caller asks for
-                @Suppress("UNCHECKED_CAST")
-                for (j in texts.indices) action.accept(texts[j] as T)
+                for (j in texts.indices) {
+                    // deferText only gets these callbacks on versions without a GUI render state
+                    @Suppress("UNCHECKED_CAST")
+                    (texts[j] as Consumer<GuiGraphicsExtractor>).accept(graphics)
+                    drew = true
+                }
             }
         }
+        if (!drew) return
+        graphics.flush()
+        RenderSystem.clear(GlConst.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX)
     }
+    *///?}
 
     fun end() {
         //? if = 1.8.9
@@ -1587,6 +1629,9 @@ object HudCapture {
                 painting(layer, hud, x, y, captureFit(source, hud, width, height)) {
                     replay(ops, 0, ops.size) { op, n -> layer.icons.getOrNull(n)?.let { drawIcon(source, it, op, layer.shownScale) } }
                 }
+                // runs each time the HUD layer is submitted, so the game's own text lands right above this HUD
+                //? if >=1.21.8
+                if (layer.hasDeferredText && layer.hud === hud) renderer.live { submitText(layer) }
             }
         }
     }
