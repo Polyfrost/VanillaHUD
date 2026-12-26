@@ -299,6 +299,16 @@ abstract class RotatableHud(hudId: String, title: String) : VanillaHud(hudId, ti
         }
     }
 
+    // set by the migrator, earlier versions left the bars above hanging from a docked one
+    @Include
+    var leftBarsHanging = false
+
+    internal fun releaseHangingBars() {
+        if (!leftBarsHanging || HudManager.guiScreenWidth <= 0f) return
+        leftBarsHanging = false
+        leaveForSide()
+    }
+
     private var measuredTurns: Int? = null
 
     protected abstract val homeAnchorX: Float
@@ -395,8 +405,6 @@ class HotbarHud : RotatableHud("vanillahud-hotbar.json", "Hotbar") {
 private val VanillaHud.screenRight get() = x + boxWidth * frameScale
 
 private const val TEXT_GAP = 2f
-
-private const val CREATIVE_DROP = 14f
 
 private const val VANILLA_BACKDROP_BOTTOM = 11f
 private const val VANILLA_BACKDROP_MARGIN = 2f
@@ -694,9 +702,7 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
     override val defaultAnchorPoint get() = HudAnchor.Bottom
     override val defaultAnchorTargetPoint get() = HudAnchor.Top
 
-    protected open val vanillaDrop get() = if (previewing || statusBarsShown()) 0f else CREATIVE_DROP
-
-    override val dropInOtherMode get() = CREATIVE_DROP - 2f * vanillaDrop
+    protected open val vanillaDrop get() = if (previewing || statusBarsShown()) 0f else 14f
 
     // how much of vanilla's creative drop anchorOffsetY already holds, saved with it so a restart doesn't add it again
     @Include
@@ -705,7 +711,7 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
     override fun restoreDefaultAnchor() {
         val drop = vanillaDrop
         if (drop != appliedDrop) {
-            if (isAnchored && !anchoredByHand || anchorOnHold) anchorOffsetY += drop - appliedDrop
+            if (isAnchored && anchorParent === homeAnchorTarget || anchorOnHold) anchorOffsetY += drop - appliedDrop
             else if (!isAnchored && pinned) queueForceDefault()
         }
         appliedDrop = drop

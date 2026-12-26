@@ -10,7 +10,7 @@ import kotlin.math.abs
 
 // HOPEFULLY fixes old hud configs
 object HudConfigMigrator {
-    private const val SCHEMA_VERSION = 19
+    private const val SCHEMA_VERSION = 20
 
     private const val CUSTOM_SCOREBOARD_FILE = "vanillahud-customscoreboard.json"
 
@@ -148,6 +148,7 @@ object HudConfigMigrator {
         if (from in 9..16) restoreHotbarShadow(folder)
         if (from < 18) reseedStrandedBars(folder)
         if (from < 19) moveHotbarTextScale(folder)
+        if (from < 20) flagHangingBars(folder)
 
         writeStamp(ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION))
     }
@@ -456,6 +457,21 @@ object HudConfigMigrator {
                 continue
             }
             unmarkCustomized(folder, file)
+        }
+    }
+
+    // the bars above a docked one stayed attached to it, which it can only change once it is loaded
+    internal fun flagHangingBars(folder: Path) {
+        val hudsDir = folder.resolve("huds")
+        for (file in SPLIT_FROM_HOTBAR.keys + HOTBAR_FILE) {
+            val path = hudsDir.resolve(file)
+            try {
+                val obj = readObject(path) ?: continue
+                if ((obj.get("side")?.asInt ?: 0) == 0) continue
+                obj.addProperty("leftBarsHanging", true)
+                writeObject(path, obj)
+            } catch (_: Throwable) {
+            }
         }
     }
 

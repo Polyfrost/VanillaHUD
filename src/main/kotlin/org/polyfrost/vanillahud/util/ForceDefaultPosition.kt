@@ -2,6 +2,7 @@ package org.polyfrost.vanillahud.util
 
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.vanillahud.hud.RotatableHud
 import org.polyfrost.vanillahud.hud.VanillaHud
 import java.nio.file.Files
 import java.nio.file.Path
@@ -78,7 +79,7 @@ object ForceDefaultPosition {
         }
     }
 
-    private fun unmarkCustomized(hud: VanillaHud) {
+    internal fun unmarkCustomized(hud: VanillaHud) {
         unwritten.remove(hud.hudId)
         val state = customized ?: return
         if (state.ids.remove(hud.hudId)) write(state)
@@ -114,6 +115,8 @@ object ForceDefaultPosition {
             if (customized(hud) != false) continue
             if (forced.add(hud.hudId)) hud.queueForceDefault()
         }
+        // only now do all offsets match the current game mode
+        for (i in 0 until huds.size) (huds[i] as? RotatableHud)?.releaseHangingBars()
     }
 
     private fun read(): Customized? = try {

@@ -466,19 +466,7 @@ abstract class VanillaHud(
         // only a reset puts it back on its default, see [setApartFromDefault]
         if (anchorOnHold && matchesDefaultPosition(fallback = false)) anchorOnHold = false
         if (anchorOnHold && !home.offItsPlace) resumeAnchor(home)
-        val target = defaultAnchorTarget
-        if (target == null) {
-            if (anchorParent !== home) return
-            // earlier versions took the bars along
-            if (hangsAsUsual(home, dropInOtherMode)) {
-                placeOnDefault()
-                // they also listed it as moved by the user, which the tick takes back after a look at its place
-                movedByUser = true
-            } else if (leavesScreen()) {
-                hold { anchorTargetId = "" }
-            }
-            return
-        }
+        val target = defaultAnchorTarget ?: return
         if (!matchesDefaultPosition(fallback = false)) return
         if (isAnchored && anchorParent !== target) return
         val w = HudManager.guiScreenWidth.toInt()
@@ -493,14 +481,11 @@ abstract class VanillaHud(
     // whether this HUD or one below it is docked to another side than the bottom
     private val offItsPlace: Boolean get() = quarterTurns != 0 || homeAnchorTarget?.offItsPlace == true
 
-    // how much lower the game draws this in the other game mode, for which an anchor offset may have been saved
-    protected open val dropInOtherMode: Float get() = 0f
-
     private fun leavesScreen(): Boolean =
         x < -1f || y < -1f || x + scaledWidth > HudManager.guiScreenWidth + 1f || y + scaledHeight > HudManager.guiScreenHeight + 1f
 
     // whether this HUD hangs from target the way it does until the user moves it, which docking either doesn't change
-    private fun hangsAsUsual(target: VanillaHud, drop: Float = 0f): Boolean {
+    private fun hangsAsUsual(target: VanillaHud): Boolean {
         if (anchorPoint != defaultAnchorTargetPoint || selfAnchorPoint != defaultAnchorPoint) return false
         val w = HudManager.guiScreenWidth.toInt()
         val h = HudManager.guiScreenHeight.toInt()
@@ -512,8 +497,7 @@ abstract class VanillaHud(
             vanillaOriginY(w, h), unrotatedHeight, defaultAnchorPoint.fractionY(),
             target.vanillaOriginY(w, h), target.unrotatedHeight, defaultAnchorTargetPoint.fractionY(),
         )
-        val offY = anchorOffsetY - offsetY * appliedForeignScale
-        return abs(anchorOffsetX - offsetX * appliedForeignScale) < 1f && (abs(offY) < 1f || abs(offY - drop) < 1f)
+        return abs(anchorOffsetX - offsetX * appliedForeignScale) < 1f && abs(anchorOffsetY - offsetY * appliedForeignScale) < 1f
     }
 
     // for the bars that hang from this one where the game stacks them
@@ -531,29 +515,29 @@ abstract class VanillaHud(
             if (bar.pinned || bar.hangsAsUsual(this)) bar.returnToDefault() else bar.holdPlace()
         }
         val home = homeAnchorTarget
-        if (home != null && anchorParent === home && pinned) placeOnDefault()
+        if (home != null && anchorParent === home && (pinned || hangsAsUsual(home))) returnToDefault()
     }
 
     // goes to the usual place without taking along the bars above that the user moved
     private fun returnToDefault() {
         val (dx, dy) = defaultPosition()
-        if (abs(x - dx) > 0.5f || abs(y - dy) > 0.5f) holdMovedAbove()
+        if (abs(x - dx) > 0.01f || abs(y - dy) > 0.01f) holdMovedAbove()
         placeOnDefault()
+        ForceDefaultPosition.unmarkCustomized(this)
     }
 
     private fun holdMovedAbove() {
         forEachBarAbove { bar -> if (bar.pinned || bar.hangsAsUsual(this)) bar.holdMovedAbove() else bar.holdPlace() }
     }
 
-    private fun holdPlace() = hold { clearAnchor() }
-
     // detaches this but keeps its offset
-    private fun hold(detach: () -> Unit) {
+    private fun holdPlace() {
         val offsetX = anchorOffsetX
         val offsetY = anchorOffsetY
         val self = selfAnchorPoint
         positionRevision++
-        withSystemPosition(detach)
+        // a docked hotbar that took this off the screen, as in earlier versions, left the stored place alone
+        withSystemPosition { if (leavesScreen()) anchorTargetId = "" else clearAnchor() }
         anchorOffsetX = offsetX
         anchorOffsetY = offsetY
         selfAnchorPoint = self

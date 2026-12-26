@@ -123,6 +123,12 @@ class DockedBarsTest {
         checkNotNull(hud.tree).getProp("side").setAs(side)
     }
 
+    // what loading a profile saved by an earlier version does: the side is set without anything being told
+    private fun loadDocked(hud: RotatableHud, side: Int) {
+        hud.side = side
+        hud.leftBarsHanging = true
+    }
+
     private fun drag(hud: VanillaHud, dx: Float, dy: Float) {
         editing(true)
         val x = hud.x + dx
@@ -311,6 +317,20 @@ class DockedBarsTest {
     }
 
     @Test
+    fun `moved bars stay on odd screen widths too`() {
+        val c = Cluster(427, 240)
+        editing(true)
+        c.hotbar.setAbsolutePosition(c.hotbar.x - 1f, c.hotbar.y)
+        editing(false)
+        pass()
+        drag(c.health, 12f, -30f)
+        val x = c.health.x
+        dock(c.hotbar, RotatableHud.TOP)
+        repeat(3) { pass() }
+        assertEquals(x, c.health.x, 0.5f)
+    }
+
+    @Test
     fun `bars another mod scales can be docked too`() {
         val c = Cluster()
         for (hud in listOf(c.hotbar, c.xp)) {
@@ -382,8 +402,7 @@ class DockedBarsTest {
         for (drop in listOf(0f, 14f)) {
             Files.write(customized, listOf("vanillahud-experience.json", "vanillahud-itemtooltip.json"))
             ForceDefaultPosition.invalidate()
-            // what loading the saved profile does: the side is set without anything being told
-            c.hotbar.side = RotatableHud.TOP
+            loadDocked(c.hotbar, RotatableHud.TOP)
             // the profile may have been saved in the other game mode
             c.name.drop = drop
 
@@ -402,10 +421,9 @@ class DockedBarsTest {
         for (side in SIDES) {
             val c = Cluster()
             drag(c.xp, 12f, -30f)
-            // the same distance as the drop in creative, but up
-            drag(c.name, 0f, -14f)
+            drag(c.name, 30f, -40f)
             val moved = c.places()
-            c.hotbar.side = side
+            loadDocked(c.hotbar, side)
             repeat(3) { pass() }
             assertPlaces(moved, c, "docked to side $side")
             dock(c.hotbar, RotatableHud.BOTTOM)
@@ -413,6 +431,54 @@ class DockedBarsTest {
             assertPlaces(moved, c, "back from side $side")
             assertSame(c.hotbar, c.xp.anchorParent)
         }
+    }
+
+    @Test
+    fun `an item name an earlier version left hanging keeps its offset in the other game mode`() {
+        for (offset in listOf(-40f, -14f, 14f)) for (saved in listOf(0f, 14f)) {
+            val c = Cluster()
+            c.name.drop = saved
+            repeat(2) { pass() }
+            drag(c.name, 0f, offset)
+            val y = c.name.y
+            loadDocked(c.hotbar, RotatableHud.TOP)
+            c.name.drop = 14f - saved
+            repeat(3) { pass() }
+            c.name.drop = saved
+            repeat(2) { pass() }
+            dock(c.hotbar, RotatableHud.BOTTOM)
+            repeat(3) { pass() }
+            assertEquals(y, c.name.y, 0.01f, "moved by $offset with a drop of $saved")
+        }
+    }
+
+    @Test
+    fun `moved bars further up stay as well when an earlier version left the ones below hanging`() {
+        val c = Cluster()
+        drag(c.hotbar, 0f, -60f)
+        drag(c.health, 12f, -30f)
+        val x = c.health.x
+        val y = c.health.y
+        loadDocked(c.hotbar, RotatableHud.TOP)
+        repeat(3) { pass() }
+        assertEquals(x, c.health.x, 0.5f)
+        assertEquals(y, c.health.y, 0.5f)
+        dock(c.hotbar, RotatableHud.BOTTOM)
+        repeat(3) { pass() }
+        assertEquals(x to y, c.health.x to c.health.y)
+    }
+
+    @Test
+    fun `a moved experience bar keeps its anchor when it is docked itself`() {
+        val c = Cluster()
+        drag(c.xp, 0f, 140f - c.xp.y)
+        val at = c.xp.x to c.xp.y
+        dock(c.xp, RotatableHud.LEFT)
+        repeat(3) { pass() }
+        assertSame(c.hotbar, c.xp.anchorParent)
+        dock(c.xp, RotatableHud.BOTTOM)
+        repeat(3) { pass() }
+        assertEquals(at, c.xp.x to c.xp.y)
     }
 
     @Test
@@ -454,6 +520,11 @@ class DockedBarsTest {
         screen(800, 450)
         assertSame(c.hotbar, c.xp.anchorParent)
         assertEquals(64f, c.xp.y, 0.01f, "and it still follows the hotbar")
+
+        drag(c.xp, 150f, 0f)
+        screen(320, 240)
+        screen(800, 450)
+        assertSame(c.hotbar, c.xp.anchorParent, "also after it didn't fit the screen")
     }
 
     @Test
