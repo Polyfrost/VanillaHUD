@@ -471,9 +471,9 @@ class HudResizeTest {
         nudge(3f)
         nudge(-3f)
         assertEquals(false, ForceDefaultPosition.customized(board))
-        val before = listOf("relativeY", "movedByPlayer").associateWith { board.getProperty(it).get() }
+        val before = listOf("relativeY", "movedByPlayer").associateWith { board.tree!!.getProp(it)!!.get() }
         nudge(3f)
-        for ((id, value) in before) board.getProperty(id).setAs(value)
+        for ((id, value) in before) board.tree!!.getProp(id)!!.setAs(value)
         ForceDefaultPosition.tick()
         assertTrue(board.backAtDefault)
 
