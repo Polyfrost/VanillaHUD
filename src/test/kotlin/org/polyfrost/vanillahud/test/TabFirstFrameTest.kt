@@ -8,7 +8,6 @@ import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.vanillahud.hud.VanillaHud
 import org.polyfrost.vanillahud.render.HudCapture
 import org.polyfrost.vanillahud.render.HudTransform
-import sun.misc.Unsafe
 
 class TabFirstFrameTest {
     private class ProbeTab(var squeezed: Boolean = false) : VanillaHud("vanillahud-tab-probe.json", "Probe Tab", Hud.Category.INFO) {
@@ -21,13 +20,12 @@ class TabFirstFrameTest {
     }
 
     private fun graphics(): GuiGraphicsExtractor {
-        val unsafe = Unsafe::class.java.getDeclaredField("theUnsafe").apply { isAccessible = true }.get(null) as Unsafe
         val type = GuiGraphicsExtractor::class.java.getMethod("pose").returnType
         val pose = type.constructors.firstOrNull { it.parameterCount == 0 }?.newInstance()
             ?: type.getConstructor(Int::class.javaPrimitiveType).newInstance(16)
-        return uninitialisedGraphics().also {
-            unsafe.putObject(it, unsafe.objectFieldOffset(GuiGraphicsExtractor::class.java.declaredFields.first { f -> f.type == type }), pose)
-        }
+        val field = GuiGraphicsExtractor::class.java.declaredFields.first { it.type == type }
+        field.isAccessible = true
+        return uninitialisedGraphics().also { field.set(it, pose) }
     }
 
     private fun move(g: GuiGraphicsExtractor, x: Float, y: Float) {
