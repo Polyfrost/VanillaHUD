@@ -379,29 +379,32 @@ class HudResizeTest {
     }
 
     @Test
-    fun `a scoreboard centred by hand stays centred when the sidebar comes back`() {
+    fun `a scoreboard centred by hand stays centred when the sidebar goes away and comes back`() {
         screen(640, 360)
         val board = fresh(ScoreboardHud())
         settled(board)
         ForceDefaultPosition.tick()
-        val centred = 180f - board.boxHeight / 2f
+        rows(board, 10)
+        board.reseedDefaultForScreen()
         editorOpen(true)
         try {
-            board.y = centred
+            board.y -= board.relativeY
         } finally {
             editorOpen(false)
         }
-        assertTrue(board.movedByUser)
         ForceDefaultPosition.tick()
+        assertEquals(0f, board.relativeY, 1e-4f)
         assertEquals(true, ForceDefaultPosition.customized(board))
 
-        rows(board, 5)
-        assertEquals(140f, board.vanillaOriginY(640, 360), 0.01f, "the sidebar is readable again")
+        nextFrame()
         board.reseedDefaultForScreen()
         ForceDefaultPosition.tick()
-        VanillaHud.refreshAll()
+        assertTrue(board.backAtDefault, "with no sidebar the default is the middle of the screen")
 
-        assertEquals(180f, board.y + board.boxHeight / 2f, 0.01f)
+        rows(board, 10)
+        board.reseedDefaultForScreen()
+        ForceDefaultPosition.tick()
+        assertEquals(0f, board.relativeY, 1e-4f, "the scoreboard left the middle")
     }
 
     @Test
@@ -434,7 +437,12 @@ class HudResizeTest {
             assertEquals(eightRows, board.relativeY, 1e-4f, "$count rows moved the scoreboard")
         }
 
-        resetHudPosition(board)
+        editorOpen(true)
+        try {
+            resetHudPosition(board)
+        } finally {
+            editorOpen(false)
+        }
         for (count in listOf(5, 9)) {
             rows(board, count)
             board.reseedDefaultForScreen()
