@@ -117,7 +117,7 @@ object HudTransform {
         return true
     }
 
-    private class Placement {
+    internal class Placement {
         var valid = false
         var frame = -1L
         var w = 0
@@ -146,6 +146,9 @@ object HudTransform {
         var oy = 0f
         var gx = 0f
         var gy = 0f
+
+        /** where content the game starts at [left] lands on screen */
+        fun contentX(left: Float) = gx + offX * s + (left - ox) * s * elementScale
 
         // the rows only change on a game tick, and the lift walks every bar's anchor chain
         fun refreshLift(src: VanillaHud) {
@@ -263,7 +266,7 @@ object HudTransform {
         ForeignTransform.rebase(graphics)
         val pose = graphics.pose()
         val drawn = s * elementScale
-        val contentX = gx + p.offX * s
+        val contentX = p.contentX(ox)
         val contentY = gy + p.offY * s
         HudCapture.place(p.hx, p.hy, gx, gy, s, contentX, contentY)
         //? if <=1.21.5 && >1.8.9 {
@@ -290,14 +293,15 @@ object HudTransform {
         ForeignTransform.recordPlacedPose(graphics)
     }
 
-    //? if = 1.8.9 {
-    /*@JvmStatic
-    fun tabListSpans(left: Int, right: Int) {
-        val p = placements[TabListHud::class.java] ?: return
-        val drawn = p.s * p.elementScale
-        HudCapture.resizeFrame((left - p.ox) * drawn, (right - left - p.natW) * drawn)
+    /** the game settles the list's width while drawing it, after [begin] placed it by the measured one */
+    @JvmStatic
+    fun tabListDrawn(hud: TabListHud, left: Int, right: Int) {
+        hud.onDrawn(right - left)
+        if (hud.previewing) return
+        val p = placements[hud.javaClass] ?: return
+        val contentX = p.contentX(left.toFloat())
+        HudCapture.moveBox(contentX, contentX - hud.contentOffsetX * p.s)
     }
-    *///?}
 
     /** marks a layer whose sprites are standalone icons so each one can be kept upright */
     @JvmStatic

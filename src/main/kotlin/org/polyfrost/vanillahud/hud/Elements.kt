@@ -1255,7 +1255,9 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     private var extraWidth = 0
 
     fun onDrawn(width: Int) {
-        if (vanillaWidth > 0) extraWidth = width - vanillaWidth
+        if (vanillaWidth == 0 || extraWidth == width - vanillaWidth) return
+        extraWidth = width - vanillaWidth
+        forgetWidth()
     }
 
     fun resetOpen() {
@@ -1525,7 +1527,6 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         h = mix(h, numberPing)
         h = mix(h, pingType)
         h = mix(h, showHeader)
-        h = mix(h, extraWidth)
         h = mix(h, unsquashed)
         return mix(h, showFooter)
     }
@@ -1564,12 +1565,12 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
 
         // the background reaches a pixel past the text on each side but only one line above the rows
         vanillaWidth = width + 2
-        return (vanillaWidth + extraWidth).toFloat() to (height + 1).toFloat()
+        return vanillaWidth.toFloat() to (height + 1).toFloat()
     }
 
     override fun measuredWidth(): Float = try {
         if (collapsed) mc.font.width(placeholderText()) + PLACEHOLDER_PAD * 2f
-        else size()?.first ?: naturalWidth
+        else size()?.let { it.first + extraWidth } ?: naturalWidth
     } catch (_: Throwable) {
         naturalWidth
     }

@@ -629,6 +629,10 @@ abstract class VanillaHud(
         return stored == frame
     }
 
+    protected fun forgetWidth() {
+        widthFrame = -1L
+    }
+
     private var widthFrame = -1L
     private var cachedWidth = 0f
     private var heightFrame = -1L
