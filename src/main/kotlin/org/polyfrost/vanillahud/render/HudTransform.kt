@@ -117,7 +117,7 @@ object HudTransform {
         return true
     }
 
-    internal class Placement {
+    private class Placement {
         var valid = false
         var frame = -1L
         var w = 0
@@ -146,9 +146,6 @@ object HudTransform {
         var oy = 0f
         var gx = 0f
         var gy = 0f
-
-        /** where content the game starts at [left] lands on screen */
-        fun contentX(left: Float) = gx + offX * s + (left - ox) * s * elementScale
 
         // the rows only change on a game tick, and the lift walks every bar's anchor chain
         fun refreshLift(src: VanillaHud) {
@@ -266,7 +263,7 @@ object HudTransform {
         ForeignTransform.rebase(graphics)
         val pose = graphics.pose()
         val drawn = s * elementScale
-        val contentX = p.contentX(ox)
+        val contentX = gx + p.offX * s
         val contentY = gy + p.offY * s
         HudCapture.place(p.hx, p.hy, gx, gy, s, contentX, contentY)
         //? if <=1.21.5 && >1.8.9 {
@@ -295,12 +292,28 @@ object HudTransform {
 
     /** the game settles the list's width while drawing it, after [begin] placed it by the measured one */
     @JvmStatic
-    fun tabListDrawn(hud: TabListHud, left: Int, right: Int) {
-        hud.onDrawn(right - left)
-        if (hud.previewing) return
+    fun tabListDrawn(graphics: GuiGraphicsExtractor, hud: TabListHud, left: Int, right: Int) {
+        if (!hud.onDrawn(right - left) || hud.previewing) return
         val p = placements[hud.javaClass] ?: return
-        val contentX = p.contentX(left.toFloat())
-        HudCapture.moveBox(contentX, contentX - hud.contentOffsetX * p.s)
+        resized(graphics, hud, left.toFloat(), p.oy, p.elementScale)
+    }
+
+    /** fits the open element to a size that changed since [begin] drew it at [placedScale] */
+    internal fun resized(graphics: GuiGraphicsExtractor, hud: VanillaHud, left: Float, top: Float, placedScale: Float) {
+        val change = hud.elementScale / placedScale
+        if (change != 1f) {
+            val pose = graphics.pose()
+            //? if <=1.21.5 && >1.8.9 {
+            /*pose.translate(left, top, 0f)
+            pose.scale(change, change, 1f)
+            pose.translate(-left, -top, 0f)
+            *///?} else {
+            pose.translate(left, top)
+            pose.scale(change, change)
+            pose.translate(-left, -top)
+            //?}
+        }
+        HudCapture.moveBox(graphics, left, hud.contentOffsetX, hud.contentOffsetY)
     }
 
     /** marks a layer whose sprites are standalone icons so each one can be kept upright */

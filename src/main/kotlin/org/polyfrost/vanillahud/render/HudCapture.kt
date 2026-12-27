@@ -552,12 +552,19 @@ object HudCapture {
         l.contentY = contentY
     }
 
-    fun moveBox(contentX: Float, boxX: Float) {
+    /** puts the open element's box back around content that starts at [left] in the current pose */
+    fun moveBox(g: GuiGraphicsExtractor, left: Float, offsetX: Float, offsetY: Float) {
         val l = active ?: return
+        l.contentX = pose(g).x(left, 0f)
+        val boxX = l.contentX - offsetX * l.scale
+        val boxY = l.contentY - offsetY * l.scale
         l.frameX += boxX - l.boxX
+        l.frameY += boxY - l.boxY
         l.boxX = boxX
-        l.contentX = contentX
+        l.boxY = boxY
     }
+
+    internal fun contentLeft(hud: VanillaHud) = layer(hud.javaClass).let { it.contentX - it.frameX }
 
     private var lastPose = Pose(0f, 0f, 0f, 0f, 0f, 0f)
 
