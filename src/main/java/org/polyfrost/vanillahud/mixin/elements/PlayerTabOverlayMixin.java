@@ -464,6 +464,7 @@ import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hud.TabListHud;
 import org.polyfrost.vanillahud.render.HudCapture;
+import org.polyfrost.vanillahud.render.HudTransform;
 import org.polyfrost.vanillahud.render.TextBackdrop;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -475,11 +476,30 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = PlayerTabOverlay.class, priority = 1100)
 public abstract class PlayerTabOverlayMixin {
     @Unique
+    private static void vanillahud$captureFill(Operation<Void> original, int x0, int y0, int x1, int y1, int color) {
+        if (!HudCapture.fill(LegacyDrawContext.INSTANCE, x0, y0, x1, y1, color)) original.call(x0, y0, x1, y1, color);
+    }
+
+    @WrapOperation(method = "renderPing", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;drawTexture(IIIIII)V"))
+    private void vanillahud$pingBars(PlayerTabOverlay self, int x, int y, int u, int v, int width, int height, Operation<Void> original) {
+        if (HudCapture.isActive()) self.drawTexture(x, y, u, v, width, height);
+        else original.call(self, x, y, u, v, width, height);
+    }
+
+    @WrapOperation(method = "renderDisplayScore", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;drawTexture(FFIIII)V"))
+    private void vanillahud$heart(PlayerTabOverlay self, float x, float y, int u, int v, int width, int height, Operation<Void> original) {
+        if (HudCapture.isActive()) self.drawTexture(x, y, u, v, width, height);
+        else original.call(self, x, y, u, v, width, height);
+    }
+
+    @Unique
     private static void vanillahud$fill(Operation<Void> original, TabListHud hud, int x0, int y0, int x1, int y1, int color,
                                         boolean roundTop, boolean roundBottom) {
         if ((color >>> 24) == 0) return;
         TextBackdrop.roundedSegment(LegacyDrawContext.INSTANCE, x0, y0, x1, y1, hud.getRadius(), roundTop, roundBottom,
-                (a, b, c, d) -> original.call(a, b, c, d, color));
+                (a, b, c, d) -> vanillahud$captureFill(original, a, b, c, d, color));
     }
 
     @Unique
@@ -554,6 +574,7 @@ public abstract class PlayerTabOverlayMixin {
         boolean header = this.vanillahud$headerDrawn;
         this.vanillahud$headerDrawn = false;
         hud.setRenderedWidth(x1 - x0);
+        if (!hud.getPreviewing()) HudTransform.tabListStartsAt(x0);
         vanillahud$markShape(x0, y0, x1, y1, header, this.vanillahud$hasFooter);
         vanillahud$fill(original, hud, x0, y0, x1, y1, hud.getBodyBgArgb(), !header, !this.vanillahud$hasFooter);
     }
@@ -570,7 +591,7 @@ public abstract class PlayerTabOverlayMixin {
         if ((argb >>> 24) == 0) return;
         TextBackdrop.roundedClip(LegacyDrawContext.INSTANCE, x0, y0, x1, y1, vanillahud$shapeX0, vanillahud$shapeTop, vanillahud$shapeX1, vanillahud$shapeBottom,
                 hud.getRadius(), vanillahud$shapeRoundTop, vanillahud$shapeRoundBottom,
-                (a, b, c, d) -> original.call(a, b, c, d, argb));
+                (a, b, c, d) -> vanillahud$captureFill(original, a, b, c, d, argb));
     }
 
     @WrapOperation(method = "render", at = @At(value = "INVOKE",

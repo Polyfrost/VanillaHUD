@@ -552,6 +552,13 @@ object HudCapture {
         l.contentY = contentY
     }
 
+    //? if = 1.8.9 {
+    /*fun shiftFrame(dx: Float) {
+        val l = active ?: return
+        l.frameX += dx
+    }
+    *///?}
+
     private var lastPose = Pose(0f, 0f, 0f, 0f, 0f, 0f)
 
     private val poses = arrayOfNulls<Pose>(64)
@@ -729,7 +736,7 @@ object HudCapture {
     }
     //?} else {
     /*// the pose for a sprite, turned back upright when an icon layer rotates with its element
-    private fun iconPose(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, h: Int): Pose {
+    private fun iconPose(g: GuiGraphicsExtractor, x: Float, y: Float, w: Int, h: Int): Pose {
         val p = pose(g)
         return HudTransform.iconTurns.let { if (it == 0) p else p.turned(it, x + w / 2f, y + h / 2f) }
     }
@@ -768,10 +775,10 @@ object HudCapture {
     }
 
     @JvmStatic
-    fun texture(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, h: Int, u0: Float, v0: Float, u1: Float, v1: Float): Boolean {
+    fun texture(g: GuiGraphicsExtractor, x: Float, y: Float, w: Int, h: Int, u0: Float, v0: Float, u1: Float, v1: Float): Boolean {
         val l = active ?: return false
         val bitmap = SpriteBitmaps.of(bound ?: return false) ?: return false
-        l.recording += Quad(iconPose(g, x, y, w, h), bitmap, x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat(), u0, v0, u1, v1, tint)
+        l.recording += Quad(iconPose(g, x, y, w, h), bitmap, x, y, x + w, y + h, u0, v0, u1, v1, tint)
         return true
     }
 
@@ -779,7 +786,7 @@ object HudCapture {
     fun head(g: GuiGraphicsExtractor, texture: Identifier, x: Int, y: Int, size: Int, style: McHeadStyle, flip: Boolean): Boolean {
         val l = active ?: return false
         val layers = headLayers(texture) ?: return false
-        addHead(l, iconPose(g, x, y, size, size), layers, x.toFloat(), y.toFloat(), size.toFloat(), style, flip, tint)
+        addHead(l, iconPose(g, x.toFloat(), y.toFloat(), size, size), layers, x.toFloat(), y.toFloat(), size.toFloat(), style, flip, tint)
         return true
     }
     *///?}
