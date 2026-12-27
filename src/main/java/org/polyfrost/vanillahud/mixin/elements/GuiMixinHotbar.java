@@ -112,7 +112,7 @@ public abstract class GuiMixinHotbar {
         if (!hud.getAnimation()) {
             vanillahud$animSlot = (float) selected;
         } else {
-            float t = Math.min(1f, deltaTracker.getRealtimeDeltaTicks() * 0.6f);
+            float t = Math.min(1f, deltaTracker.getRealtimeDeltaTicks() * hud.getAnimationSpeed());
             vanillahud$animSlot += ((float) selected - vanillahud$animSlot) * t;
         }
 
