@@ -499,6 +499,10 @@ abstract class VanillaHud(
     private fun placedByPlayer(): Boolean =
         ForceDefaultPosition.customized(this) == true && getProperty("movedByPlayer").get() == true
 
+    internal fun forgetPlacement() {
+        getProperty("movedByPlayer").setAs(false)
+    }
+
     private fun matchesDefaultPosition(fallback: Boolean): Boolean {
         return try {
             val relXDef = getProperty("relativeX").getMetadata<Float?>("default") ?: return fallback
