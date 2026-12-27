@@ -170,7 +170,7 @@ public abstract class PlayerTabOverlayMixin {
         }
         boolean header = this.vanillahud$headerDrawn;
         this.vanillahud$headerDrawn = false;
-        hud.setRenderedWidth(x1 - x0);
+        hud.onDrawn(x1 - x0);
         boolean footer = vanillahud$footerPending(hud);
         vanillahud$markShape(x0, y0, x1, y1, header, footer);
         vanillahud$fill(original, graphics, hud, x0, y0, x1, y1, hud.getBodyBgArgb(), !header, !footer);
@@ -464,7 +464,6 @@ import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hud.TabListHud;
 import org.polyfrost.vanillahud.render.HudCapture;
-import org.polyfrost.vanillahud.render.HudTransform;
 import org.polyfrost.vanillahud.render.TextBackdrop;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -573,8 +572,7 @@ public abstract class PlayerTabOverlayMixin {
         }
         boolean header = this.vanillahud$headerDrawn;
         this.vanillahud$headerDrawn = false;
-        hud.setRenderedWidth(x1 - x0);
-        if (!hud.getPreviewing()) HudTransform.tabListStartsAt(x0);
+        hud.onDrawn(x1 - x0);
         vanillahud$markShape(x0, y0, x1, y1, header, this.vanillahud$hasFooter);
         vanillahud$fill(original, hud, x0, y0, x1, y1, hud.getBodyBgArgb(), !header, !this.vanillahud$hasFooter);
     }

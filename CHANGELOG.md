@@ -14,7 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Fixed the tab list's box showing a frame before the names and jumping sideways when it opens on 1.8.9
+- Fixed the tab list's box showing a frame before the names on 1.8.9
+- Fixed the tab list jumping sideways when it opens with scores or player badges
 - Fixed other mods' features disappearing with a hidden HUD, such as Simple Voice Chat's icons with the status effects on 1.21.1
 
 ## [3.5.27] - 2026-12-24
