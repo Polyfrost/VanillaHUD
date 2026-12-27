@@ -290,6 +290,14 @@ object HudTransform {
         ForeignTransform.recordPlacedPose(graphics)
     }
 
+    //? if = 1.8.9 {
+    /*@JvmStatic
+    fun tabListStartsAt(left: Int) {
+        val p = placements[TabListHud::class.java] ?: return
+        HudCapture.shiftFrame((left - p.ox) * p.s * p.elementScale)
+    }
+    *///?}
+
     /** marks a layer whose sprites are standalone icons so each one can be kept upright */
     @JvmStatic
     @JvmOverloads

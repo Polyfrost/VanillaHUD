@@ -552,6 +552,13 @@ object HudCapture {
         l.contentY = contentY
     }
 
+    //? if = 1.8.9 {
+    /*fun shiftFrame(dx: Float) {
+        val l = active ?: return
+        l.frameX += dx
+    }
+    *///?}
+
     private var lastPose = Pose(0f, 0f, 0f, 0f, 0f, 0f)
 
     private val poses = arrayOfNulls<Pose>(64)
