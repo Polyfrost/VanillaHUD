@@ -448,7 +448,8 @@ abstract class VanillaHud(
 
     /**
      * OneConfig's reset only knows about the screen position, so it either clears the anchor or
-     * leaves a dragged offset in place. A stored position back on its default is how a reset shows up.
+     * leaves a dragged offset in place. A stored position back on its default that the player did not
+     * drag there is how a reset shows up.
      */
     open fun restoreDefaultAnchor() {
         val target = defaultAnchorTarget?.takeIf { it.tree != null } ?: return
@@ -493,7 +494,7 @@ abstract class VanillaHud(
     }
 
     private fun isAtDefaultPosition(fallback: Boolean = false): Boolean =
-        !isAnchored && matchesDefaultPosition(fallback) && !placedByPlayer()
+        !isAnchored && matchesDefaultPosition(fallback)
 
     private fun placedByPlayer(): Boolean =
         ForceDefaultPosition.customized(this) == true && getProperty("movedByPlayer").get() == true
@@ -549,7 +550,7 @@ abstract class VanillaHud(
             }
             syncRenderedSize()
             if (screenSame && renderedW == seed.hudW && renderedH == seed.hudH) return
-            val wasDefault = isAtDefaultPosition()
+            val wasDefault = isAtDefaultPosition() && !placedByPlayer()
             captureDefaults()
             if (wasDefault) {
                 val (dx, dy) = defaultPosition()
