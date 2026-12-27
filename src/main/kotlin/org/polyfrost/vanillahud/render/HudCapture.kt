@@ -182,6 +182,7 @@ object HudCapture {
     private class Layer {
         var contentX = 0f
         var contentY = 0f
+        var wider = 0f
         var boxX = 0f
         var boxY = 0f
         var scale = 1f
@@ -550,12 +551,16 @@ object HudCapture {
         l.guiH = if (atOrigin) ForeignTransform.realGuiHeight() else 0
         l.contentX = contentX
         l.contentY = contentY
+        l.wider = 0f
     }
 
     //? if = 1.8.9 {
-    /*fun shiftFrame(dx: Float) {
+    /*fun resizeFrame(dx: Float, wider: Float) {
         val l = active ?: return
         l.frameX += dx
+        l.boxX += dx
+        l.contentX += dx
+        l.wider = wider
     }
     *///?}
 
@@ -836,9 +841,9 @@ object HudCapture {
     private fun stretched(l: Layer, hud: VanillaHud, m: Pose, x0: Int, y0: Int, x1: Int, y1: Int, color: Int, tint: Tint?) {
         val drawn = l.scale * hud.elementScale
         val tolerance = 1.5f * drawn
-        val contentR = l.contentX + hud.width * drawn
+        val contentR = l.contentX + hud.width * drawn + l.wider
         val contentB = l.contentY + hud.height * drawn
-        val boxR = l.boxX + hud.boxWidth * l.scale
+        val boxR = l.boxX + hud.boxWidth * l.scale + l.wider
         val boxB = l.boxY + hud.boxHeight * l.scale
         fun snap(v: Float, edge: Float, to: Float) = if (abs(v - edge) <= tolerance) to else v
         val left = snap(m.x(minOf(x0, x1).toFloat(), 0f), l.contentX, l.boxX)

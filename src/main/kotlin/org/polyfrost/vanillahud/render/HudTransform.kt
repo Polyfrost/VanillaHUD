@@ -292,9 +292,10 @@ object HudTransform {
 
     //? if = 1.8.9 {
     /*@JvmStatic
-    fun tabListStartsAt(left: Int) {
+    fun tabListSpans(left: Int, right: Int) {
         val p = placements[TabListHud::class.java] ?: return
-        HudCapture.shiftFrame((left - p.ox) * p.s * p.elementScale)
+        val drawn = p.s * p.elementScale
+        HudCapture.resizeFrame((left - p.ox) * drawn, (right - left - p.natW) * drawn)
     }
     *///?}
 

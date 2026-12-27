@@ -560,6 +560,7 @@ public abstract class PlayerTabOverlayMixin {
         }
         int argb = hud.getHeaderBgArgb();
         this.vanillahud$headerDrawn = (argb >>> 24) != 0;
+        if (this.vanillahud$headerDrawn && !hud.getPreviewing()) HudTransform.tabListSpans(x0, x1);
         vanillahud$fill(original, hud, x0, y0, x1, y1, argb, true, false);
     }
 
@@ -574,7 +575,7 @@ public abstract class PlayerTabOverlayMixin {
         boolean header = this.vanillahud$headerDrawn;
         this.vanillahud$headerDrawn = false;
         hud.onDrawn(x1 - x0);
-        if (!hud.getPreviewing()) HudTransform.tabListStartsAt(x0);
+        if (!header && !hud.getPreviewing()) HudTransform.tabListSpans(x0, x1);
         vanillahud$markShape(x0, y0, x1, y1, header, this.vanillahud$hasFooter);
         vanillahud$fill(original, hud, x0, y0, x1, y1, hud.getBodyBgArgb(), !header, !this.vanillahud$hasFooter);
     }
