@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed long names in the tab list being cut short on rows where the ping is hidden
 - Fixed other mods' features disappearing with a hidden HUD, such as Simple Voice Chat's icons with the status effects on 1.21.1
 
 ## [3.5.27] - 2026-12-24

@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalIntRef;
 import net.minecraft.client.Minecraft;
@@ -323,8 +324,8 @@ public abstract class PlayerTabOverlayMixin {
     )
     //? if <1.21.6 {
     /*private int vanillahud$clipName(GuiGraphicsExtractor graphics, Font font, Component name, int x, int y, int color,
-                                   Operation<Integer> original, @Share("vhTabSlotRight") LocalIntRef slotRight) {
-        int reserve = vanillahud$pingReserve();
+                                   Operation<Integer> original, @Share("vhTabSlotRight") LocalIntRef slotRight, @Local PlayerInfo info) {
+        int reserve = Huds.INSTANCE.getTabList().hidesPing(info.getLatency()) ? 0 : vanillahud$pingReserve();
         int clipRight = slotRight.get() - reserve;
         boolean clip = reserve > 0 && clipRight > x && x + this.minecraft.font.width(name) > clipRight;
         if (clip) graphics.enableScissor(x, y - 1, clipRight, y + 9);
@@ -334,8 +335,8 @@ public abstract class PlayerTabOverlayMixin {
     }
     *///?} else {
     private void vanillahud$clipName(GuiGraphicsExtractor graphics, Font font, Component name, int x, int y, int color,
-            Operation<Void> original, @Share("vhTabSlotRight") LocalIntRef slotRight) {
-        int reserve = vanillahud$pingReserve();
+            Operation<Void> original, @Share("vhTabSlotRight") LocalIntRef slotRight, @Local PlayerInfo info) {
+        int reserve = Huds.INSTANCE.getTabList().hidesPing(info.getLatency()) ? 0 : vanillahud$pingReserve();
         int clipRight = slotRight.get() - reserve;
         boolean clip = reserve > 0 && clipRight > x && x + this.minecraft.font.width(name) > clipRight;
         if (clip) graphics.enableScissor(x, y - 1, clipRight, y + 9);
