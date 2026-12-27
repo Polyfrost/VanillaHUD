@@ -552,7 +552,6 @@ object HudCapture {
         l.contentY = contentY
     }
 
-    /** puts the open element's box back around content that starts at [left] in the current pose */
     fun moveBox(g: GuiGraphicsExtractor, left: Float, offsetX: Float, offsetY: Float) {
         val l = active ?: return
         l.contentX = pose(g).x(left, 0f)

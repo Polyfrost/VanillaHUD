@@ -1254,7 +1254,6 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     private var vanillaWidth = 0
     private var extraWidth = 0
 
-    /** whether the game drew the list wider or narrower than it was measured */
     fun onDrawn(width: Int): Boolean {
         if (vanillaWidth == 0 || extraWidth == width - vanillaWidth) return false
         extraWidth = width - vanillaWidth

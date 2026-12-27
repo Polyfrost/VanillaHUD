@@ -290,15 +290,13 @@ object HudTransform {
         ForeignTransform.recordPlacedPose(graphics)
     }
 
-    /** the game settles the list's width while drawing it, after [begin] placed it by the measured one */
     @JvmStatic
     fun tabListDrawn(graphics: GuiGraphicsExtractor, hud: TabListHud, left: Int, right: Int) {
-        if (!hud.onDrawn(right - left) || hud.previewing) return
+        if (!hud.onDrawn(right - left) || !HudCapture.isCapturing(hud)) return
         val p = placements[hud.javaClass] ?: return
         resized(graphics, hud, left.toFloat(), p.oy, p.elementScale)
     }
 
-    /** fits the open element to a size that changed since [begin] drew it at [placedScale] */
     internal fun resized(graphics: GuiGraphicsExtractor, hud: VanillaHud, left: Float, top: Float, placedScale: Float) {
         val change = hud.elementScale / placedScale
         if (change != 1f) {

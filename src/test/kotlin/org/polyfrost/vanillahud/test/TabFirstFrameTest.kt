@@ -42,10 +42,6 @@ class TabFirstFrameTest {
         g.pose().scale(s, s)
     }
 
-    /**
-     * Where the content sits in the HUD once the game drew [drawn] pixels in a place made for the measured width.
-     * [gameWidth] is the screen width the game centres on, which a mod that scales the list changes.
-     */
     private fun contentLeft(hud: ProbeTab, drawn: Float, gameWidth: Int = SCREEN.toInt()): Float {
         val g = graphics()
         val screen = SCREEN.toInt()
