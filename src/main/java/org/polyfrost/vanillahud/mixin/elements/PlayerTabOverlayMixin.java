@@ -9,8 +9,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalIntRef;
-import it.unimi.dsi.fastutil.ints.Int2IntMap;
-import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -253,11 +251,6 @@ public abstract class PlayerTabOverlayMixin {
     }
 
     @Unique
-    private final Int2IntMap vanillahud$pingWidths = new Int2IntOpenHashMap();
-    @Unique
-    private int vanillahud$pingWidthsReserve;
-
-    @Unique
     private boolean vanillahud$showsFullPing() {
         TabListHud hud = Huds.INSTANCE.getTabList();
         return !hud.isDrawnAsVanilla() && hud.getShowPing() && hud.getNumberPing() && hud.getPingType() == 1;
@@ -269,10 +262,11 @@ public abstract class PlayerTabOverlayMixin {
     }
 
     @Unique
-    private int vanillahud$nameClipRight(int slotRight, int ping) {
+    private int vanillahud$nameClipRight(int x, int slotRight, int ping) {
         if (!vanillahud$showsFullPing()) return Integer.MIN_VALUE;
         if (Huds.INSTANCE.getTabList().hidesPing(ping)) return slotRight;
-        return slotRight - vanillahud$pingWidths.computeIfAbsent(ping, p -> this.minecraft.font.width(String.valueOf(p))) - 3;
+        int clipRight = slotRight - this.minecraft.font.width(String.valueOf(ping)) - 3;
+        return clipRight > x ? clipRight : slotRight;
     }
 
     @ModifyExpressionValue(
@@ -284,10 +278,6 @@ public abstract class PlayerTabOverlayMixin {
             at = @At(value = "CONSTANT", args = "intValue=13"))
     private int vanillahud$pingReserveWidth(int original) {
         int reserve = vanillahud$pingReserve();
-        if (reserve != vanillahud$pingWidthsReserve) {
-            vanillahud$pingWidthsReserve = reserve;
-            vanillahud$pingWidths.clear();
-        }
         return reserve > 0 ? Math.max(original, reserve) : original;
     }
 
@@ -345,7 +335,7 @@ public abstract class PlayerTabOverlayMixin {
     //? if <1.21.6 {
     /*private int vanillahud$clipName(GuiGraphicsExtractor graphics, Font font, Component name, int x, int y, int color,
                                    Operation<Integer> original, @Share("vhTabSlotRight") LocalIntRef slotRight, @Local PlayerInfo info) {
-        int clipRight = vanillahud$nameClipRight(slotRight.get(), info.getLatency());
+        int clipRight = vanillahud$nameClipRight(x, slotRight.get(), info.getLatency());
         boolean clip = clipRight > x && x + this.minecraft.font.width(name) > clipRight;
         if (clip) graphics.enableScissor(x, y - 1, clipRight, y + 9);
         int r = original.call(graphics, font, name, x, y, color);
@@ -355,7 +345,7 @@ public abstract class PlayerTabOverlayMixin {
     *///?} else {
     private void vanillahud$clipName(GuiGraphicsExtractor graphics, Font font, Component name, int x, int y, int color,
             Operation<Void> original, @Share("vhTabSlotRight") LocalIntRef slotRight, @Local PlayerInfo info) {
-        int clipRight = vanillahud$nameClipRight(slotRight.get(), info.getLatency());
+        int clipRight = vanillahud$nameClipRight(x, slotRight.get(), info.getLatency());
         boolean clip = clipRight > x && x + this.minecraft.font.width(name) > clipRight;
         if (clip) graphics.enableScissor(x, y - 1, clipRight, y + 9);
         original.call(graphics, font, name, x, y, color);
