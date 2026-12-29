@@ -1113,7 +1113,8 @@ object HudCapture {
     @JvmStatic
     fun drawnText(font: McFont, text: String): FormattedCharSequence? {
         if (active?.hud == null) return null
-        val order = Language.getInstance().getVisualOrder(FormattedText.of(text))
+        // digits read the same in every language, and working out the reading order is slow
+        val order = if (text.all { it in '0'..'9' }) FormattedCharSequence.forward(text, Style.EMPTY) else Language.getInstance().getVisualOrder(FormattedText.of(text))
         val drawn = drawnText(font, order)
         return if (drawn === order) null else drawn
     }
