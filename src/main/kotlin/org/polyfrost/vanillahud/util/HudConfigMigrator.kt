@@ -273,7 +273,7 @@ object HudConfigMigrator {
     }
 
     /** OneConfig stores every option, so a 0 here is its own default and would hide the tab list's */
-    internal fun dropStoredTabOrder(folder: Path) {
+    private fun dropStoredTabOrder(folder: Path) {
         try {
             val path = folder.resolve("huds").resolve(TAB_FILE)
             val obj = readObject(path) ?: return
