@@ -13,6 +13,7 @@ import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.Section
 import org.polyfrost.vanillahud.hud.VanillaHud
 import org.polyfrost.vanillahud.util.HudConfigMigrator
+import org.polyfrost.vanillahud.util.ProfileStateFiles
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -107,6 +108,29 @@ class TabRecentreTest {
             assertEquals(0f, hud.relativeX, "a missing relativeX is 0 which is the centre of TopCenter")
         } finally {
             Files.deleteIfExists(file)
+        }
+    }
+
+    @Test
+    fun `upgrading drops a stored order of 0 but keeps one the user chose`() {
+        TestBootstrap.run()
+        val folder = ConfigManager.active().folder
+        val file = folder.resolve("huds").resolve("vanillahud-tab.json")
+        val stamp = ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION)
+        val stampWas = if (Files.exists(stamp)) Files.readString(stamp) else null
+        try {
+            Files.createDirectories(stamp.parent)
+            for ((saved, kept) in listOf(0 to null, -1 to -1, 2 to 2)) {
+                Files.writeString(stamp, "20")
+                Files.writeString(file, """{ "zOrder": $saved, "relativeY": 40.0 }""")
+                HudConfigMigrator.migrate()
+                val obj = read(file)
+                assertEquals(kept, obj.get("zOrder")?.asInt)
+                assertEquals(40f, obj.get("relativeY").asFloat)
+            }
+        } finally {
+            Files.deleteIfExists(file)
+            if (stampWas != null) Files.writeString(stamp, stampWas) else Files.deleteIfExists(stamp)
         }
     }
 }
