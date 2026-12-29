@@ -359,7 +359,7 @@ public abstract class GuiEditorMixin {
             //?}
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z"))
     private boolean vanillahud$forceTabListKey(boolean original) {
-        return (Huds.INSTANCE.getTabList().getPreviewing() && !Huds.INSTANCE.getTabList().getCollapsed()) || original;
+        return Huds.INSTANCE.getTabList().getPreviewing() || original;
     }
 
     @ModifyExpressionValue(
@@ -642,7 +642,7 @@ public abstract class GuiEditorMixin {
     @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/KeyMapping;isDown()Z"))
     private boolean vanillahud$forceTabListKey(boolean original) {
-        return (Huds.INSTANCE.getTabList().getPreviewing() && !Huds.INSTANCE.getTabList().getCollapsed()) || original;
+        return Huds.INSTANCE.getTabList().getPreviewing() || original;
     }
 
     @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
