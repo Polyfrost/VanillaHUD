@@ -141,17 +141,18 @@ object HudCapture {
                 this.size.toRawBits() == size.toRawBits() && this.style == style && this.flip == flip && this.color == color && this.m == m
     }
 
-    /** a drawn text split into runs, with no [src] when it came as styled characters */
+    // a drawn text split into runs, src is null when it came as styled characters
     private class TextKey(val src: String?, val style: Int, val font: Int, val runs: List<Run0>, val texts: Array<String>) {
         private val widths = FloatArray(texts.size)
         private var measuredAt = -1
 
-        /** measured again once a tick, since the font can change without the text doing so */
+        // measured again once a tick, since the font can change without the text doing so
         fun width(hud: VanillaHud, s: HudStyle, i: Int): Float {
             if (measuredAt != VanillaHud.refreshes) {
                 measuredAt = VanillaHud.refreshes
-                for (j in texts.indices) widths[j] = widthOf(hud, s, texts[j])
+                widths.fill(Float.NaN)
             }
+            if (widths[i].isNaN()) widths[i] = widthOf(hud, s, texts[i])
             return widths[i]
         }
     }
@@ -1001,7 +1002,7 @@ object HudCapture {
     private fun fontKey() = 0
     //?}
 
-    /** the text drawn at this place in the last frame, if the hud still styles it the same way */
+    // the text drawn at this place in the last frame, if the hud still styles it the same way
     private fun previousText(l: Layer, s: HudStyle): TextKey? {
         val pos = l.recording.size
         val previous = l.previous
@@ -1167,7 +1168,7 @@ object HudCapture {
         if (style.isObfuscated) append("§k")
     }
 
-    /** checks text against the runs of the text it may still be, which allocates nothing unlike splitting it again */
+    // checks text against the runs of the text it may still be, which allocates nothing unlike splitting it again
     internal object SameRuns : FormattedCharSink {
         private var runs: List<Run0> = emptyList()
         private var run = 0
@@ -1243,7 +1244,7 @@ object HudCapture {
     }
     //?}
 
-    /** [style] is the game's own, missing on text that came as a string */
+    // style is the game's own, missing on text that came as a string
     internal class Run0(val codes: String, val hasRgb: Boolean, val rgb: Int, val text: String, val style: Any? = null)
 
     private fun legacyRuns(text: String): List<Run0> {
