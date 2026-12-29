@@ -7,6 +7,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 //?} else {
 /*import org.polyfrost.vanillahud.compat.GuiGraphicsExtractor
 *///?}
+//? if >=26.2 {
+import net.minecraft.client.gui.Hud as McHud
+//?} else
+//import net.minecraft.client.gui.Gui as McHud
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -24,12 +28,12 @@ import org.polyfrost.oneconfig.api.hud.v1.Font
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.Hud
+import org.polyfrost.oneconfig.api.hud.v1.HudSnapEdge
 import org.polyfrost.oneconfig.api.hud.v1.Section
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import org.polyfrost.vanillahud.api.VanillaHudApi
 import org.polyfrost.vanillahud.compat.ForeignAttribution
-import org.polyfrost.vanillahud.mixin.access.IGui
 import org.polyfrost.vanillahud.render.ForeignPlacement
 import org.polyfrost.vanillahud.render.ForeignTransform
 import org.polyfrost.vanillahud.render.HudCapture
@@ -43,9 +47,10 @@ abstract class VanillaHud(
     category: Category,
 ) : Hud(hudId, title, category) {
     private var shownSize = 0L
+    private var minimum = 0f to 0f
 
     /** read by [Content] so a bump recomposes it, which contentChanged() alone does not do */
-    private var recompose by mutableIntStateOf(0)
+    protected var recompose by mutableIntStateOf(0)
 
     init {
         currentSchema = posSchema
@@ -90,7 +95,7 @@ abstract class VanillaHud(
 
     private val activeForeign: ForeignPlacement? get() = foreign?.takeIf { it.applied }
 
-    private val appliedForeignScale: Float get() = if (ignoreModScale) 1f else activeForeign?.scale ?: 1f
+    protected val appliedForeignScale: Float get() = if (ignoreModScale) 1f else activeForeign?.scale ?: 1f
 
     private fun wrappedForeign(): ForeignPlacement? {
         val outer = foreignOuter
@@ -224,6 +229,19 @@ abstract class VanillaHud(
 
     protected open val sectionAnchorY: Float get() = positionAnchorY
 
+    /** The vertical edge a list HUD keeps fixed when dropped in the middle row, as it grows to a different height than the editor shows */
+    protected open val middleRowEdgeY: HudSnapEdge? get() = null
+
+    override fun onEditorDragEnd() {
+        super.onEditorDragEnd()
+        val edge = middleRowEdgeY ?: return
+        if (isAnchored || growthAnchor != HudAnchor.Auto || snapEdgeY != HudSnapEdge.None) return
+        if (section != Section.CenterLeft && section != Section.Center && section != Section.CenterRight) return
+        // a vertically centred HUD keeps its midpoint under Auto growth; controller drops don't record the centre snap
+        if (abs(y + scaledHeight / 2f - HudManager.guiScreenHeight / 2f) < 0.5f) return
+        setSnapEdgesKeepingPosition(snapEdgeX, edge)
+    }
+
     private val preferredSection: Section get() = sectionFor(positionAnchorX, sectionAnchorY)
 
     private val preferredGrowthAnchor: HudAnchor
@@ -264,6 +282,12 @@ abstract class VanillaHud(
             movedByUser = true
             refreshDetection()
         }
+    }
+
+    // unlike the callbacks above, not called when OneConfig only writes the same place again
+    override fun onUserMoved() {
+        super.onUserMoved()
+        if (anchorOnHold) anchorTargetId = ""
     }
 
     private fun ensureSection() {
@@ -386,8 +410,18 @@ abstract class VanillaHud(
         forcePending = false
     }
 
-    /** the HUD this one follows until the user moves it, as the status bars follow the hotbar in vanilla */
-    protected open val defaultAnchorTarget: VanillaHud? get() = null
+    // the HUD below this one in vanilla
+    protected open val homeAnchorTarget: VanillaHud? get() = null
+
+    // the HUD this one follows until the user moves it, none while either is docked to another side than the bottom
+    private val defaultAnchorTarget: VanillaHud?
+        get() = homeAnchorTarget?.takeIf { quarterTurns == 0 && it.quarterTurns == 0 }
+
+    // whether this HUD, which the user moved, waits for the one it hangs from to come back from another side
+    private val anchorOnHold: Boolean get() = anchorTargetId.startsWith(HELD)
+
+    protected val hangsFromHome: Boolean
+        get() = homeAnchorTarget?.tree?.id?.let { anchorTargetId.endsWith(it) } == true
 
     /** true while this HUD holds its default anchor, false once the user anchors it by hand */
     val onDefaultAnchor: Boolean
@@ -433,8 +467,10 @@ abstract class VanillaHud(
      * leaves a dragged offset in place. A stored position back on its default is how a reset shows up.
      */
     open fun restoreDefaultAnchor() {
+        if (tree == null || !positionSchemaReady) return
+        if (anchorOnHold) resumeAnchor()
         val target = defaultAnchorTarget?.takeIf { it.tree != null } ?: return
-        if (tree == null || !positionSchemaReady || !matchesDefaultPosition(fallback = false)) return
+        if (!matchesDefaultPosition(fallback = false)) return
         if (isAnchored && anchorParent !== target) return
         val w = HudManager.guiScreenWidth.toInt()
         val h = HudManager.guiScreenHeight.toInt()
@@ -445,12 +481,99 @@ abstract class VanillaHud(
         holdDefaultAnchor(target, w, h)
     }
 
+    // whether this HUD or one below it is docked to another side than the bottom
+    private val offItsPlace: Boolean get() = quarterTurns != 0 || homeAnchorTarget?.offItsPlace == true
+
+    // whether this HUD hangs from target the way it does until the user moves it, which docking either doesn't change
+    private fun hangsAsUsual(target: VanillaHud, slack: Float): Boolean {
+        if (anchorPoint != defaultAnchorTargetPoint || selfAnchorPoint != defaultAnchorPoint) return false
+        val w = HudManager.guiScreenWidth.toInt()
+        val h = HudManager.guiScreenHeight.toInt()
+        val offsetX = ForeignTransform.anchorOffset(
+            vanillaOriginX(w, h), unrotatedWidth, defaultAnchorPoint.fractionX(),
+            target.vanillaOriginX(w, h), target.unrotatedWidth, defaultAnchorTargetPoint.fractionX(),
+        )
+        val offsetY = ForeignTransform.anchorOffset(
+            vanillaOriginY(w, h), unrotatedHeight, defaultAnchorPoint.fractionY(),
+            target.vanillaOriginY(w, h), target.unrotatedHeight, defaultAnchorTargetPoint.fractionY(),
+        )
+        return abs(anchorOffsetX - offsetX * appliedForeignScale) < slack && abs(anchorOffsetY - offsetY * appliedForeignScale) < slack
+    }
+
+    private inline fun forEachHanging(action: (VanillaHud) -> Unit) {
+        val huds = HudManager.activeInstances
+        for (i in 0 until huds.size) {
+            val hud = huds[i] as? VanillaHud ?: continue
+            if (hud.tree != null && hud.positionSchemaReady && hud.anchorParent === this) action(hud)
+        }
+    }
+
+    // a bar listed as moved may be back in its place. Earlier versions listed ones that only hung from a docked one,
+    // with an offset that may be off by the rounding of its size back then
+    private fun followsUnmoved(target: VanillaHud, repair: Boolean) =
+        homeAnchorTarget === target && (pinned || hangsAsUsual(target, if (repair) 1f else 0.1f))
+
+    // called right after this was docked, lets go of the HUDs above and of the one below, unless the user moved this one
+    protected fun leaveForSide(repair: Boolean = false) {
+        forEachHanging { if (it.followsUnmoved(this, repair)) it.returnToDefault(repair) else it.holdPlace(repair) }
+        val home = homeAnchorTarget
+        if (home != null && anchorParent === home && followsUnmoved(home, repair)) returnToDefault(repair)
+    }
+
+    // goes to the usual place without taking along the bars above that the user moved
+    private fun returnToDefault(repair: Boolean) {
+        val (dx, dy) = defaultPosition()
+        if (abs(x - dx) > 0.01f || abs(y - dy) > 0.01f) holdMovedAbove(repair)
+        placeOnDefault()
+        ForceDefaultPosition.unmarkCustomized(this)
+    }
+
+    private fun holdMovedAbove(repair: Boolean) {
+        forEachHanging { if (it.followsUnmoved(this, repair)) it.holdMovedAbove(repair) else it.holdPlace(repair) }
+    }
+
+    // detaches this but keeps its target and offset. In a repair, the stored place is still the one the user chose
+    private fun holdPlace(repair: Boolean) {
+        val atX = x
+        val atY = y
+        positionRevision++
+        withSystemPosition {
+            anchorTargetId = HELD + anchorTargetId
+            if (!repair) setAbsolutePosition(atX, atY)
+        }
+        setApartFromDefault()
+    }
+
+    // only a reset should put a moved HUD on its default place. OneConfig rounds this away
+    private fun setApartFromDefault() {
+        relativeX += 0.01f
+    }
+
+    private fun resumeAnchor() {
+        val huds = HudManager.activeInstances
+        for (i in 0 until huds.size) {
+            val target = huds[i] as? VanillaHud ?: continue
+            val id = target.tree?.id ?: continue
+            if (!anchorTargetId.endsWith(id)) continue
+            if (target.offItsPlace) return
+            positionRevision++
+            // the user may have anchored that one to this in the meantime
+            anchorTargetId = if (target.anchorChainContains(this)) "" else id
+            setApartFromDefault()
+            return
+        }
+    }
+
     fun applyForceDefault() {
         if (!forcePending || tree == null || !positionSchemaReady) return
         if (!pinned || (isAnchored && !onDefaultAnchor)) {
             forcePending = false
             return
         }
+        placeOnDefault()
+    }
+
+    private fun placeOnDefault() {
         val w = HudManager.guiScreenWidth.toInt()
         val h = HudManager.guiScreenHeight.toInt()
         if (w <= 0 || h <= 0) return
@@ -462,7 +585,7 @@ abstract class VanillaHud(
             if (target != null) {
                 holdDefaultAnchor(target, w, h)
             } else {
-                if (isAnchored) withSystemPosition { clearAnchor() }
+                if (anchorTargetId.isNotEmpty()) withSystemPosition { clearAnchor() }
                 val (dx, dy) = defaultPosition()
                 placeAt(dx, dy)
             }
@@ -519,17 +642,17 @@ abstract class VanillaHud(
             growthAnchor == seed.anchor && seed.foreignRevision == ForeignTransform.revision &&
             origin == seed.origin
         if (screenSame && !measure) return
+        // on 1.8.9, OneConfig places by the size from before the turn until its next frame
+        if (seed != null && quarterTurns != seed.turns) queueForceDefault()
         placing++
         try {
             val scale = effectiveScale
-            if (screenSame && (boxWidth * scale).coerceAtLeast(1f) == seed!!.hudW &&
-                (boxHeight * scale).coerceAtLeast(1f) == seed.hudH
-            ) {
+            if (screenSame && layoutWidth * scale == seed.hudW && layoutHeight * scale == seed.hudH) {
                 measureOwed = false
                 return
             }
             syncRenderedSize()
-            if (screenSame && renderedW == seed!!.hudW && renderedH == seed.hudH) return
+            if (screenSame && renderedW == seed.hudW && renderedH == seed.hudH) return
             val wasDefault = isAtDefaultPosition()
             captureDefaults()
             if (wasDefault) {
@@ -547,16 +670,20 @@ abstract class VanillaHud(
         }
     }
 
+    // the turns this was last placed with
+    protected val placedTurns: Int get() = seed?.turns ?: 0
+
     private fun commitSeed(w: Int, h: Int, hudW: Float, hudH: Float, origin: Float) {
         seed = Seed(w, h, hudW, hudH, quarterTurns, growthAnchor, ForeignTransform.revision, origin)
     }
 
-    val previewing: Boolean get() = previewing()
+    val previewing: Boolean get() = previewing() && HudManager.isPreviewing(this)
 
-    val isDrawnAsVanilla: Boolean get() = !HudManager.isEditing && VanillaHudApi.isDrawnAsVanilla(hudId)
+    val isDrawnAsVanilla: Boolean get() = !HudManager.isPreviewing(this) && VanillaHudApi.isDrawnAsVanilla(hudId)
 
     fun shouldDraw(): Boolean {
-        val editing = HudManager.isEditing
+        if (HudManager.isEditorOpen && mc.level == null) return true
+        val editing = HudManager.isPreviewing(this)
         if (!editing && VanillaHudApi.isDrawnAsVanilla(hudId)) return true
         if (!editing && layoutStyle.hidden) return false
         if (HudManager.isDebugScreenVisible && !showInF3) return false
@@ -572,6 +699,8 @@ abstract class VanillaHud(
     open fun hasContent(): Boolean = true
 
     protected open fun hasLiveData(): Boolean = false
+
+    open fun drawsPart(part: Int, asked: Boolean): Boolean = true
 
     protected open val exampleText: String? get() = null
 
@@ -691,10 +820,12 @@ abstract class VanillaHud(
     /** whether Compose paints this HUD's background, the others draw theirs in the game's own pass */
     protected open val composeBackground: Boolean get() = false
 
-    /** the Designer's size and resize handles change [textScale], and here that sizes the whole element with its background */
+    /** the Designer's Text > Size changes [textScale], and here that sizes the whole element with its background */
     open val ownScale: Float get() = layoutStyle.textScale
 
     val elementScale: Float get() = ownScale * appliedForeignScale
+
+    open val contentTextScale: Float get() = 1f
 
     /** the size padding is drawn at, which grows with the element */
     open val padScale: Float get() = elementScale
@@ -752,6 +883,8 @@ abstract class VanillaHud(
             return (maxOf(s.staticW, drawn) - drawn) * alignmentFractionX(s.alignment)
         }
 
+    open fun boxLift(): Float = 0f
+
     val contentOffsetY: Float
         get() {
             val s = layoutStyle
@@ -762,8 +895,8 @@ abstract class VanillaHud(
 
     private fun syncRenderedSize() {
         val scale = effectiveScale
-        val w = (boxWidth * scale).coerceAtLeast(1f)
-        val h = (boxHeight * scale).coerceAtLeast(1f)
+        val w = layoutWidth * scale
+        val h = layoutHeight * scale
         if (w != renderedW || h != renderedH) {
             positionRevision++
             renderedW = w
@@ -772,12 +905,12 @@ abstract class VanillaHud(
         measureOwed = false
     }
 
-    protected val hudAccessor: IGui?
+    protected val hudAccessor: McHud?
         get() = try {
             //? if >=26.2 {
-            mc.gui.hud as? IGui
+            mc.gui.hud
             //?} else {
-            /*mc.gui as? IGui
+            /*mc.gui
             *///?}
         } catch (_: Throwable) {
             null
@@ -801,6 +934,7 @@ abstract class VanillaHud(
     private var measuredValid = false
     private var measured: Any? = null
 
+    // each caller measures one kind of value, so the stored value is the T it measured last
     @Suppress("UNCHECKED_CAST")
     protected inline fun <T : Any> measureOnce(key: () -> Long, crossinline measure: () -> T?): T? {
         val base = measureKey()
@@ -850,7 +984,8 @@ abstract class VanillaHud(
     internal fun measureKey(): Int = HudManager.guiScreenWidth.toInt() * 31 + if (previewing) 1 else 0
 
     override fun update(): Boolean {
-        val size = boxWidth.toBits().toLong() * 31 + boxHeight.toBits()
+        if (!HudManager.isPreviewing(this) && !hasContent()) return true
+        val size = (boxWidth.toBits().toLong() shl 32) or (boxHeight.toBits().toLong() and 0xFFFFFFFFL)
         if (size != shownSize) {
             shownSize = size
             recompose++
@@ -862,7 +997,12 @@ abstract class VanillaHud(
     /** repaints only this HUD, since OneConfig can't see what the game's pass drew */
     fun capturedDrawsChanged() = contentChanged()
 
-    override fun minimumSize(): Pair<Float, Float> = boxWidth to boxHeight
+    override fun minimumSize(): Pair<Float, Float> {
+        val w = boxWidth
+        val h = boxHeight
+        if (minimum.first != w || minimum.second != h) minimum = w to h
+        return minimum
+    }
 
     override fun defaultPosition(): Pair<Float, Float> {
         if (tree != null) syncRenderedSize()
@@ -871,9 +1011,18 @@ abstract class VanillaHud(
         return Pair(scaledOriginX(w, h), scaledOriginY(w, h))
     }
 
+    /**
+     * The size [Content] is laid out at, which OneConfig's layout writes back as the rendered size.
+     * It never reaches zero, since OneConfig reads a zero size as unmeasured and places the element
+     * by its default size instead.
+     */
+    internal val layoutWidth: Float get() = maxOf(boxWidth, 1f)
+
+    internal val layoutHeight: Float get() = maxOf(boxHeight, 1f)
+
     @Composable
     override fun Content() {
-        key(recompose) { HudCapture.Replay(this, boxWidth, boxHeight) }
+        key(recompose) { HudCapture.Replay(this, layoutWidth, layoutHeight) }
     }
 
     override fun hasBackground() = composeBackground
@@ -889,6 +1038,10 @@ abstract class VanillaHud(
             private set
 
         internal var positionRevision = 0
+            private set
+
+        /** goes up once a tick, and every frame while editing */
+        internal var refreshes = 0
             private set
 
         internal var clock: () -> Long = System::currentTimeMillis
@@ -921,6 +1074,7 @@ abstract class VanillaHud(
         @JvmStatic
         internal fun refreshAll() {
             frame++
+            refreshes++
             refreshDue = false
             refreshedWidth = HudManager.guiScreenWidth
             refreshedHeight = HudManager.guiScreenHeight
@@ -997,41 +1151,73 @@ private object StyleWrites {
 
 class HudStyle internal constructor() {
     @JvmField var textScale = 1f
+
     @JvmField var padLeft = 0f
+
     @JvmField var padRight = 0f
+
     @JvmField var padTop = 0f
+
     @JvmField var padBottom = 0f
+
     @JvmField var staticWidth = false
+
     @JvmField var staticW = 0f
+
     @JvmField var staticH = 0f
+
     @JvmField var alignment = PolyAlign.Center
+
     @JvmField var bgRadius = 0f
+
     @JvmField var hidden = false
 
     @JvmField var caseType = 0
+
     @JvmField var textBold = false
+
     @JvmField var textItalic = false
+
     @JvmField var textUnderline = false
+
     @JvmField var font = Font.Minecraft
+
     @JvmField var textColor = 0
+
     @JvmField var textChroma = false
+
     @JvmField var textChromaSpeed = 1f
+
     @JvmField var showShadow = false
+
     @JvmField var fullShadow = false
+
     @JvmField var shadowColor = 0
+
     @JvmField var shadowChroma = false
+
     @JvmField var shadowChromaSpeed = 1f
+
     @JvmField var shadowOffsetX = 0f
+
     @JvmField var shadowOffsetY = 0f
+
     @JvmField var prefix = ""
 
     @JvmField var showBackground = false
+
     @JvmField var bgColor = 0
+
     @JvmField var bgChroma = false
+
     @JvmField var bgChromaSpeed = 1f
+
     @JvmField var borderEnabled = false
+
     @JvmField var borderColor = 0
+
     @JvmField var borderChroma = false
+
     @JvmField var borderChromaSpeed = 1f
 }
 
@@ -1048,6 +1234,9 @@ private fun alignmentFractionY(align: PolyAlign): Float = when (align) {
     PolyAlign.BottomLeft, PolyAlign.Bottom, PolyAlign.BottomRight -> 1f
     else -> 0.5f
 }
+
+// goes in front of the saved anchor target while that is docked, so that OneConfig finds no HUD to hang this one from
+private const val HELD = "held:"
 
 private val SECTIONS = listOf(
     Section.TopLeft, Section.TopCenter, Section.TopRight,

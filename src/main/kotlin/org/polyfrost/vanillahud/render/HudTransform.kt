@@ -106,6 +106,17 @@ object HudTransform {
     @Suppress("UNCHECKED_CAST")
     fun <T : VanillaHud> live(provider: T): T = (resolveCached(provider) ?: provider) as T
 
+    /** clips the tab list to the part its open animation has revealed, and reports whether it did */
+    private fun clipTab(graphics: GuiGraphicsExtractor, tab: TabListHud, tabScale: Float, gy: Float, oy: Float, w: Int): Boolean {
+        val frac = tab.clipFraction()
+        if (frac >= 1f) return false
+        val foreign = if (frac > 0f) tab.foreignBounds() else null
+        val top = if (foreign != null) gy + (foreign.top - oy) * tabScale else gy
+        val clipH = (foreign?.height ?: tab.height) * tabScale
+        graphics.enableScissor(0, floor(top).toInt(), w, ceil(top + clipH * frac).toInt())
+        return true
+    }
+
     private class Placement {
         var valid = false
         var frame = -1L
@@ -120,6 +131,8 @@ object HudTransform {
         var elementScale = 1f
         var offX = 0f
         var offY = 0f
+        var lift = 0f
+        var liftRefresh = -1
         var rev = 0
         var foreignRev = 0
         var scoreboardRev = 0
@@ -133,6 +146,22 @@ object HudTransform {
         var oy = 0f
         var gx = 0f
         var gy = 0f
+
+        // the rows only change on a game tick, and the lift walks every bar's anchor chain
+        fun refreshLift(src: VanillaHud) {
+            if (liftRefresh == VanillaHud.refreshes) return
+            lift = src.boxLift()
+            liftRefresh = VanillaHud.refreshes
+        }
+
+        /** whether anything the cached placement was worked out from has changed since */
+        fun stale(src: VanillaHud, resolved: VanillaHud?, w: Int, h: Int, natW: Float, natH: Float, turns: Int): Boolean =
+            !valid || this.w != w || this.h != h || this.natW != natW || this.natH != natH || this.turns != turns ||
+                boxW != src.boxWidth || boxH != src.boxHeight || oy != src.vanillaOriginY(w, h) ||
+                rev != VanillaHud.positionRevision || foreignRev != ForeignTransform.revision ||
+                scoreboardRev != HudInternals.scoreboardRevision || huds != HudManager.activeInstances.size ||
+                hud !== resolved || schema != (resolved?.posSchema ?: 0) ||
+                (resolved != null && (resolved.frameX != hx || resolved.frameY != hy || resolved.frameScale != s))
     }
 
     private val placements = HashMap<Class<out VanillaHud>, Placement>()
@@ -142,11 +171,14 @@ object HudTransform {
         !Huds.health.isDrawnAsVanilla && !Huds.armor.isDrawnAsVanilla &&
         !Huds.hunger.isDrawnAsVanilla && !Huds.air.isDrawnAsVanilla
 
+    /** the box is what the background is drawn to, so a lift moves it and the content inside together */
+    internal fun boxTop(frameTop: Float, lift: Float) = frameTop - lift
+
     /** [part] tells apart the game's HUD elements that draw into the same [provider], see [HudCapture.begin] */
     @JvmStatic
     @JvmOverloads
     fun begin(graphics: GuiGraphicsExtractor, provider: VanillaHud, part: Int = 0) {
-        val editing = HudManager.isEditing
+        val editing = HudManager.isPreviewing(provider)
         val resolvedHud = resolveCached(provider)
         val src = resolvedHud ?: provider
         if (HudManager.isSamplingVanilla || src.isDrawnAsVanilla || !editing && !src.hasContent()) {
@@ -162,11 +194,7 @@ object HudTransform {
         val turns = if (again) p.turns else src.quarterTurns
         val natW = if (again) p.natW else src.unrotatedWidth
         val natH = if (again) p.natH else src.unrotatedHeight
-        if (!again && (editing || !p.valid || p.w != w || p.h != h || p.natW != natW || p.natH != natH || p.turns != turns || p.boxW != src.boxWidth || p.boxH != src.boxHeight || p.oy != src.vanillaOriginY(w, h) ||
-            p.rev != VanillaHud.positionRevision || p.foreignRev != ForeignTransform.revision || p.scoreboardRev != HudInternals.scoreboardRevision ||
-            p.huds != HudManager.activeInstances.size || p.hud !== resolvedHud || p.schema != (resolvedHud?.posSchema ?: 0) ||
-            resolvedHud.let { it != null && (it.frameX != p.hx || it.frameY != p.hy || it.frameScale != p.s) })
-        ) {
+        if (!again && (editing || p.stale(src, resolvedHud, w, h, natW, natH, turns))) {
             val hud = resolvedHud
             hud?.reseedDefaultForScreen()
             val anchored = hud != null && hud.anchorsToVanillaOrigin()
@@ -197,36 +225,26 @@ object HudTransform {
             p.scoreboardRev = HudInternals.scoreboardRevision
             p.huds = HudManager.activeInstances.size
             p.schema = hud?.posSchema ?: 0
+            p.liftRefresh = -1
         }
         if (!again) {
             p.mirrored = src.mirrored
             p.elementScale = src.elementScale
             p.offX = src.contentOffsetX
             p.offY = src.contentOffsetY
+            p.refreshLift(src)
         }
         p.frame = VanillaHud.frame
-        val hud = p.hud
         val s = p.s
         val ox = p.ox
         val oy = p.oy
         val gx = p.gx
-        val gy = p.gy
+        val gy = boxTop(p.gy, p.lift)
 
         HudCapture.begin(src, part)
         val elementScale = p.elementScale
-        var scissored = false
         val tab = src as? TabListHud
-        if (tab != null && tab.animation && !editing) {
-            val frac = tab.clipFraction()
-            if (frac < 1f) {
-                val foreign = if (frac > 0f) tab.foreignBounds() else null
-                val tabScale = s * elementScale
-                val top = if (foreign != null) gy + (foreign.top - oy) * tabScale else gy
-                val clipH = (foreign?.height ?: src.height) * tabScale
-                graphics.enableScissor(0, floor(top).toInt(), w, ceil(top + clipH * frac).toInt())
-                scissored = true
-            }
-        }
+        val scissored = tab != null && tab.animation && !editing && clipTab(graphics, tab, s * elementScale, gy, oy, w)
         pushScissor(if (scissored) SCISSORED else PUSHED)
 
         // rotate about the content centre then shift so the rotated bounding box lands on gx gy

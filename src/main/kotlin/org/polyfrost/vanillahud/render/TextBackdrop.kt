@@ -114,6 +114,8 @@ object TextBackdrop {
     }
 
     @JvmStatic
+    // the clip and box edges are passed flat so a draw allocates nothing
+    @Suppress("LongParameterList")
     fun roundedClip(
         graphics: GuiGraphicsExtractor, x0: Int, y0: Int, x1: Int, y1: Int,
         bx0: Int, by0: Int, bx1: Int, by1: Int, radius: Int,
@@ -162,7 +164,7 @@ object TextBackdrop {
         }
         val pose = graphics.pose()
         //? if <=1.21.5 && >1.8.9 {
-        /*pose.pushPose()
+        /*pose.pushMatrix()
         pose.scale(factor, factor, 1f)
         *///?} else {
         pose.pushMatrix()
@@ -172,7 +174,7 @@ object TextBackdrop {
             body()
         } finally {
             //? if <=1.21.5 && >1.8.9 {
-            /*pose.popPose()
+            /*pose.popMatrix()
             *///?} else
             pose.popMatrix()
         }

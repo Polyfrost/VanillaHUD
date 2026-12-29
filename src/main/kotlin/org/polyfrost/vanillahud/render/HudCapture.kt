@@ -1,15 +1,26 @@
 package org.polyfrost.vanillahud.render
 
 //? if > 1.8.9 {
+import com.mojang.blaze3d.platform.NativeImage
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.renderer.texture.DynamicTexture
+//? if <26.4 {
+/*import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.client.renderer.texture.TextureAtlas
+*///?}
+import net.minecraft.client.renderer.texture.SpriteContents
 import net.minecraft.client.renderer.texture.TextureAtlasSprite
+import net.minecraft.locale.Language
 import net.minecraft.network.chat.FormattedText
+//? if >=1.21.9 {
+import net.minecraft.network.chat.FontDescription
+import net.minecraft.world.item.component.ResolvableProfile
+//?}
 import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
+import net.minecraft.util.StringDecomposer
 import org.polyfrost.compose.minecraft.platform.HostEvents
-import java.util.Optional
+//? if <1.21.11
+/*import org.joml.Matrix4f*/
 //?} else {
 /*import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL11
@@ -23,7 +34,7 @@ import net.minecraft.resources.Identifier
 import net.minecraft.world.item.ItemStack
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.mc.McFontQueue
-import org.polyfrost.compose.composables.PolyCanvas
+import org.polyfrost.compose.composables.NodeCanvas
 import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.render.FilterQuality
@@ -33,7 +44,6 @@ import org.polyfrost.compose.render.PolyFont
 import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.oneconfig.api.hud.v1.Font
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.compose.minecraft.mc.GuiItemRenderer
 import org.polyfrost.compose.minecraft.mc.McItemIcons
 import org.polyfrost.compose.minecraft.mc.McItemIconHandle
 import org.polyfrost.compose.minecraft.mc.McHeadStyle
@@ -46,8 +56,11 @@ import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.vanillahud.hud.ClosedCaptionsHud
 import org.polyfrost.vanillahud.hud.ExperienceLevelHud
 import org.polyfrost.vanillahud.hud.HudStyle
+import org.polyfrost.vanillahud.hud.ScoreboardHud
+import org.polyfrost.vanillahud.hud.TitleLineHud
 import org.polyfrost.vanillahud.hud.VanillaHud
 import java.util.TreeMap
+import java.util.function.Consumer
 import java.util.WeakHashMap
 import kotlin.math.PI
 import kotlin.math.abs
@@ -55,7 +68,6 @@ import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
-import kotlin.math.round
 import kotlin.math.sin
 
 private val COLOR_CODE = Regex("§[0-9a-fA-F]")
@@ -75,8 +87,8 @@ private const val SCOREBOARD_TEXT = 0x20FFFFFF
  * The colour the game's font really draws with: it treats an alpha below 4 as opaque, and the alpha
  * means nothing while blending is off, which is how 1.8.9's scoreboard text at `0x20FFFFFF` looks solid.
  */
-internal fun fontColor(color: Int, blending: Boolean): Int =
-    if (!blending || color ushr 26 == 0 || color == SCOREBOARD_TEXT) color or 0xFF000000.toInt() else color
+internal fun fontColor(color: Int, blending: Boolean, scoreboard: Boolean = false): Int =
+    if (!blending || color ushr 26 == 0 || scoreboard && color == SCOREBOARD_TEXT) color or 0xFF000000.toInt() else color
 
 /**
  * Lets Compose draw the HUD while the game's HUD code keeps running for other mods.
@@ -93,6 +105,9 @@ object HudCapture {
         fun x(px: Float, py: Float) = m00 * px + m10 * py + m20
 
         fun y(px: Float, py: Float) = m01 * px + m11 * py + m21
+
+        fun scaled(s: Float, cx: Float, cy: Float) =
+            Pose(m00 * s, m01 * s, m10 * s, m11 * s, x(cx, cy) - (m00 * cx + m10 * cy) * s, y(cx, cy) - (m01 * cx + m11 * cy) * s)
 
         /** this pose with quarter [turns] applied around a point, used to keep icons upright */
         fun turned(turns: Int, cx: Float, cy: Float): Pose {
@@ -140,12 +155,12 @@ object HudCapture {
         var decorated = false
 
         //? if = 1.8.9 {
-        /*private val size = stack.size
-        private val damage = stack.damage
+        /*private val size = stack.count
+        private val damage = stack.damageValue
         private val nbt = stack.nbt
 
-        private fun sameStack(o: Item) = stack === o.stack && size == o.size && damage == o.damage && nbt === o.nbt ||
-            ItemStack.matches(stack, o.stack)
+        private fun sameStack(o: Item) = size == o.size && damage == o.damage &&
+            (if (stack === o.stack) nbt === o.nbt else ItemStack.matches(stack, o.stack))
         *///?} else {
         private fun sameStack(o: Item) = ItemStack.matches(stack, o.stack)
         //?}
@@ -154,10 +169,14 @@ object HudCapture {
     }
 
     /** what one of the game's HUD elements drew into a layer, which several of them can feed */
-    private class Part(val layer: Layer) {
+    private class Part(val layer: Layer, val id: Int) {
         var ran = false
+        var asked = false
+        var recordedIn = 0
         var recording = ArrayList<Any>()
         var shown = ArrayList<Any>()
+        var texts = ArrayList<Any>()
+        var shownTexts = ArrayList<Any>()
     }
 
     private class Layer {
@@ -171,12 +190,20 @@ object HudCapture {
         var shownX = 0f
         var shownY = 0f
         var shownScale = 1f
+        var guiW = 0
+        var guiH = 0
+        var shownGuiW = 0
+        var shownGuiH = 0
         var hud: VanillaHud? = null
+        var wasPreviewing = false
+
         // replayed in key order, so a background part comes before what's drawn over it
         val parts = TreeMap<Int, Part>()
         val partList = ArrayList<Part>()
+
         /** the open part's recording */
         var recording = ArrayList<Any>()
+        var texts = ArrayList<Any>()
         var previous = ArrayList<Any>()
         var shown = ArrayList<Any>()
         var spare = ArrayList<Any>()
@@ -192,12 +219,18 @@ object HudCapture {
 
     private var guiFramePending = false
 
+    private var guiFrame = 0
+
     @JvmStatic
     fun beginFrame() {
-        //? if > 1.8.9 {
-        guiFramePending = true
-        //?} else
+        guiFrame++
+        //? if = 1.8.9
         //swap()
+    }
+
+    @JvmStatic
+    fun endFrame() {
+        guiFramePending = true
     }
 
     @JvmStatic
@@ -277,14 +310,17 @@ object HudCapture {
         tintCount = 0
         open.clear()
         active = null
+        //? if >=1.21.11
         var iconsChanged = false
-        val previewing = VanillaHud.previewing()
-        val previewChanged = gnetum && previewing != wasPreviewing
-        wasPreviewing = previewing
+        hasDeferredText = false
         for (l in layers.values) {
             val hud = l.hud
+            val previewing = hud?.previewing ?: false
+            val previewChanged = gnetum && previewing != l.wasPreviewing
+            l.wasPreviewing = previewing
             val held = !previewChanged && hud != null && gnetum && wouldDraw(hud)
             var ran = false
+            var cleared = false
             val parts = l.partList
             for (i in parts.indices) {
                 val p = parts[i]
@@ -293,13 +329,26 @@ object HudCapture {
                     val done = p.recording
                     p.recording = p.shown.also { it.clear() }
                     p.shown = done
+                    val doneTexts = p.texts
+                    p.texts = p.shownTexts.also { it.clear() }
+                    p.shownTexts = doneTexts
                 } else {
                     p.recording.clear()
-                    if (!held) p.shown.clear()
+                    p.texts.clear()
+                    if (!held) {
+                        p.shown.clear()
+                        p.shownTexts.clear()
+                    } else if (!previewing && !hud.drawsPart(p.id, p.asked) && p.shown.isNotEmpty()) {
+                        p.shown.clear()
+                        p.shownTexts.clear()
+                        cleared = true
+                    }
                 }
                 p.ran = false
+                p.asked = false
+                if (p.shownTexts.isNotEmpty()) hasDeferredText = true
             }
-            if (held && !ran) continue
+            if (held && !ran && !cleared) continue
             val done = l.spare.also { it.clear() }
             for (i in parts.indices) {
                 val src = parts[i].shown
@@ -309,12 +358,15 @@ object HudCapture {
             val moved = l.shownX != l.frameX || l.shownY != l.frameY || l.shownScale != l.scale
             val shown = l.shown
             var sameOps = !moved && done.size == shown.size
-            if (sameOps) for (i in done.indices) {
-                val op = done[i]
-                val y = shown[i]
-                if (if (op is Item && y is Item) op.same(y) else op == y) continue
-                sameOps = false
-                break
+            if (sameOps) {
+                for (i in done.indices) {
+                    val op = done[i]
+                    val y = shown[i]
+                    if (!(if (op is Item && y is Item) op.same(y) else op == y)) {
+                        sameOps = false
+                        break
+                    }
+                }
             }
             if (!sameOps) l.hud?.capturedDrawsChanged()
             l.spare = l.shown
@@ -322,7 +374,12 @@ object HudCapture {
             l.shownX = l.frameX
             l.shownY = l.frameY
             l.shownScale = l.scale
+            l.shownGuiW = l.guiW
+            l.shownGuiH = l.guiH
+            //? if >=1.21.11 {
             if (syncIcons(l)) iconsChanged = true
+            //?} else
+            //syncIcons(l)
         }
         // render new/changed icons now, since the atlas's own pass comes after OneConfig draws this frame
         //? if >=1.21.11
@@ -371,6 +428,7 @@ object HudCapture {
             l.parts.clear()
             l.partList.clear()
             l.recording.clear()
+            l.texts.clear()
             l.previous.clear()
             l.shown.clear()
             l.spare.clear()
@@ -382,11 +440,9 @@ object HudCapture {
     // framerate down, so an element that skipped a frame keeps what it drew last time. That goes per
     // part, since the elements feeding one layer, like the food bar and mount health, can land on
     // different passes.
-    private val gnetum = FabricLoader.getInstance().isModLoaded("gnetum")
+    val gnetum = FabricLoader.getInstance().isModLoaded("gnetum")
 
-    private var wasPreviewing = false
-
-    private fun wouldDraw(hud: VanillaHud) = hud.shouldDraw() && (HudManager.isEditing || hud.hasContent())
+    private fun wouldDraw(hud: VanillaHud) = hud.shouldDraw() && (HudManager.isPreviewing(hud) || hud.hasContent())
 
     /** [part] tells apart the game's HUD elements that draw into the same [hud] */
     fun begin(hud: VanillaHud, part: Int = 0) {
@@ -396,18 +452,29 @@ object HudCapture {
             l.hud = hud
             hud.capturedDrawsChanged()
         }
-        val p = l.parts[part] ?: Part(l).also {
+        val p = l.parts[part] ?: Part(l, part).also {
             l.parts[part] = it
             l.partList.clear()
             l.partList.addAll(l.parts.values)
         }
         p.ran = true
+        if (p.recordedIn != guiFrame) {
+            p.recordedIn = guiFrame
+            p.recording.clear()
+            p.texts.clear()
+        }
         l.recording = p.recording
+        l.texts = p.texts
         l.previous = p.shown
         open.add(p)
         active = l
         //? if = 1.8.9
         //modelViewStale = true
+    }
+
+    @JvmStatic
+    fun asked(hud: VanillaHud, part: Int) {
+        layers[hud.javaClass]?.parts?.get(part)?.asked = true
     }
 
     /** set by the game's locator bar whenever it draws, which tells a draw Gnetum skipped from one that had nothing to show */
@@ -424,6 +491,36 @@ object HudCapture {
     @JvmStatic
     fun isCapturing(hud: VanillaHud) = open.any { it.layer === layers[hud.javaClass] }
 
+    /** lets callers skip building the text and the submit callback on the usual frame with nothing deferred */
+    @JvmField
+    var hasDeferredText = false
+
+    @JvmStatic
+    fun canDeferText() = active?.hud != null
+
+    @JvmStatic
+    fun deferText(state: Any): Boolean {
+        val l = active ?: return false
+        if (l.hud == null) return false
+        l.texts += state
+        return true
+    }
+
+    @JvmStatic
+    fun <T> forEachDeferredText(action: Consumer<T>) {
+        for (l in layers.values) {
+            val hud = l.hud ?: continue
+            if (hud.isDrawnAsVanilla) continue
+            val parts = l.partList
+            for (i in parts.indices) {
+                val texts = parts[i].shownTexts
+                // the deferred texts are the version's own text state, which is what every caller asks for
+                @Suppress("UNCHECKED_CAST")
+                for (j in texts.indices) action.accept(texts[j] as T)
+            }
+        }
+    }
+
     fun end() {
         //? if = 1.8.9
         //modelViewStale = true
@@ -432,6 +529,7 @@ object HudCapture {
             val q = open[i]
             if (q.layer === p.layer) {
                 p.layer.recording = q.recording
+                p.layer.texts = q.texts
                 p.layer.previous = q.shown
                 break
             }
@@ -447,6 +545,9 @@ object HudCapture {
         l.boxX = boxX
         l.boxY = boxY
         l.scale = scale
+        val atOrigin = l.hud.let { it is TitleLineHud && it.anchorsToVanillaOrigin() }
+        l.guiW = if (atOrigin) ForeignTransform.realGuiWidth() else 0
+        l.guiH = if (atOrigin) ForeignTransform.realGuiHeight() else 0
         l.contentX = contentX
         l.contentY = contentY
     }
@@ -511,29 +612,57 @@ object HudCapture {
     }
     *///?}
 
-    /** the pose for a sprite, turned back upright when an icon layer rotates with its element */
-    private fun iconPose(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, h: Int): Pose {
-        val p = pose(g)
-        //? if > 1.8.9 {
-        return p
-        //?} else
-        //return HudTransform.iconTurns.let { if (it == 0) p else p.turned(it, x + w / 2f, y + h / 2f) }
-    }
-
     //? if > 1.8.9 {
     @JvmStatic
     fun sprite(g: GuiGraphicsExtractor, sprite: TextureAtlasSprite, x: Int, y: Int, w: Int, h: Int, color: Int): Boolean =
         sprite(g, sprite, 1, 1, 0, 0, 1, 1, x, y, w, h, color)
 
     @JvmStatic
+    // mirrors vanilla's blitSprite arguments, and a holder object would allocate on every draw
+    @Suppress("LongParameterList")
     fun sprite(g: GuiGraphicsExtractor, sprite: TextureAtlasSprite, texW: Int, texH: Int, u: Int, v: Int, uW: Int, vH: Int, x: Int, y: Int, w: Int, h: Int, color: Int): Boolean {
         val l = active ?: return false
         val bitmap = SpriteBitmaps.of(sprite) ?: return false
-        // an animated sprite's file holds every frame, this keeps to the first one
-        val frame = sprite.contents().height().toFloat() / bitmap.height
         val dy = HudTransform.mirrorShift(y, y + h)
-        l.recording += Quad(pose(g), bitmap, x.toFloat(), (y + dy).toFloat(), (x + w).toFloat(), (y + h + dy).toFloat(), u.toFloat() / texW, v.toFloat() / texH * frame, (u + uW).toFloat() / texW, (v + vH).toFloat() / texH * frame, color)
+        spriteQuad(l, pose(g), sprite, bitmap, x.toFloat(), (y + dy).toFloat(), (x + w).toFloat(), (y + h + dy).toFloat(), u.toFloat() / texW, v.toFloat() / texH, (u + uW).toFloat() / texW, (v + vH).toFloat() / texH, color)
         return true
+    }
+
+    // one quad's corners, texture coordinates and colour, passed flat so a draw allocates nothing
+    @Suppress("LongParameterList")
+    private fun spriteQuad(l: Layer, m: Pose, sprite: TextureAtlasSprite, bitmap: PolyBitmap, x0: Float, y0: Float, x1: Float, y1: Float, u0: Float, v0: Float, u1: Float, v1: Float, color: Int) {
+        val contents = sprite.contents()
+        val frameW = contents.width().toFloat() / bitmap.width
+        val frameH = contents.height().toFloat() / bitmap.height
+        val animation = contents.`vanillahud$animation`() as SpriteContents.AnimatedTexture?
+        //? if >= 1.21.11 {
+        val state = contents.`vanillahud$animationState`() as SpriteContents.AnimationState?
+        //?} else
+        //val state = contents.`vanillahud$animationState`() as SpriteContents.Ticker?
+        if (animation == null || state == null) {
+            l.recording += Quad(m, bitmap, x0, y0, x1, y1, u0 * frameW, v0 * frameH, u1 * frameW, v1 * frameH, color)
+            return
+        }
+        val frames = animation.frames
+        val i = state.frame
+        val sub = state.subFrame
+        val frame = frames[i]
+        val row = animation.frameRowSize
+        var index = frame.index
+        l.recording += Quad(
+            m, bitmap, x0, y0, x1, y1,
+            (index % row + u0) * frameW, (index / row + v0) * frameH, (index % row + u1) * frameW, (index / row + v1) * frameH, color,
+        )
+        if (!animation.interpolateFrames || sub == 0) return
+        val next = frames[(i + 1) % frames.size].index
+        val alpha = (color ushr 24) * sub / frame.time
+        if (next == index || alpha == 0) return
+        index = next
+        l.recording += Quad(
+            m, bitmap, x0, y0, x1, y1,
+            (index % row + u0) * frameW, (index / row + v0) * frameH, (index % row + u1) * frameW, (index / row + v1) * frameH,
+            (alpha shl 24) or (color and 0xFFFFFF),
+        )
     }
 
     /** the nine-sliced sprite being drawn, whose middle the game draws by coordinates in its atlas, or tiles of it */
@@ -545,17 +674,20 @@ object HudCapture {
         val l = active ?: return false
         val slice = nineSlice?.takeIf { it.atlasLocation() == id }
         val bitmap = (if (slice != null) SpriteBitmaps.of(slice) else SpriteBitmaps.of(id)) ?: return false
-        val dy = HudTransform.mirrorShift(y0, y1)
+        // from 1.21.2 on, the quad arrives here already moved by UprightIconMixin, which wraps the capturing inject
+        //? if >=1.21.2 {
+        val dy = 0
+        //?} else
+        //val dy = HudTransform.mirrorShift(y0, y1)
         if (slice == null) {
             l.recording += Quad(pose(g), bitmap, x0.toFloat(), (y0 + dy).toFloat(), x1.toFloat(), (y1 + dy).toFloat(), u0, v0, u1, v1, color)
             return true
         }
-        val frame = slice.contents().height().toFloat() / bitmap.height
         val width = slice.u1 - slice.u0
         val height = slice.v1 - slice.v0
-        l.recording += Quad(
-            pose(g), bitmap, x0.toFloat(), (y0 + dy).toFloat(), x1.toFloat(), (y1 + dy).toFloat(),
-            (u0 - slice.u0) / width, (v0 - slice.v0) / height * frame, (u1 - slice.u0) / width, (v1 - slice.v0) / height * frame, color,
+        spriteQuad(
+            l, pose(g), slice, bitmap, x0.toFloat(), (y0 + dy).toFloat(), x1.toFloat(), (y1 + dy).toFloat(),
+            (u0 - slice.u0) / width, (v0 - slice.v0) / height, (u1 - slice.u0) / width, (v1 - slice.v0) / height, color,
         )
         return true
     }
@@ -566,21 +698,20 @@ object HudCapture {
         val l = active ?: return false
         val sprite = nineSlice ?: return false
         val bitmap = SpriteBitmaps.of(sprite) ?: return false
-        val frame = sprite.contents().height().toFloat() / bitmap.height
         val spriteW = sprite.u1 - sprite.u0
         val spriteH = sprite.v1 - sprite.v0
         val pose = pose(g)
         val dy = HudTransform.mirrorShift(y0, y1)
         val left = (u0 - sprite.u0) / spriteW
-        val top = (v0 - sprite.v0) / spriteH * frame
+        val top = (v0 - sprite.v0) / spriteH
         val tileU = (u1 - u0) / spriteW
-        val tileV = (v1 - v0) / spriteH * frame
+        val tileV = (v1 - v0) / spriteH
         for (y in y0 until y1 step tileH) {
             val h = minOf(tileH, y1 - y)
             for (x in x0 until x1 step tileW) {
                 val w = minOf(tileW, x1 - x)
-                l.recording += Quad(
-                    pose, bitmap, x.toFloat(), (y + dy).toFloat(), (x + w).toFloat(), (y + h + dy).toFloat(),
+                spriteQuad(
+                    l, pose, sprite, bitmap, x.toFloat(), (y + dy).toFloat(), (x + w).toFloat(), (y + h + dy).toFloat(),
                     left, top, left + tileU * w / tileW, top + tileV * h / tileH, color,
                 )
             }
@@ -597,7 +728,13 @@ object HudCapture {
         return true
     }
     //?} else {
-    /*private var bound: Identifier? = null
+    /*// the pose for a sprite, turned back upright when an icon layer rotates with its element
+    private fun iconPose(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, h: Int): Pose {
+        val p = pose(g)
+        return HudTransform.iconTurns.let { if (it == 0) p else p.turned(it, x + w / 2f, y + h / 2f) }
+    }
+
+    private var bound: Identifier? = null
     private var tintR = 1f
     private var tintG = 1f
     private var tintB = 1f
@@ -798,7 +935,7 @@ object HudCapture {
             while (i < text.length) {
                 val c = text[i++]
                 if (c == '§' && i < text.length) append(c).append(text[i++])
-                else if (font.getWidth(c) > 0) append(c)
+                else if (font.width(c) > 0) append(c)
             }
         }
     }
@@ -823,13 +960,20 @@ object HudCapture {
         val hud = l.hud ?: return false
         if (hud is ExperienceLevelHud && color and 0xFFFFFF == 0) return true
         //? if >=1.21.6 {
-        if (color ushr 24 != 0) textWidth = addText(l, hud, pose(g), text, x, y, color, shadow, tintOf(color))
+        if (color ushr 24 != 0) textWidth = addText(l, hud, textPose(hud, pose(g), x, y) { it.width(text) }, text, x, y, color, shadow, tintOf(color))
         //?} elif > 1.8.9 {
-        /*textWidth = addText(l, hud, pose(g), text, x, y, fontColor(color, blending = true), shadow, tintOf(color))
+        /*textWidth = addText(l, hud, textPose(hud, pose(g), x, y) { it.width(text) }, text, x, y, fontColor(color, blending = true, hud is ScoreboardHud), shadow, tintOf(color))
         *///?} else {
-        /*textWidth = addText(l, hud, pose(g), text, x, y, fontColor(color, blending), shadow, tintOf(color))
+        /*textWidth = addText(l, hud, textPose(hud, pose(g), x, y) { it.width(text) }, text, x, y, fontColor(color, blending, hud is ScoreboardHud), shadow, tintOf(color))
         *///?}
         return true
+    }
+
+    private inline fun textPose(hud: VanillaHud, m: Pose, x: Int, y: Int, width: (McFont) -> Int): Pose {
+        val s = hud.contentTextScale
+        if (s == 1f) return m
+        val font = Minecraft.getInstance().font
+        return m.scaled(s, (x + width(font)).toFloat(), (y + TEXT_HEIGHT).toFloat())
     }
 
     private fun styleKey(s: HudStyle) =
@@ -837,8 +981,11 @@ object HudCapture {
 
     //? if = 1.8.9 {
     /*private fun fontKey() = if (Minecraft.getInstance().isUnicode) fontGeneration * 2 + 1 else fontGeneration * 2
-    *///?} else
+    *///?} else {
+    // 1.8.9 keys text by its font generation, newer versions draw with one font
+    @Suppress("FunctionOnlyReturningConstant")
     private fun fontKey() = 0
+    //?}
 
     private fun addText(l: Layer, hud: VanillaHud, m: Pose, text: String, x: Int, y: Int, color: Int, shadow: Boolean, tint: Tint?): Int {
         val s = hud.textStyle
@@ -854,10 +1001,11 @@ object HudCapture {
             val runs = legacyRuns(text)
             TextKey(text, style, font, runs, Array(runs.size) { styled(s, runs[it]) })
         }
-        return addRuns(l, hud, m, key.runs, key, x, y, color, shadow, tint)
+        return addRuns(l, hud, m, key.runs, key, x.toFloat(), y, color, shadow, tint)
     }
 
     //? if > 1.8.9 {
+
     /** one run per colour since the Compose text call takes a single RGB, false when it needs a font Compose can't draw */
     @JvmStatic
     fun text(g: GuiGraphicsExtractor, text: FormattedCharSequence, x: Int, y: Int, color: Int, shadow: Boolean): Boolean {
@@ -867,22 +1015,118 @@ object HudCapture {
         //? if >=1.21.6 {
         if (color ushr 24 == 0) return true
         //?}
-        val defaultFont = Style.EMPTY.font
         val runs = StyleRuns()
-        text.accept { _, style, codepoint ->
-            if (style.font != defaultFont) runs.custom = true
-            runs.add(style, codepoint)
-            !runs.custom
-        }
+        text.accept { _, style, codepoint -> runs.accept(style, codepoint) }
         if (runs.custom) return false
-        textWidth = addRuns(l, hud, pose(g), runs.finish(), null, x, y,
-            //? if >=1.21.6 {
-            color,
-            //?} else
-            //fontColor(color, blending = true),
-            shadow, tintOf(color))
+        //? if >=1.21.6 {
+        val argb = color
+        //?} else
+        //val argb = fontColor(color, blending = true, hud is ScoreboardHud)
+        val all = runs.finish()
+        if (runs.sprites.isEmpty()) {
+            textWidth = addRuns(l, hud, textPose(hud, pose(g), x, y) { it.width(text) }, all, null, x.toFloat(), y, argb, shadow, tintOf(color))
+            return true
+        }
+        //? if >=1.21.9 {
+        return withSprites(l, hud, textPose(hud, pose(g), x, y) { it.width(text) }, all, runs.sprites, x, y, argb, shadow, tintOf(color))
+        //?} else
+        //return false
+    }
+
+    //? if >=1.21.9 {
+    private fun withSprites(l: Layer, hud: VanillaHud, m: Pose, runs: List<Run0>, sprites: List<Sprite>, x: Int, y: Int, color: Int, shadow: Boolean, tint: Tint?): Boolean {
+        val cache = Minecraft.getInstance().playerSkinRenderCache()
+        val heads = Array(sprites.size) { i ->
+            val texture = cache.getOrDefault(sprites[i].profile).playerSkin().body().texturePath()
+            headLayers(texture) ?: return false
+        }
+        val s = hud.textStyle
+        val measure = restyledHud() === hud
+        val headShadow = shadow || s.showShadow
+        var total = 0.0
+        var from = 0
+        for (i in 0..sprites.size) {
+            val until = if (i < sprites.size) sprites[i].before else runs.size
+            if (until > from) {
+                val chunk = runs.subList(from, until)
+                addRuns(l, hud, m, chunk, null, x + total.toFloat(), y, color, shadow, tint)
+                for (r in chunk) total += widthOf(hud, s, styled(s, r)).toDouble()
+                from = until
+            }
+            if (i == sprites.size) break
+            val style = if (sprites[i].hat) McHeadStyle.FLAT else McHeadStyle.FACE
+            val tinted = if (sprites[i].rgb < 0) color else (color and 0xFF000000.toInt()) or sprites[i].rgb
+            val top = y - 1f
+            val cursor = x + total.toFloat()
+            val shadowColor = (tinted and 0xFF000000.toInt()) or ((tinted and 0xFCFCFC) ushr 2)
+            if (headShadow) addHead(l, m, heads[i], cursor + 1f, top + 1f, 8f, style, false, shadowColor)
+            addHead(l, m, heads[i], cursor, top, 8f, style, false, tinted)
+            total += if (sprites[i].bold) 9 else 8
+        }
+        textWidth = if (measure) ceil(total).toInt() else -1
         return true
     }
+
+    private class Sprite(val before: Int, val profile: ResolvableProfile, val hat: Boolean, val bold: Boolean, val rgb: Int)
+    //?} else
+    //private class Sprite
+
+    //? if > 1.8.9 {
+    private var askingFont = false
+    private var drawn: Any? = null
+
+    @JvmStatic
+    fun fontDraws(text: Any): Boolean {
+        if (!askingFont) return false
+        drawn = text
+        return true
+    }
+
+    private inline fun <T : Any> askFont(text: T, prepare: () -> Unit): T {
+        askingFont = true
+        drawn = null
+        try {
+            prepare()
+        } finally {
+            askingFont = false
+        }
+        // the font draws a string as a string and a sequence as a sequence, so the type stays the same
+        @Suppress("UNCHECKED_CAST")
+        val result = drawn as? T ?: text
+        drawn = null
+        return result
+    }
+
+    @JvmStatic
+    fun drawnText(font: McFont, text: FormattedCharSequence): FormattedCharSequence {
+        if (active?.hud == null) return text
+        return askFont(text) {
+            //? if >=1.21.11 {
+            font.prepareText(text, 0f, 0f, -1, false, false, 0)
+            //?} else {
+            /*font.drawInBatch(text, 0f, 0f, -1, false, Matrix4f(), Minecraft.getInstance().renderBuffers().bufferSource(), McFont.DisplayMode.NORMAL, 0, 0xF000F0)
+            *///?}
+        }
+    }
+
+    //? if >=1.21.11 {
+    @JvmStatic
+    fun drawnText(font: McFont, text: String): FormattedCharSequence? {
+        if (active?.hud == null) return null
+        val order = Language.getInstance().getVisualOrder(FormattedText.of(text))
+        val drawn = drawnText(font, order)
+        return if (drawn === order) null else drawn
+    }
+    //?} else {
+    /*@JvmStatic
+    fun drawnText(font: McFont, text: String): String {
+        if (active?.hud == null) return text
+        return askFont(text) {
+            font.drawInBatch(text, 0f, 0f, -1, false, Matrix4f(), Minecraft.getInstance().renderBuffers().bufferSource(), McFont.DisplayMode.NORMAL, 0, 0xF000F0)
+        }
+    }
+    *///?}
+    //?}
 
     private fun codes(style: Style): String {
         if (!style.isBold && !style.isItalic && !style.isUnderlined && !style.isStrikethrough && !style.isObfuscated) return ""
@@ -899,11 +1143,31 @@ object HudCapture {
 
     private class StyleRuns {
         val runs = ArrayList<Run0>()
+        val sprites = ArrayList<Sprite>()
+        var spriteWidth = 0
         var custom = false
         private var style: Style? = null
         private val sb = StringBuilder()
 
-        fun add(style: Style, codepoint: Int) {
+        fun sprite(style: Style): Boolean {
+            //? if >=1.21.9 {
+            val font = style.font as? FontDescription.PlayerSprite ?: return false
+            flush()
+            this.style = null
+            sprites += Sprite(runs.size, font.profile(), font.hat(), style.isBold, style.color?.value ?: -1)
+            spriteWidth += if (style.isBold) 9 else 8
+            return true
+            //?} else
+            //return false
+        }
+
+        fun accept(style: Style, codepoint: Int): Boolean {
+            if (style.font == Style.EMPTY.font) add(style, codepoint)
+            else if (!sprite(style)) custom = true
+            return !custom
+        }
+
+        private fun add(style: Style, codepoint: Int) {
             val last = this.style
             if (last == null || last != style) {
                 flush()
@@ -953,7 +1217,7 @@ object HudCapture {
         return runs
     }
 
-    private fun addRuns(l: Layer, hud: VanillaHud, m: Pose, runs: List<Run0>, key: TextKey?, x: Int, y: Int, color: Int, shadow: Boolean, tint: Tint?): Int {
+    private fun addRuns(l: Layer, hud: VanillaHud, m: Pose, runs: List<Run0>, key: TextKey?, x: Float, y: Int, color: Int, shadow: Boolean, tint: Tint?): Int {
         // vanilla outlines the experience level with four black draws, the hud's own shadow replaces them
         if (hud is ExperienceLevelHud && color and 0xFFFFFF == 0) return -1
         val s = hud.textStyle
@@ -963,7 +1227,7 @@ object HudCapture {
         val previous = l.previous
         val pos = recording.size
         val fy = y.toFloat()
-        var cursor = x.toFloat()
+        var cursor = x
         var total = 0.0
         val last = runs.lastIndex
         for (i in runs.indices) {
@@ -1057,7 +1321,10 @@ object HudCapture {
         val outer = rawWidth
         rawWidth = true
         try {
-            return font.width(text)
+            //? if > 1.8.9 {
+            return ceil(font.splitter.stringWidth(text)).toInt()
+            //?} else
+            //return font.width(text)
         } finally {
             rawWidth = outer
         }
@@ -1112,7 +1379,8 @@ object HudCapture {
     }
 
     @JvmStatic
-    fun fontWidth(width: Int, text: String): Int {
+    fun fontWidth(width: Int, text: String?): Int {
+        if (text == null) return width
         val hud = restyledHud() ?: return width
         //? if = 1.8.9 {
         /*return widthOf(hud, legacyRuns(drawableText(text)))
@@ -1124,28 +1392,19 @@ object HudCapture {
     @JvmStatic
     fun fontWidth(width: Int, text: FormattedText): Int {
         val hud = restyledHud() ?: return width
-        val runs = ArrayList<Run0>()
-        text.visit({ style, part ->
-            runs += Run0(codes(style), false, 0, part)
-            Optional.empty<Unit>()
-        }, Style.EMPTY)
-        return widthOf(hud, runs)
+        val runs = StyleRuns()
+        StringDecomposer.iterateFormatted(text, Style.EMPTY) { _, style, codepoint -> runs.accept(style, codepoint) }
+        if (runs.custom) return width
+        return widthOf(hud, runs.finish()) + runs.spriteWidth
     }
 
     @JvmStatic
     fun fontWidth(width: Int, text: FormattedCharSequence): Int {
         val hud = restyledHud() ?: return width
-        return widthOf(hud, styleRuns(text))
-    }
-
-    /** the text split wherever its style changes, as [text] captures it */
-    private fun styleRuns(text: FormattedCharSequence): List<Run0> {
         val runs = StyleRuns()
-        text.accept { _, style, codepoint ->
-            runs.add(style, codepoint)
-            true
-        }
-        return runs.finish()
+        text.accept { _, style, codepoint -> runs.accept(style, codepoint) }
+        if (runs.custom) return width
+        return widthOf(hud, runs.finish()) + runs.spriteWidth
     }
     //?}
 
@@ -1198,6 +1457,7 @@ object HudCapture {
         for (i in from until until) {
             when (val op = ops[i]) {
                 is Item -> if (item != null) item(op, items++)
+
                 is Quad -> withPose(op.m) {
                     val t = deviceTransform()
                     val x0 = if (t == null) op.x0 else snap(op.x0, t[0], t[2])
@@ -1211,6 +1471,7 @@ object HudCapture {
                         renderer.image(op.bitmap, x0, y0, x1 - x0, y1 - y0, op.u0, op.v0, op.u1, op.v1, op.color, FilterQuality.None)
                     }
                 }
+
                 is Head -> withPose(op.m) {
                     val t = deviceTransform()
                     val x0 = if (t == null) op.x else snap(op.x, t[0], t[2])
@@ -1219,18 +1480,37 @@ object HudCapture {
                     val y1 = if (t == null) op.y + op.size else snap(op.y + op.size, t[1], t[3])
                     McPlayerFaces.drawHead(this, op.layers, x0, y0, minOf(x1 - x0, y1 - y0), op.style, op.flip, op.color)
                 }
+
                 is Run -> withPose(op.m) { drawRun(op) }
+
                 is Rounded -> withPose(op.m) {
+                    val t = deviceTransform()
+                    var x0 = if (t == null) op.x0 else snap(op.x0, t[0], t[2])
+                    var y0 = if (t == null) op.y0 else snap(op.y0, t[1], t[3])
+                    var x1 = if (t == null) op.x1 else snap(op.x1, t[0], t[2])
+                    var y1 = if (t == null) op.y1 else snap(op.y1, t[1], t[3])
+                    if (x1 <= x0 || y1 <= y0) return@withPose
+                    if (t != null) {
+                        x0 += CLIP_NUDGE / abs(t[0])
+                        x1 -= CLIP_NUDGE / abs(t[0])
+                        y0 += CLIP_NUDGE / abs(t[1])
+                        y1 -= CLIP_NUDGE / abs(t[1])
+                    }
                     val c = op.c
                     val argb = tinted(op.color, op.tint)
+                    val bx0 = if (t == null) c.x0 else snap(c.x0, t[0], t[2])
+                    val by0 = if (t == null) c.y0 else snap(c.y0, t[1], t[3])
+                    val bx1 = if (t == null) c.x1 else snapFar(c.x0, c.x1, t[0], t[2])
+                    val by1 = if (t == null) c.y1 else snapFar(c.y0, c.y1, t[1], t[3])
                     save()
-                    clipRect(op.x0, op.y0, op.x1 - op.x0, op.y1 - op.y0)
+                    clipRect(x0, y0, x1 - x0, y1 - y0)
                     if (argb ushr 24 != 0) {
-                        if (c.stroke > 0f) renderer.rectStroke(c.x0, c.y0, c.x1 - c.x0, c.y1 - c.y0, argb, c.stroke, c.radius)
-                        else renderer.rect(c.x0, c.y0, c.x1 - c.x0, c.y1 - c.y0, argb, c.radius)
+                        if (c.stroke > 0f) renderer.rectStroke(bx0, by0, bx1 - bx0, by1 - by0, argb, c.stroke, c.radius)
+                        else renderer.rect(bx0, by0, bx1 - bx0, by1 - by0, argb, c.radius)
                     }
                     restore()
                 }
+
                 is ClipStart -> {
                     save()
                     withPoseOpen(op.m)
@@ -1238,6 +1518,7 @@ object HudCapture {
                     undoPose(op.m)
                     clips++
                 }
+
                 is ClipEnd -> if (clips > 0) {
                     restore()
                     clips--
@@ -1247,7 +1528,13 @@ object HudCapture {
         repeat(clips) { restore() }
     }
 
-    private fun snap(v: Float, scale: Float, offset: Float) = (round(v * scale + offset) - offset) / scale
+    private fun snap(v: Float, scale: Float, offset: Float) = (ceil(v * scale + offset - SNAP_HALF) - offset) / scale
+
+    private const val SNAP_HALF = 0.5f + 1f / 512f
+
+    private const val CLIP_NUDGE = 1f / 64f
+
+    private const val TEXT_HEIGHT = 8
 
     internal fun snapFar(near: Float, far: Float, scale: Float, offset: Float): Float {
         val n = snap(near, scale, offset)
@@ -1288,25 +1575,38 @@ object HudCapture {
     }
 
     /** draws what [hud] last recorded, read each frame so vanilla's animation needs no recomposition */
+    // the hud sizes and backs this box itself, so callers have no modifier to pass
+    @Suppress("ModifierMissing")
     @Composable
     fun Replay(hud: VanillaHud, width: Float, height: Float) {
         val layer = remember(hud.javaClass) { layer(hud.javaClass) }
         NodeBox(modifier = hud.hudBackground(PolyModifier.size(width, height))) {
-            PolyCanvas(PolyModifier.size(width, height)) { x, y, _, _ ->
+            NodeCanvas(PolyModifier.size(width, height)) { x, y, _, _ ->
                 val ops = layer.shown
-                painting(layer, x, y) {
-                    replay(ops, 0, ops.size) { op, n -> layer.icons.getOrNull(n)?.let { drawIcon(hud, it, op, layer.shownScale) } }
+                val source = layer.hud ?: hud
+                painting(layer, hud, x, y, captureFit(source, hud, width, height)) {
+                    replay(ops, 0, ops.size) { op, n -> layer.icons.getOrNull(n)?.let { drawIcon(source, it, op, layer.shownScale) } }
                 }
             }
         }
     }
 
-    private inline fun RenderContext.painting(layer: Layer, x: Float, y: Float, draw: RenderContext.() -> Unit) {
-        val s = layer.shownScale
+    private fun captureFit(source: VanillaHud, hud: VanillaHud, width: Float, height: Float): Float {
+        if (source === hud) return 1f
+        val w = source.boxWidth
+        val h = source.boxHeight
+        if (w <= 0f || h <= 0f) return 1f
+        return minOf(width / w, height / h)
+    }
+
+    private inline fun RenderContext.painting(layer: Layer, hud: VanillaHud, x: Float, y: Float, fit: Float, draw: RenderContext.() -> Unit) {
+        val s = layer.shownScale / fit
+        val pin = hud is TitleLineHud && layer.hud === hud && hud.frameScale == s && !HudManager.isPreviewing(hud) && hud.anchorsToVanillaOrigin() &&
+            layer.shownGuiW == ForeignTransform.realGuiWidth() && layer.shownGuiH == ForeignTransform.realGuiHeight()
         save()
         translate(x, y)
         if (s != 1f) scale(1f / s, 1f / s)
-        translate(-layer.shownX, -layer.shownY)
+        if (pin) translate(-hud.frameX, -hud.frameY) else translate(-layer.shownX, -layer.shownY)
         draw()
         restore()
     }
@@ -1315,22 +1615,35 @@ object HudCapture {
         val size = restSize(hud, op, scale)
         val x = op.x + (op.width - size) / 2f
         val y = op.y + (op.height - size) * 0.75f
-        if ((renderer as? GuiItemRenderer)?.guiItem(op.stack, op.x, op.y, op.width, op.height) != true) {
-            if (op.width == size && op.height == size) icon.draw(this, x, y, size, size)
-            else {
-                // the game stretches an item that was just picked up about the point 3/4 down it
-                val px = op.x + op.width / 2f
-                val py = op.y + op.height * 0.75f
-                save()
-                translate(px, py)
-                scale(op.width / size, op.height / size)
-                translate(-px, -py)
-                icon.draw(this, x, y, size, size)
-                restore()
-            }
+        if (op.width == size && op.height == size) icon.draw(this, x, y, size, size)
+        else {
+            // the game stretches an item that was just picked up about the point 3/4 down it
+            val px = op.x + op.width / 2f
+            val py = op.y + op.height * 0.75f
+            save()
+            translate(px, py)
+            scale(op.width / size, op.height / size)
+            translate(-px, -py)
+            icon.draw(this, x, y, size, size)
+            restore()
         }
         // vanilla draws the count and durability bar after popping the stretch
-        if (op.decorated) icon.drawDecorations(this, x, y, size)
+        if (!op.decorated) return
+        //? if = 1.8.9 {
+        /*val textScale = hud.contentTextScale
+        if (textScale != 1f) {
+            icon.drawDecorations(this, x, y, size, "")
+            val count = op.stack.count
+            if (count > 1) {
+                val text = count.toString()
+                val k = size / 16f * textScale
+                val edge = size * 17f / 16f
+                mcText(text, x + edge - McFontQueue.measureTextWidth(text, 1f) * k, y + edge - TEXT_HEIGHT * k, -1, true, k)
+            }
+            return
+        }
+        *///?}
+        icon.drawDecorations(this, x, y, size)
     }
 }
 
@@ -1368,26 +1681,31 @@ private object SpriteBitmaps {
 
     fun of(id: Identifier): PolyBitmap? {
         val texture = mc.textureManager.getTexture(id)
-        if (texture is TextureAtlas) return null
-        return cached(id, texture) {
-            if (texture is DynamicTexture) texture.pixels?.let { image ->
-                val pixels = ByteArray(image.width * image.height * 4)
-                for (y in 0 until image.height) for (x in 0 until image.width) {
-                    //? if >=1.21.2 {
-                    val c = image.getPixel(x, y)
-                    //?} else {
-                    /*val abgr = image.getPixelRGBA(x, y)
-                    val c = (abgr and 0xFF00FF00.toInt()) or (abgr shl 16 and 0xFF0000) or (abgr ushr 16 and 0xFF)
-                    *///?}
-                    val i = (y * image.width + x) * 4
-                    pixels[i] = (c shr 16).toByte()
-                    pixels[i + 1] = (c shr 8).toByte()
-                    pixels[i + 2] = c.toByte()
-                    pixels[i + 3] = (c ushr 24).toByte()
-                }
-                PolyBitmap(image.width, image.height, pixels)
-            } else load(id)
+        //? if >=26.4 {
+        // the game keeps no CPU copy of a texture, so one made at runtime is read from its source image
+        return cached(id, texture) { ScoreboardBackground.image(id)?.let(::bitmap) ?: load(id) }
+        //?} else {
+        /*if (texture is TextureAtlas) return null
+        return cached(id, texture) { if (texture is DynamicTexture) texture.pixels?.let(::bitmap) else load(id) }
+        *///?}
+    }
+
+    private fun bitmap(image: NativeImage): PolyBitmap {
+        val pixels = ByteArray(image.width * image.height * 4)
+        for (y in 0 until image.height) for (x in 0 until image.width) {
+            //? if >=1.21.2 {
+            val c = image.getPixel(x, y)
+            //?} else {
+            /*val abgr = image.getPixelRGBA(x, y)
+            val c = (abgr and 0xFF00FF00.toInt()) or (abgr shl 16 and 0xFF0000) or (abgr ushr 16 and 0xFF)
+            *///?}
+            val i = (y * image.width + x) * 4
+            pixels[i] = (c shr 16).toByte()
+            pixels[i + 1] = (c shr 8).toByte()
+            pixels[i + 2] = c.toByte()
+            pixels[i + 3] = (c ushr 24).toByte()
         }
+        return PolyBitmap(image.width, image.height, pixels)
     }
 
     private fun load(id: Identifier): PolyBitmap? = runCatching {
@@ -1395,7 +1713,7 @@ private object SpriteBitmaps {
     }.getOrNull()
     //?} else {
     /*fun of(id: Identifier): PolyBitmap? {
-        val texture = mc.textureManager.get(id) ?: return null
+        val texture = mc.textureManager.getTexture(id) ?: return null
         return cached(id, texture) { load(id) ?: readBack(id) }
     }
 

@@ -1,8 +1,6 @@
 package org.polyfrost.vanillahud.test
 
-//? if > 1.8.9
-import net.minecraft.SharedConstants
-import net.minecraft.server.Bootstrap
+import org.polyfrost.gradle.test.TestBootstrap
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -17,14 +15,18 @@ import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.oneconfig.api.hud.v1.HudSnapEdge
 import org.polyfrost.oneconfig.api.hud.v1.Section
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.vanillahud.hud.ActionBarHud
+import org.polyfrost.vanillahud.hud.BossBarHud
+import org.polyfrost.vanillahud.hud.ClosedCaptionsHud
 import org.polyfrost.vanillahud.hud.ScoreboardHud
 import org.polyfrost.vanillahud.hud.TitleHud
 import org.polyfrost.vanillahud.hud.VanillaHud
 import org.polyfrost.vanillahud.util.ForceDefaultPosition
 import org.polyfrost.vanillahud.util.HudConfigMigrator
+import org.polyfrost.vanillahud.util.ProfileStateFiles
 import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
@@ -51,15 +53,11 @@ class TitlePositionTest {
         @JvmStatic
         @BeforeAll
         fun boot() {
-            //? if > 1.8.9 {
-            SharedConstants.tryDetectVersion()
-            Bootstrap.bootStrap()
-            //?} else
-            //LegacyBootstrap.once()
+            TestBootstrap.run()
             clearStoredTrees()
             HudConfigMigrator.migrate()
             clearStoredTrees()
-            Files.deleteIfExists(ConfigManager.active().folder.resolve("vanillahud-customized"))
+            Files.deleteIfExists(ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED))
             ForceDefaultPosition.invalidate()
             probePermissions()
         }
@@ -86,8 +84,8 @@ class TitlePositionTest {
             } catch (t: Throwable) {
                 "a chmod here is not supported at all: $t"
             } finally {
-                runCatching { Files.setPosixFilePermissions(probe, PosixFilePermissions.fromString("rw-------")) }
-                runCatching { Files.deleteIfExists(probe) }
+                val _ = runCatching { Files.setPosixFilePermissions(probe, PosixFilePermissions.fromString("rw-------")) }
+                val _ = runCatching { Files.deleteIfExists(probe) }
             }
         }
 
@@ -112,7 +110,7 @@ class TitlePositionTest {
     }
 
     private fun makeProfile(name: String) {
-        runCatching { ConfigManager.deleteProfile(name) }
+        val _ = runCatching { ConfigManager.deleteProfile(name) }
         ConfigManager.createProfile(name)
     }
 
@@ -126,6 +124,7 @@ class TitlePositionTest {
     private fun <T : Hud> fresh(hud: T): T {
         HudManager.activeInstances.removeAll { it::class == hud::class }
         ConfigManager.active().delete("huds/${hud.id}")
+        // make() returns a new instance of the hud's own class
         @Suppress("UNCHECKED_CAST")
         val made = hud.make() as T
         made.useGuiScale = true
@@ -472,6 +471,38 @@ class TitlePositionTest {
     private class GrowthRestoreHud : CentredHud("vanillahud-growth-restore.json", "Growth Restore")
 
     @Test
+    fun `a list hud dropped in the middle row holds its natural edge`() {
+        screen(LAPTOP_W, LAPTOP_H)
+        val bar = fresh(BossBarHud())
+        bar.queueForceDefault()
+        VanillaHud.refreshAll()
+
+        bar.section = Section.Center
+        bar.onEditorDragEnd()
+        assertEquals(HudSnapEdge.Start, bar.snapEdgeY)
+
+        val captions = fresh(ClosedCaptionsHud())
+        captions.queueForceDefault()
+        VanillaHud.refreshAll()
+        captions.section = Section.CenterRight
+        captions.onEditorDragEnd()
+        assertEquals(HudSnapEdge.End, captions.snapEdgeY)
+    }
+
+    @Test
+    fun `a list hud centred vertically keeps growing from its centre`() {
+        screen(LAPTOP_W, LAPTOP_H)
+        val bar = fresh(BossBarHud())
+        bar.queueForceDefault()
+        VanillaHud.refreshAll()
+
+        bar.section = Section.Center
+        bar.y = LAPTOP_H / 2f - bar.scaledHeight / 2f
+        bar.onEditorDragEnd()
+        assertEquals(HudSnapEdge.None, bar.snapEdgeY)
+    }
+
+    @Test
     fun `a growth anchor the user picked survives a screen change`() {
         screen(LAPTOP_W, LAPTOP_H)
         val bar = fresh(ActionBarHud())
@@ -599,7 +630,7 @@ class TitlePositionTest {
     @Test
     fun `a hud customized in an earlier launch is not converted on the next one`() {
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -806,7 +837,7 @@ class TitlePositionTest {
     @Test
     fun `a hud hung off another one is recorded as the user's rather than reset to its default`() {
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.deleteIfExists(file)
@@ -939,7 +970,7 @@ class TitlePositionTest {
         var measures = 0
         override fun measuredWidth(): Float {
             measures++
-            if (failMeasure) throw IllegalStateException("the size is not measurable yet")
+            if (failMeasure) error("the size is not measurable yet")
             return naturalWidth
         }
     }
@@ -984,7 +1015,7 @@ class TitlePositionTest {
     fun `a list of customized huds that cannot be read is not taken for an empty one`() {
         requirePermissionEnforcement()
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -1030,7 +1061,7 @@ class TitlePositionTest {
     fun `a list that cannot be read does not force every hud back to its default`() {
         requirePermissionEnforcement()
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -1062,7 +1093,7 @@ class TitlePositionTest {
     fun `a drag made while the list could not be read survives the next invalidate`() {
         requirePermissionEnforcement()
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -1099,7 +1130,7 @@ class TitlePositionTest {
     fun `taking hold of a hud drops its queued reset even when the customized list cannot be read`() {
         requirePermissionEnforcement()
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -1153,7 +1184,7 @@ class TitlePositionTest {
         override fun vanillaOriginX(screenWidth: Int, screenHeight: Int): Float {
             if (failOrigin) {
                 failOrigin = false
-                throw IllegalStateException("the origin is not readable yet")
+                error("the origin is not readable yet")
             }
             return 0f
         }
@@ -1183,16 +1214,18 @@ class TitlePositionTest {
 
     private class ThrowingPlaceHud : CentredHud("vanillahud-throwing-place.json", "Throwing Place") {
         var failOnCentre = false
-        override fun measuredWidth(): Float {
-            if (failOnCentre && section == Section.Center) throw IllegalStateException("not measurable yet")
-            return naturalWidth
-        }
+        override var relativeX: Float
+            get() = super.relativeX
+            set(v) {
+                if (failOnCentre && section == Section.Center) error("not placeable yet")
+                super.relativeX = v
+            }
     }
 
     @Test
     fun `a hud the user dragged still measures its offsets from the edge its defaults were captured under`() {
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -1227,7 +1260,7 @@ class TitlePositionTest {
     @Test
     fun `a hud the user dropped against an edge keeps growing out of that edge`() {
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -1323,7 +1356,7 @@ class TitlePositionTest {
         }
 
         override fun vanillaOriginX(screenWidth: Int, screenHeight: Int): Float {
-            if (failOrigin) throw IllegalStateException("the origin is not readable yet")
+            if (failOrigin) error("the origin is not readable yet")
             return 0f
         }
     }
@@ -1332,7 +1365,7 @@ class TitlePositionTest {
     fun `a drag the disk would not take is not lost to the next invalidate`() {
         requirePermissionEnforcement()
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -1371,7 +1404,7 @@ class TitlePositionTest {
     fun `a drag the disk would not take reaches it once it will`() {
         requirePermissionEnforcement()
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -1410,7 +1443,7 @@ class TitlePositionTest {
     @Test
     fun `a push the disk would not take keeps the drag it was carrying`() {
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             unwritableList(file)
@@ -1432,7 +1465,7 @@ class TitlePositionTest {
             )
         } finally {
             ForceDefaultPosition.nanos = System::nanoTime
-            runCatching { Files.delete(file) }
+            val _ = runCatching { Files.delete(file) }
             if (had != null) Files.write(file, had)
             ForceDefaultPosition.invalidate()
         }
@@ -1444,7 +1477,7 @@ class TitlePositionTest {
     fun `a disk that keeps refusing the drag list is not asked again on every tick`() {
         requirePermissionEnforcement()
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -1511,7 +1544,7 @@ class TitlePositionTest {
     fun `a drag the disk would not take belongs to the profile it was made in`() {
         requirePermissionEnforcement()
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         val was = ConfigManager.activeProfile()
         try {
@@ -1535,15 +1568,17 @@ class TitlePositionTest {
             drag(other)
             ForceDefaultPosition.tick()
 
-            val written = Files.readAllLines(ConfigManager.active().folder.resolve("vanillahud-customized"))
+            val written = Files.readAllLines(ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED))
             assertTrue(other.hudId in written, "a drag made in this profile has to be recorded in it")
             assertFalse(
                 dragged.hudId in written,
                 "a backlog collected against one profile is not one to write into another's file",
             )
         } finally {
-            runCatching { ConfigManager.deleteProfile(SCOPE_PROFILE) }
-            if (ConfigManager.activeProfile() != was) runCatching { ConfigManager.openProfile(was) }
+            val _ = runCatching { ConfigManager.deleteProfile(SCOPE_PROFILE) }
+            if (ConfigManager.activeProfile() != was) {
+                val _ = runCatching { ConfigManager.openProfile(was) }
+            }
             clearStoredTrees()
             if (Files.exists(file)) Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"))
             if (had != null) Files.write(file, had) else Files.deleteIfExists(file)
@@ -1641,12 +1676,12 @@ class TitlePositionTest {
         override val naturalHeight get() = 10f
         override fun measuredWidth(): Float {
             measures++
-            if (failMeasure) throw IllegalStateException("the size is not measurable yet")
+            if (failMeasure) error("the size is not measurable yet")
             return naturalWidth
         }
 
         override fun vanillaOriginX(screenWidth: Int, screenHeight: Int): Float {
-            if (failOrigin) throw IllegalStateException("the origin is not readable yet")
+            if (failOrigin) error("the origin is not readable yet")
             return screenWidth / 3f
         }
 
@@ -1656,7 +1691,7 @@ class TitlePositionTest {
     @Test
     fun `a conversion whose own measure threw does not cost a measure a pass`() {
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -1698,7 +1733,7 @@ class TitlePositionTest {
         var measures = 0
         override fun measuredWidth(): Float {
             measures++
-            if (failMeasure) throw IllegalStateException("the size is not measurable yet")
+            if (failMeasure) error("the size is not measurable yet")
             return naturalWidth
         }
     }
@@ -1734,7 +1769,7 @@ class TitlePositionTest {
         var measures = 0
         override fun measuredWidth(): Float {
             measures++
-            if (failMeasure) throw IllegalStateException("the size is not measurable yet")
+            if (failMeasure) error("the size is not measurable yet")
             return naturalWidth
         }
     }
@@ -1799,7 +1834,7 @@ class TitlePositionTest {
     fun `a drag the disk would not take reaches it once the user has let go`() {
         requirePermissionEnforcement()
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             val hud = fresh(RelockRetryHud())
@@ -1836,7 +1871,7 @@ class TitlePositionTest {
     @Test
     fun `a profile switch drops the customized list before the next client tick`() {
         val hud = ProfileListHud()
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         val was = ConfigManager.activeProfile()
         try {
@@ -1852,8 +1887,10 @@ class TitlePositionTest {
                 "a warm list belonging to the last profile is not this one's to answer from",
             )
         } finally {
-            runCatching { ConfigManager.deleteProfile(LIST_PROFILE) }
-            if (ConfigManager.activeProfile() != was) runCatching { ConfigManager.openProfile(was) }
+            val _ = runCatching { ConfigManager.deleteProfile(LIST_PROFILE) }
+            if (ConfigManager.activeProfile() != was) {
+                val _ = runCatching { ConfigManager.openProfile(was) }
+            }
             clearStoredTrees()
             if (had != null) Files.write(file, had) else Files.deleteIfExists(file)
             ForceDefaultPosition.invalidate()
@@ -1886,7 +1923,7 @@ class TitlePositionTest {
     private class AnchorRestoreHud : CentredHud("vanillahud-anchor-restore.json", "Anchor Restore") {
         var failUpdate = false
         override fun updateRelativeX(absX: Float) {
-            if (failUpdate) throw IllegalStateException("the position is not writable yet")
+            if (failUpdate) error("the position is not writable yet")
             super.updateRelativeX(absX)
         }
     }
@@ -1922,7 +1959,7 @@ class TitlePositionTest {
         var measures = 0
         override fun measuredWidth(): Float {
             measures++
-            if (failMeasure) throw IllegalStateException("the size is not measurable yet")
+            if (failMeasure) error("the size is not measurable yet")
             return naturalWidth
         }
     }
@@ -1959,7 +1996,7 @@ class TitlePositionTest {
         var measures = 0
         override fun measuredWidth(): Float {
             measures++
-            if (failMeasure) throw IllegalStateException("the size is not measurable yet")
+            if (failMeasure) error("the size is not measurable yet")
             return naturalWidth
         }
     }
@@ -2100,7 +2137,7 @@ class TitlePositionTest {
     fun `a disk that keeps refusing to hand over the drag list is not read again on every tick`() {
         requirePermissionEnforcement()
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         var now = 0L
         try {
@@ -2394,14 +2431,14 @@ class TitlePositionTest {
         var seen = 0
         override val positionAnchorX: Float
             get() {
-                if (++seen == failAt) throw IllegalStateException("not placeable yet")
+                if (++seen == failAt) error("not placeable yet")
                 return super.positionAnchorX
             }
     }
 
     @Test
     fun `a list already read is not read off the disk again`() {
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         val hud = CachedListHud()
         try {
@@ -2425,7 +2462,7 @@ class TitlePositionTest {
 
     @Test
     fun `an id padded with whitespace still names the hud it was written for`() {
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         val hud = PaddedIdHud()
         try {
@@ -2444,7 +2481,7 @@ class TitlePositionTest {
     @Test
     fun `a hud is handed to the reset queue once a profile rather than once a tick`() {
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -2474,7 +2511,7 @@ class TitlePositionTest {
     @Test
     fun `a hud the list already names does not cost a write a tick`() {
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         try {
             Files.createDirectories(file.parent)
@@ -2504,7 +2541,7 @@ class TitlePositionTest {
     @Test
     fun `a backlog dropped by the profile it belonged to is not written into the next one`() {
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         val was = ConfigManager.activeProfile()
         try {
@@ -2519,14 +2556,16 @@ class TitlePositionTest {
 
             ForceDefaultPosition.tick()
             assertFalse(
-                Files.exists(ConfigManager.active().folder.resolve("vanillahud-customized")),
+                Files.exists(ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)),
                 "a flush with nothing left to push must not write the file at all",
             )
         } finally {
-            runCatching { ConfigManager.deleteProfile(FLUSH_PROFILE) }
-            if (ConfigManager.activeProfile() != was) runCatching { ConfigManager.openProfile(was) }
+            val _ = runCatching { ConfigManager.deleteProfile(FLUSH_PROFILE) }
+            if (ConfigManager.activeProfile() != was) {
+                val _ = runCatching { ConfigManager.openProfile(was) }
+            }
             clearStoredTrees()
-            runCatching { Files.delete(file) }
+            val _ = runCatching { Files.delete(file) }
             if (had != null) Files.write(file, had)
             ForceDefaultPosition.invalidate()
         }
@@ -2537,7 +2576,7 @@ class TitlePositionTest {
     @Test
     fun `a write that found the profile switched under it is dropped`() {
         screen(LAPTOP_W, LAPTOP_H)
-        val file = ConfigManager.active().folder.resolve("vanillahud-customized")
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         val had = if (Files.isRegularFile(file)) Files.readAllLines(file) else null
         val was = ConfigManager.activeProfile()
         try {
@@ -2569,10 +2608,12 @@ class TitlePositionTest {
             )
         } finally {
             ForceDefaultPosition.nanos = System::nanoTime
-            runCatching { ConfigManager.deleteProfile(RACE_PROFILE) }
-            if (ConfigManager.activeProfile() != was) runCatching { ConfigManager.openProfile(was) }
+            val _ = runCatching { ConfigManager.deleteProfile(RACE_PROFILE) }
+            if (ConfigManager.activeProfile() != was) {
+                val _ = runCatching { ConfigManager.openProfile(was) }
+            }
             clearStoredTrees()
-            runCatching { Files.delete(file) }
+            val _ = runCatching { Files.delete(file) }
             if (had != null) Files.write(file, had)
             ForceDefaultPosition.invalidate()
         }
@@ -2590,10 +2631,7 @@ class TitlePositionTest {
         assertTrue(hud.anchorsToVanillaOrigin(), "a hud that never moved has to read as being on its default")
 
         drag(hud)
-        try {
-            assertFalse(hud.anchorsToVanillaOrigin(), "a hud the user has hold of is theirs to move")
-        } finally {
-        }
+        assertFalse(hud.anchorsToVanillaOrigin(), "a hud the user has hold of is theirs to move")
     }
 
     private class HeldDrawHud : CornerHud("vanillahud-held-draw.json", "Held Draw")

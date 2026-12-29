@@ -1,7 +1,6 @@
 package org.polyfrost.vanillahud.compat
 
 import net.fabricmc.loader.api.FabricLoader
-//~ if = 1.8.9 'network.chat.Component' -> 'text.Text as Component'
 import net.minecraft.network.chat.Component
 import java.lang.reflect.Field
 import java.lang.reflect.Method

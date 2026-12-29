@@ -1,7 +1,8 @@
 package org.polyfrost.vanillahud.mixin.elements;
 
 //? if >=1.21.6 {
-import net.minecraft.client.DeltaTracker;
+//? if <26.4
+//import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //? if >=26.2 {
 import net.minecraft.client.gui.contextualbar.LocatorBar;
@@ -24,23 +25,8 @@ public class LocatorBarMixin {
     @Inject(method = "extractRenderState", at = @At("HEAD"))
     //?} else
     //@Inject(method = "render", at = @At("HEAD"))
-    private void vanillahud$drawn(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
+    private void vanillahud$drawn(GuiGraphicsExtractor graphics/*? if <26.4 {*//*, DeltaTracker delta *//*?}*/, CallbackInfo ci) {
         HudCapture.locatorDrawn = true;
     }
 }
-//?} elif > 1.8.9 {
-/*// the locator bar arrived in 1.21.6
-import net.minecraft.client.gui.Gui;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(Gui.class)
-public class LocatorBarMixin {
-}
-*///?} else {
-/*import net.minecraft.client.gui.GameGui;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(GameGui.class)
-public class LocatorBarMixin {
-}
-*///?}
+//?}

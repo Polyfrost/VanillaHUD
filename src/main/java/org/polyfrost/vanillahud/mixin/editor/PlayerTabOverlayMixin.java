@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
 import org.objectweb.asm.Opcodes;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hud.TabListHud;
@@ -23,15 +24,17 @@ public abstract class PlayerTabOverlayMixin {
         return hud.previewPlayers(original);
     }
 
+    // from 26.4 the list is drawn in extractContents, which extractRenderState calls once it decides to show
+    //~ if >=26.4 '"extractRenderState"' -> '"extractContents"' {
     @ModifyExpressionValue(
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At(value = "FIELD", target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;header:Lnet/minecraft/network/chat/Component;", opcode = Opcodes.GETFIELD)
     )
-    private Component vanillahud$header(Component header) {
+    private @Nullable Component vanillahud$header(@Nullable Component header) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         if (hud.isDrawnAsVanilla()) return header;
         if (!hud.getShowHeader()) return null;
@@ -43,17 +46,31 @@ public abstract class PlayerTabOverlayMixin {
             //? if <26 {
             /*method = "render",
             *///?} else {
-            method = "extractRenderState",
+            method = "extractContents",
             //?}
             at = @At(value = "FIELD", target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;footer:Lnet/minecraft/network/chat/Component;", opcode = Opcodes.GETFIELD)
     )
-    private Component vanillahud$footer(Component footer) {
+    private @Nullable Component vanillahud$footer(@Nullable Component footer) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         if (hud.isDrawnAsVanilla()) return footer;
         if (!hud.getShowFooter()) return null;
         if (hud.getPreviewing()) return hud.previewFooter(footer);
         return footer;
     }
+    //~}
+
+    //? if >=26.4 {
+    // GuiEditorMixin forces these in Hud before 26.4
+    @ModifyExpressionValue(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z"))
+    private boolean vanillahud$forceTabListKey(boolean original) {
+        return Huds.INSTANCE.getTabList().getPreviewing() || original;
+    }
+
+    @ModifyExpressionValue(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;isLocalServer()Z"))
+    private boolean vanillahud$forceTabListLocal(boolean original) {
+        return !Huds.INSTANCE.getTabList().getPreviewing() && original;
+    }
+    //?}
 }
 //?} else {
 /*// 1.8.9 sorts the live player list into a local at the top of render rather than handing it
@@ -61,8 +78,8 @@ public abstract class PlayerTabOverlayMixin {
 // The previewed header and footer are picked in the element mixin, next to the show toggles.
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.google.common.collect.Ordering;
-import net.minecraft.client.gui.overlay.PlayerTabOverlay;
-import net.minecraft.client.network.PlayerInfo;
+import net.minecraft.client.gui.components.PlayerTabOverlay;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hud.TabListHud;
 import org.spongepowered.asm.mixin.Mixin;

@@ -3,9 +3,9 @@ package org.polyfrost.vanillahud.mixin.elements;
 //? if = 1.8.9 {
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.minecraft.client.gui.overlay.PlayerTabOverlay;
-import net.minecraft.scoreboard.Scoreboard;
-import net.minecraft.scoreboard.ScoreboardObjective;
+import net.minecraft.world.scores.Scoreboard;
+import net.minecraft.world.scores.Objective;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
 import org.polyfrost.vanillahud.render.HudTransform;
 *///?}
@@ -24,28 +24,30 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.polyfrost.vanillahud.render.HudTransform;
 *///?}
 
-//? if >=26.2 {
-import net.minecraft.client.gui.Hud;
-//?} elif > 1.8.9 {
+import net.minecraft.client.gui.components.PlayerTabOverlay;
+//? if <26.2 {
 /*import net.minecraft.client.gui.Gui;
-*///?} else {
-/*import net.minecraft.client.gui.GameGui;
+*///?} elif <26.4 {
+/*import net.minecraft.client.gui.Hud;
 *///?}
 
-//? if >=26.2 {
-@Mixin(Hud.class)
-//?} elif > 1.8.9 {
-/*@Mixin(Gui.class)
+// from 26.4 the list decides on its own whether to show
+//? if >=26.4 {
+@Mixin(PlayerTabOverlay.class)
+//?} elif >=26.2 {
+/*@Mixin(Hud.class)
 *///?} else {
-/*@Mixin(GameGui.class)
+/*@Mixin(Gui.class)
 *///?}
 public class GuiMixinTabList {
     //? if > 1.8.9 {
     //? if <1.21.4 && >1.8.9 {
-    /*@WrapMethod(method = "renderTabList")
+    /*@AllowInjector.OriginalCall(reason = "Raised moves the pose at HEAD and back at TAIL, so a cancel would leave it moved")
+    @WrapMethod(method = "renderTabList")
     private void vanillahud$tabList(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker,
                                     Operation<Void> original) {
         if (!Huds.INSTANCE.getTabList().shouldDraw()) return;
@@ -64,17 +66,19 @@ public class GuiMixinTabList {
     @ModifyExpressionValue(
             //? if <26 {
             /*method = "renderTabList",
+            *///?} elif <26.4 {
+            /*method = "extractTabList",
             *///?} else {
-            method = "extractTabList",
+            method = "extractRenderState",
             //?}
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z")
     )
     private boolean vanillahud$displayMode(boolean down) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         if (hud.isDrawnAsVanilla()) return down;
-        if (VanillaHud.previewing()) {
+        if (hud.getPreviewing()) {
             hud.resetOpen();
-            return true;
+            return !hud.getCollapsed();
         }
         boolean open;
         if (hud.getDisplayMode() == 0) {
@@ -96,13 +100,13 @@ public class GuiMixinTabList {
     private boolean vanillahud$toggled;
 
     @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/options/KeyBinding;isPressed()Z"))
+            target = "Lnet/minecraft/client/KeyMapping;isDown()Z"))
     private boolean vanillahud$displayMode(boolean down) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         if (hud.isDrawnAsVanilla()) return down;
-        if (VanillaHud.previewing()) {
+        if (hud.getPreviewing()) {
             hud.resetOpen();
-            return true;
+            return !hud.getCollapsed();
         }
         boolean open;
         if (hud.getDisplayMode() == 0) {
@@ -117,9 +121,9 @@ public class GuiMixinTabList {
     }
 
     @WrapOperation(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/overlay/PlayerTabOverlay;render(ILnet/minecraft/scoreboard/Scoreboard;Lnet/minecraft/scoreboard/ScoreboardObjective;)V"))
+            target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;render(ILnet/minecraft/world/scores/Scoreboard;Lnet/minecraft/world/scores/Objective;)V"))
     private void vanillahud$tabList(PlayerTabOverlay overlay, int width, Scoreboard scoreboard,
-                                    ScoreboardObjective objective, Operation<Void> original) {
+                                    @Nullable Objective objective, Operation<Void> original) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         if (!hud.shouldDraw()) return;
 

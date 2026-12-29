@@ -1,8 +1,11 @@
 package org.polyfrost.vanillahud.test
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.vanillahud.util.HudConfigMigrator
+import org.polyfrost.vanillahud.util.ProfileStateFiles
 import java.nio.file.Files
 
 class StrandedBarsTest {
@@ -14,7 +17,8 @@ class StrandedBarsTest {
         Files.writeString(huds.resolve("vanillahud-hunger.json"), """{ "anchorTargetId": "", "movedByPlayer": false }""")
         Files.writeString(huds.resolve("vanillahud-armor.json"), """{ "anchorTargetId": "huds/vanillahud-health.json" }""")
         Files.writeString(huds.resolve("vanillahud-air.json"), "{}")
-        val customized = folder.resolve("vanillahud-customized")
+        val customized = ProfileStateFiles.path(folder, ProfileStateFiles.CUSTOMIZED)
+        Files.createDirectories(customized.parent)
         Files.write(
             customized,
             listOf(
@@ -26,5 +30,18 @@ class StrandedBarsTest {
         HudConfigMigrator.reseedStrandedBars(folder)
 
         assertEquals(listOf("vanillahud-armor.json", "vanillahud-tab.json"), Files.readAllLines(customized))
+    }
+
+    @Test
+    fun `only docked bars are checked for others hanging from them`() {
+        val folder = Files.createTempDirectory("vanillahud-bars")
+        val huds = Files.createDirectories(folder.resolve("huds"))
+        Files.writeString(huds.resolve("vanillahud-hotbar.json"), """{ "side": 2 }""")
+        Files.writeString(huds.resolve("vanillahud-experience.json"), """{ "side": 0 }""")
+
+        HudConfigMigrator.flagHangingBars(folder)
+
+        assertTrue("leftBarsHanging" in Files.readString(huds.resolve("vanillahud-hotbar.json")))
+        assertFalse("leftBarsHanging" in Files.readString(huds.resolve("vanillahud-experience.json")))
     }
 }

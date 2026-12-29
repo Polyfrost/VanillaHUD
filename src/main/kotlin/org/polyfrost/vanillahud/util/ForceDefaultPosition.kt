@@ -2,19 +2,18 @@ package org.polyfrost.vanillahud.util
 
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.vanillahud.hud.RotatableHud
 import org.polyfrost.vanillahud.hud.VanillaHud
 import java.nio.file.Files
 import java.nio.file.Path
 
 object ForceDefaultPosition {
-    private const val FILE = "vanillahud-customized"
-
     private const val RETRY_AFTER_NANOS = 1_000_000_000L
 
     @Volatile
     internal var nanos: () -> Long = System::nanoTime
 
-    private val file: Path get() = ConfigManager.active().folder.resolve(FILE)
+    private val file: Path get() = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
 
     private data class Customized(val file: Path, val ids: MutableSet<String>)
 
@@ -80,7 +79,7 @@ object ForceDefaultPosition {
         }
     }
 
-    private fun unmarkCustomized(hud: VanillaHud) {
+    internal fun unmarkCustomized(hud: VanillaHud) {
         unwritten.remove(hud.hudId)
         val state = customized ?: return
         if (state.ids.remove(hud.hudId)) write(state)
@@ -116,16 +115,20 @@ object ForceDefaultPosition {
             if (customized(hud) != false) continue
             if (forced.add(hud.hudId)) hud.queueForceDefault()
         }
+        // only now do all offsets match the current game mode
+        for (i in 0 until huds.size) (huds[i] as? RotatableHud)?.releaseHangingBars()
     }
 
     private fun read(): Customized? = try {
-        val p = file
+        val folder = ConfigManager.active().folder
+        val p = ProfileStateFiles.path(folder, ProfileStateFiles.CUSTOMIZED)
         if (unwrittenFile != p) {
             unwrittenFile = p
             unwritten.clear()
         }
-        val ids = if (Files.isRegularFile(p)) {
-            Files.readAllLines(p).mapNotNullTo(LinkedHashSet()) { it.trim().ifEmpty { null } }
+        val source = ProfileStateFiles.source(folder, ProfileStateFiles.CUSTOMIZED)
+        val ids = if (Files.isRegularFile(source)) {
+            Files.readAllLines(source).mapNotNullTo(LinkedHashSet()) { it.trim().ifEmpty { null } }
         } else {
             LinkedHashSet()
         }

@@ -2,47 +2,56 @@
 
 package org.polyfrost.vanillahud.hud
 
-//? if > 1.8.9 {
-import net.minecraft.client.gui.components.LerpingBossEvent
 import net.minecraft.client.multiplayer.PlayerInfo
 import net.minecraft.network.chat.Component
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.scores.Objective
+import net.minecraft.world.scores.PlayerTeam
+import net.minecraft.client.gui.components.PlayerTabOverlay
+//? if > 1.8.9 {
+import com.mojang.blaze3d.platform.InputConstants
+import net.minecraft.client.gui.components.LerpingBossEvent
 import net.minecraft.tags.FluidTags
 import net.minecraft.world.effect.MobEffectInstance
-import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.scores.DisplaySlot
-import net.minecraft.world.scores.Objective
 import net.minecraft.world.scores.PlayerScoreEntry
-import net.minecraft.world.scores.PlayerTeam
+import net.fabricmc.loader.api.FabricLoader
 //?} else {
 /*import net.minecraft.block.material.Material
 import net.minecraft.client.gui.BossBar
-import net.minecraft.entity.living.LivingEntity
-import net.minecraft.client.network.PlayerInfo
-import net.minecraft.scoreboard.ScoreboardObjective
 import net.minecraft.scoreboard.ScoreboardScore
-import net.minecraft.scoreboard.team.Team
-import net.minecraft.text.Text
 import org.polyfrost.vanillahud.compat.SoundFixCaptions
 import org.polyfrost.vanillahud.mixin.compat.soundfix.ISubtitleEntry
+import org.lwjgl.input.Keyboard
 *///?}
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import net.minecraft.world.item.ItemStack
+import org.polyfrost.compose.composables.NodeCanvas
+import org.polyfrost.compose.composables.PolyModifier
+import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.minecraft.mc.McHeadStyle
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.api.config.v1.Tree
-import org.polyfrost.oneconfig.api.config.v1.annotations.*
+import org.polyfrost.oneconfig.api.config.v1.annotations.Color
+import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
+import org.polyfrost.oneconfig.api.config.v1.annotations.File
+import org.polyfrost.oneconfig.api.config.v1.annotations.Include
+import org.polyfrost.oneconfig.api.config.v1.annotations.RadioButton
+import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
+import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.config.v1.showWhen
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.oneconfig.api.hud.v1.HudSnapEdge
 import org.polyfrost.oneconfig.api.hud.v1.previewValue
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
-import org.polyfrost.vanillahud.compat.PolytoneXpColor
+import org.polyfrost.vanillahud.compat.OffWorldDemo
+import org.polyfrost.vanillahud.compat.PackXpColor
 import org.polyfrost.vanillahud.compat.TabListCompat
-import org.polyfrost.vanillahud.mixin.access.IBossHealthOverlay
-import org.polyfrost.vanillahud.mixin.access.IPlayerTabOverlay
-import org.polyfrost.vanillahud.mixin.access.ISubtitle
-import org.polyfrost.vanillahud.mixin.access.ISubtitleOverlay
 import org.polyfrost.vanillahud.render.HudCapture
 import org.polyfrost.vanillahud.render.HudTransform
 import org.polyfrost.vanillahud.util.DemoData
@@ -50,6 +59,10 @@ import org.polyfrost.vanillahud.util.TabListManager
 import kotlin.math.roundToInt
 
 class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Category.INFO) {
+    override val previewsBehindMenu: Boolean get() = false
+
+    override val drawsUnderChat: Boolean get() = true
+
     @Switch(
         title = "Use Jukebox Rainbow Timer Color",
         description = "Use the rainbow timer color when a jukebox begins playing."
@@ -63,6 +76,7 @@ class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Cate
     override val hugsGlyphs get() = true
     override val naturalWidth get() = 60f
     override val naturalHeight get() = GLYPH_HEIGHT.toFloat()
+
     // vanilla centres the font width, which is a pixel wider than the letters
     override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) = half(screenWidth) - half(width.toInt() + 1)
     override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = screenHeight - 72f
@@ -70,20 +84,26 @@ class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Cate
     override val anchorY get() = 1f
 
     //? if > 1.8.9 {
-    override fun hasLiveData() = hudAccessor?.let { it.overlay != null && it.overlayMessageTime > 0 } == true
+    override fun hasLiveData() = hudAccessor?.let { it.overlayMessageString != null && it.overlayMessageTime > 0 } == true
 
     fun previewMessage(): Component =
-        previewValue("actionBar", { hudAccessor?.overlay?.takeIf { hasLiveData() } }, null) ?: Component.literal("Action Bar")
+        previewValue("actionBar", { hudAccessor?.overlayMessageString?.takeIf { hasLiveData() } }, null) ?: Component.literal("Action Bar")
 
     override val exampleText get() = previewMessage().string
     //?} else {
-    /*override fun hasLiveData() = hudAccessor?.let { !it.overlayText.isNullOrEmpty() && it.overlayMessageCooldown > 0 } == true
+    /*override fun hasLiveData() = hudAccessor?.let { !it.overlayMessage.isNullOrEmpty() && it.overlayMessageCooldown > 0 } == true
 
     fun previewMessage(): String =
-        previewValue("actionBar", { hudAccessor?.overlayText?.takeIf { hasLiveData() } }, null) ?: "Action Bar"
+        previewValue("actionBar", { hudAccessor?.overlayMessage?.takeIf { hasLiveData() } }, null) ?: "Action Bar"
 
     override val exampleText get() = previewMessage()
     *///?}
+
+    override fun boxLift(): Float {
+        if (previewing) return 0f
+        val name = activeOf<HeldItemTooltipHud>() ?: return liftOverStatRows()
+        return maxOf(liftOverStatRows(), name.liftOfTextAbove(this))
+    }
 
     override fun hasContent() = previewing || hudAccessor == null || hasLiveData()
 
@@ -92,26 +112,29 @@ class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Cate
     private fun fontWidth(): Float {
         if (previewing) return super.measuredWidth()
         //? if > 1.8.9 {
-        return measureOnce({ mix(0L, hudAccessor?.overlay) }) { textWidth { hudAccessor?.overlay?.string } }
+        return measureOnce({ mix(0L, hudAccessor?.overlayMessageString) }) { textWidth { hudAccessor?.overlayMessageString?.string } }
             ?: naturalWidth
         //?} else {
-        /*return measureOnce({ mix(0L, hudAccessor?.overlayText) }) { textWidth { hudAccessor?.overlayText } }
+        /*return measureOnce({ mix(0L, hudAccessor?.overlayMessage) }) { textWidth { hudAccessor?.overlayMessage } }
             ?: naturalWidth
         *///?}
     }
 }
 
 class BossBarHud : BackdropHud("vanillahud-bossbar.json", "Boss Bar", Category.COMBAT, 0x78000000) {
-    @Switch(title = "Render Text")
+    override val middleRowEdgeY get() = HudSnapEdge.Start
+    override val drawsUnderChat: Boolean get() = true
+
+    @Switch(title = "Show Boss Name")
     var renderText = true
 
-    @Switch(title = "Render Health")
+    @Switch(title = "Show Health Bar")
     var renderHealth = true
 
-    @Switch(title = "Smooth Health", description = "Lerps the health bar to make it smoother.")
+    @Switch(title = "Smooth Health", description = "Make the health bar slide smoothly when it changes.")
     var smoothHealth = true
 
-    @Slider(title = "Lerp Speed", description = "How long the health bar takes to catch up, in milliseconds.", min = 1f, max = 1000f)
+    @Slider(title = "Smoothing Time (ms)", description = "How long the health bar takes to catch up.", min = 1f, max = 1000f)
     var lerpSpeed = 100f
 
     //? if <= 1.8.9 {
@@ -150,7 +173,11 @@ class BossBarHud : BackdropHud("vanillahud-bossbar.json", "Boss Bar", Category.C
     override val naturalWidth get() = 182f
     override val naturalHeight get() = 30f
     override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) = half(screenWidth) - half(width.toInt())
+
+    //? if > 1.8.9 {
     override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = if (renderText) 3f else 12f
+    //?} else
+    //override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = if (renderText) 2f else 12f
 
     override fun Tree.addDependencies() {
         backdropDependencies()
@@ -162,9 +189,9 @@ class BossBarHud : BackdropHud("vanillahud-bossbar.json", "Boss Bar", Category.C
     //? if > 1.8.9 {
     private fun liveBossEvents(): Collection<LerpingBossEvent> = try {
         //? if >=26.2 {
-        (mc.gui.hud.bossOverlay as IBossHealthOverlay).events.values
+        mc.gui.hud.bossOverlay.events.values
         //?} else {
-        /*(mc.gui.bossOverlay as IBossHealthOverlay).events.values
+        /*mc.gui.bossOverlay.events.values
         *///?}
     } catch (_: Throwable) {
         emptyList()
@@ -222,7 +249,7 @@ class BossBarHud : BackdropHud("vanillahud-bossbar.json", "Boss Bar", Category.C
         val names = bossNames()
         val width = if (names.isEmpty() || !renderText) naturalWidth
         else names.fold(naturalWidth) { acc, n -> maxOf(acc, mc.font.width(n).toFloat()) }
-        val height = if (names.isEmpty()) naturalHeight else (if (renderText) 14 else 5).toFloat()
+        val height = if (names.isEmpty()) naturalHeight else (if (renderText) 15 else 5).toFloat()
         return Size(width, height)
     }
     *///?}
@@ -244,7 +271,9 @@ class BossBarHud : BackdropHud("vanillahud-bossbar.json", "Boss Bar", Category.C
 abstract class RotatableHud(hudId: String, title: String) : VanillaHud(hudId, title, Category.PLAYER) {
     override val composeBackground get() = true
 
-    override fun hasContent() = previewing || hasLiveData()
+    override val drawsUnderChat: Boolean get() = true
+
+    override fun hasContent() = previewing || hudAccessor == null || hasLiveData()
 
     @Dropdown(
         title = "Side",
@@ -256,10 +285,36 @@ abstract class RotatableHud(hudId: String, title: String) : VanillaHud(hudId, ti
     @Switch(title = "Reverse Direction", description = "Reverse the order of the element's contents.")
     var reverseDirection = false
 
+    override fun addCallbacks(tree: Tree) {
+        super.addCallbacks(tree)
+        tree.getProp("side").addCallback {
+            if (quarterTurns != BOTTOM) {
+                // the bars above still hang from the box this had before it turned
+                measuredTurns = placedTurns
+                frameMinimumSize()
+                measuredTurns = null
+                leaveForSide()
+            }
+            false
+        }
+    }
+
+    // set by the migrator, earlier versions left the bars above hanging from a docked one
+    @Include
+    var leftBarsHanging = false
+
+    internal fun releaseHangingBars() {
+        if (!leftBarsHanging || HudManager.guiScreenWidth <= 0f) return
+        leftBarsHanging = false
+        leaveForSide(repair = true)
+    }
+
+    private var measuredTurns: Int? = null
+
     protected abstract val homeAnchorX: Float
     protected abstract val homeAnchorY: Float
 
-    override val quarterTurns get() = side.coerceIn(BOTTOM, RIGHT)
+    override val quarterTurns get() = measuredTurns ?: side.coerceIn(BOTTOM, RIGHT)
 
     override val mirrored: Boolean
         get() {
@@ -316,6 +371,13 @@ class HotbarHud : RotatableHud("vanillahud-hotbar.json", "Hotbar") {
     )
     var animation = false
 
+    // asked means the hotbar's Fabric element ran: if the capture didn't run with it, another mod drew the hotbar
+    override fun drawsPart(part: Int, asked: Boolean) = !asked
+
+    override val ownScale get() = 1f
+
+    override val contentTextScale get() = layoutStyle.textScale
+
     override val naturalWidth get() = 182f
 
     override val naturalHeight get() = 22f
@@ -340,6 +402,44 @@ class HotbarHud : RotatableHud("vanillahud-hotbar.json", "Hotbar") {
     }
 }
 
+private val VanillaHud.screenRight get() = x + boxWidth * frameScale
+
+private const val TEXT_GAP = 2f
+
+private const val VANILLA_BACKDROP_BOTTOM = 11f
+private const val VANILLA_BACKDROP_MARGIN = 2f
+
+//? if > 1.8.9 {
+private fun drawsVanillaBackdrop() = try { mc.options.getBackgroundColor(0f) != 0 } catch (_: Throwable) { false }
+//?} else
+//private fun drawsVanillaBackdrop() = false
+
+private fun VanillaHud.backdropBottom(backdrop: Boolean, top: Float): Float {
+    val bottom = top + boxHeight * frameScale
+    return if (backdrop) maxOf(bottom, top + (contentOffsetY + VANILLA_BACKDROP_BOTTOM * elementScale) * frameScale) else bottom
+}
+
+private fun BackdropHud.liftOverStatRows(): Float {
+    if (previewing || StatRows.healthRise(false) <= 0f && StatRows.mountRise() <= 0f) return 0f
+    if (!pinned || anchoredByHand) return 0f
+    val backdrop = drawsVanillaBackdrop()
+    // x and y resolve the whole anchor chain on every read
+    val left = x
+    val top = y
+    val reach = (if (width > 0f) boxWidth else maxOf(boxWidth, naturalWidth * elementScale)) * frameScale / 2f
+    val half = reach + if (backdrop) VANILLA_BACKDROP_MARGIN * elementScale * frameScale else 0f
+    val centre = left + boxWidth * frameScale / 2f
+    val bottom = backdropBottom(backdrop, top)
+    val extra = bottom - (top + boxHeight * frameScale)
+    var lift = 0f
+    val huds = HudManager.activeInstances
+    for (i in 0 until huds.size) {
+        val bar = huds[i] as? StatBarHud ?: continue
+        lift = maxOf(lift, bar.coveredByRows(centre - half, centre + half, top, bottom, extra))
+    }
+    return lift
+}
+
 private fun activeHotbar(): HotbarHud? = activeOf<HotbarHud>()
 
 private inline fun <reified T : Hud> activeOf(): T? {
@@ -351,19 +451,11 @@ private inline fun <reified T : Hud> activeOf(): T? {
     return null
 }
 
-/** the active [T] this bar hangs from, unless either of them is rotated since a rotated bar docks to its own screen edge */
-private inline fun <reified T : RotatableHud> RotatableHud.dockedTo(): T? {
-    if (quarterTurns != RotatableHud.BOTTOM) return null
-    return activeOf<T>()?.takeIf { it.quarterTurns == RotatableHud.BOTTOM }
-}
-
-//? if > 1.8.9 {
 private fun statusBarsShown() = mc.gameMode?.canHurtPlayer() == true
 private fun experienceShown() = mc.gameMode?.hasExperience() == true
-//?} else {
-/*private fun statusBarsShown() = mc.interactionManager?.hasStatusBars() == true
-private fun experienceShown() = mc.interactionManager?.hasXpBar() == true
-*///?}
+
+//? if > 1.8.9
+private val detailArmorBarLoaded = FabricLoader.getInstance().let { it.isModLoaded("detailab") || it.isModLoaded("detailabreconst") }
 
 abstract class StatBarHud(
     hudId: String,
@@ -389,6 +481,30 @@ abstract class StatBarHud(
 
     override fun measuredHeight() = naturalHeight + stack()
 
+    protected open fun raisedByRows(): Float {
+        val below = anchorParent as? StatBarHud ?: return grownBy()
+        val share = when (anchorPoint) {
+            HudAnchor.TopLeft, HudAnchor.Top, HudAnchor.TopRight -> 1f
+            HudAnchor.Left, HudAnchor.Center, HudAnchor.Right -> 0.5f
+            else -> 0f
+        }
+        return grownBy() + below.grownBy() * share
+    }
+
+    private fun grownBy() = stack() * frameScale * elementScale
+
+    internal fun coveredByRows(left: Float, right: Float, textTop: Float, bottom: Float, backdropExtra: Float): Float {
+        if (quarterTurns != BOTTOM || !shouldDraw() || hudAccessor != null && !hasContent()) return 0f
+        if (isDrawnAsVanilla || (anchorParent as? VanillaHud)?.isDrawnAsVanilla == true) return 0f
+        val raised = raisedByRows()
+        if (raised <= 0f) return 0f
+        val barLeft = x
+        if (barLeft >= right || barLeft + boxWidth * frameScale <= left) return 0f
+        val top = y
+        if (textTop >= top + raised + naturalHeight * frameScale * elementScale) return 0f
+        return (bottom + TEXT_GAP * frameScale - top).coerceIn(0f, raised + backdropExtra)
+    }
+
     override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) =
         half(screenWidth) + if (rightSide) 10f else -91f
 
@@ -402,7 +518,7 @@ abstract class StatBarHud(
     override val homeAnchorY get() = 1f
 
     // the bottom corner on the side it sits hangs from the matching top corner of what is below it
-    abstract override val defaultAnchorTarget: VanillaHud?
+    abstract override val homeAnchorTarget: VanillaHud?
 
     override val defaultAnchorPoint get() = if (rightSide) HudAnchor.BottomRight else HudAnchor.BottomLeft
     override val defaultAnchorTargetPoint get() = if (rightSide) HudAnchor.TopRight else HudAnchor.TopLeft
@@ -417,7 +533,7 @@ class HealthHud : StatBarHud("vanillahud-health.json", "Health", StatBarHud.ALIG
     @Switch(title = "Animation", description = "Animate the health bar when taking damage / healing.")
     var animation = true
 
-    @RadioButton(title = "Hardcore Hearts", description = "When to render hardcore hearts.", options = arrayOf("Default", "Always Hardcore", "Always Regular"))
+    @RadioButton(title = "Hardcore Hearts", description = "When to show hardcore hearts.", options = ["Default", "Always Hardcore", "Always Regular"])
     var hardcoreHearts = 0
 
     override fun hasLiveData() = statusBarsShown()
@@ -426,12 +542,12 @@ class HealthHud : StatBarHud("vanillahud-health.json", "Health", StatBarHud.ALIG
     override fun rise() = StatRows.healthRise(previewing)
     override fun stack() = StatRows.healthRise(previewing)
 
-    override val defaultAnchorTarget: VanillaHud? get() = dockedTo<ExperienceBarHud>()
+    override val homeAnchorTarget: VanillaHud? get() = activeOf<ExperienceBarHud>()
 }
 
 class ArmorHud : StatBarHud("vanillahud-armor.json", "Armor", StatBarHud.ALIGN_LEFT, rightSide = false, aboveFirstRow = true) {
     //? if > 1.8.9 {
-    override fun hasLiveData() = statusBarsShown() && (mc.player?.armorValue ?: 0) > 0
+    override fun hasLiveData() = statusBarsShown() && (detailArmorBarLoaded || (mc.player?.armorValue ?: 0) > 0)
     //?} else
     //override fun hasLiveData() = statusBarsShown() && (mc.player?.armorProtection ?: 0) > 0
 
@@ -439,11 +555,17 @@ class ArmorHud : StatBarHud("vanillahud-armor.json", "Armor", StatBarHud.ALIGN_L
     override fun rise() = StatRows.healthRise(previewing)
     override fun stack() = 0f
 
-    override val defaultAnchorTarget: VanillaHud? get() = dockedTo<HealthHud>()
+    override val homeAnchorTarget: VanillaHud? get() = activeOf<HealthHud>()
 }
 
 /** Whether Hunger's slot is drawn: its food, or the mount's hearts that take its place. */
-internal fun hungerShown(statusBarsShown: Boolean, riding: Boolean, ridingLiving: Boolean, mountHeartRows: Int): Boolean =
+internal fun hungerShown(
+    statusBarsShown: Boolean,
+    // only 1.8.9 hides the food for any ride, newer versions only for a living mount
+    @Suppress("UnusedParameter") riding: Boolean,
+    ridingLiving: Boolean,
+    mountHeartRows: Int,
+): Boolean =
     //? if > 1.8.9 {
     mountHeartRows > 0 || (statusBarsShown && !ridingLiving)
     //?} else
@@ -461,11 +583,16 @@ class HungerHud : StatBarHud("vanillahud-hunger.json", "Hunger", StatBarHud.ALIG
     override fun rise() = StatRows.mountRise()
     override fun stack() = StatRows.mountRise()
 
-    override val defaultAnchorTarget: VanillaHud? get() = dockedTo<ExperienceBarHud>()
+    //? if >=1.21.6
+    override fun drawsPart(part: Int, asked: Boolean) = if (part == 0) asked else StatRows.mountRows() > 0
+
+    override val homeAnchorTarget: VanillaHud? get() = activeOf<ExperienceBarHud>()
 }
 
 class AirHud : StatBarHud("vanillahud-air.json", "Air", StatBarHud.ALIGN_RIGHT, rightSide = true, aboveFirstRow = true) {
     //? if > 1.8.9 {
+    // vanilla checks this tag for its bubbles too, and isUnderWater lags a tick behind it
+    @Suppress("DEPRECATION")
     override fun hasLiveData() = statusBarsShown() &&
         mc.player?.let { it.isEyeInFluid(FluidTags.WATER) || it.airSupply < it.maxAirSupply } == true
     //?} else
@@ -474,11 +601,18 @@ class AirHud : StatBarHud("vanillahud-air.json", "Air", StatBarHud.ALIGN_RIGHT, 
     // 1.8.9 draws the bubbles on the armor row, so they follow the hearts instead of the mount
     //? if > 1.8.9 {
     override fun rise() = StatRows.mountRise()
-    //?} else
-    //override fun rise() = StatRows.healthRise(previewing)
+
+    //?} else {
+    /*override fun rise() = StatRows.healthRise(previewing)
+    override fun raisedByRows() = when {
+        HudManager.activeInstances.any { it is HealthHud && it.isDrawnAsVanilla } -> 0f
+        movedByUser || !pinned || anchoredByHand -> super.raisedByRows()
+        else -> rise() * frameScale * elementScale
+    }
+    *///?}
     override fun stack() = 0f
 
-    override val defaultAnchorTarget: VanillaHud? get() = dockedTo<HungerHud>()
+    override val homeAnchorTarget: VanillaHud? get() = activeOf<HungerHud>()
 }
 
 class ExperienceBarHud : RotatableHud("vanillahud-experience.json", "Experience Bar") {
@@ -508,7 +642,7 @@ class ExperienceBarHud : RotatableHud("vanillahud-experience.json", "Experience 
     override val homeAnchorX get() = 0.5f
     override val homeAnchorY get() = 1f
 
-    override val defaultAnchorTarget: VanillaHud? get() = dockedTo<HotbarHud>()
+    override val homeAnchorTarget: VanillaHud? get() = activeOf<HotbarHud>()
     override val defaultAnchorPoint get() = HudAnchor.Bottom
     override val defaultAnchorTargetPoint get() = HudAnchor.Top
 }
@@ -521,7 +655,7 @@ class ExperienceLevelHud : RotatableHud("vanillahud-experience-level.json", "Exp
         shadowColor = 0xFF000000.toInt()
     }
 
-    override val managesTextColor get() = PolytoneXpColor.packSetsColor
+    override val managesTextColor get() = PackXpColor.argb != null
 
     override val naturalWidth get() = 18f
     override val naturalHeight get() = 9f
@@ -529,24 +663,25 @@ class ExperienceLevelHud : RotatableHud("vanillahud-experience-level.json", "Exp
     override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) = half(screenWidth) - naturalWidth / 2f
     override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = screenHeight - 35f
 
-    //? if > 1.8.9 {
     override fun hasLiveData() = experienceShown() && (mc.player?.experienceLevel ?: 0) > 0
-    //?} else
-    //override fun hasLiveData() = experienceShown() && (mc.player?.xpLevel ?: 0) > 0
 
     override val homeAnchorX get() = 0.5f
     override val homeAnchorY get() = 1f
 
-    override val defaultAnchorTarget: VanillaHud? get() = dockedTo<ExperienceBarHud>()
+    override val homeAnchorTarget: VanillaHud? get() = activeOf<ExperienceBarHud>()
     override val defaultAnchorPoint get() = HudAnchor.Bottom
     override val defaultAnchorTargetPoint get() = HudAnchor.Top
 }
 
-class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held Item Tooltip", Category.INFO) {
-    @Switch(title = "Fade Out")
+open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held Item Tooltip", Category.INFO) {
+    override val previewsBehindMenu: Boolean get() = false
+
+    override val drawsUnderChat: Boolean get() = true
+
+    @Switch(title = "Fade Out", description = "Hide the item name a few seconds after you switch items. When off, it stays on screen.")
     var fadeOut: Boolean = true
 
-    @Switch(title = "Instant Fade")
+    @Switch(title = "Instant Fade", description = "Make the item name disappear at once instead of fading away.")
     var instantFade: Boolean = false
 
     init {
@@ -556,18 +691,18 @@ class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held Item
     override val hugsGlyphs get() = true
     override val naturalWidth get() = 70f
     override val naturalHeight get() = GLYPH_HEIGHT.toFloat()
+
     // vanilla centres the font width, which is a pixel wider than the letters
     override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) = ((screenWidth - width.toInt() - 1) / 2).toFloat()
     override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = screenHeight - 59f + vanillaDrop
     override val anchorX get() = 0.5f
     override val anchorY get() = 1f
 
-    override val defaultAnchorTarget: VanillaHud?
-        get() = activeHotbar()?.takeIf { it.quarterTurns == RotatableHud.BOTTOM }
+    override val homeAnchorTarget: VanillaHud? get() = activeHotbar()
     override val defaultAnchorPoint get() = HudAnchor.Bottom
     override val defaultAnchorTargetPoint get() = HudAnchor.Top
 
-    private val vanillaDrop get() = if (previewing || statusBarsShown()) 0f else 14f
+    protected open val vanillaDrop get() = if (previewing || statusBarsShown()) 0f else 14f
 
     // how much of vanilla's creative drop anchorOffsetY already holds, saved with it so a restart doesn't add it again
     @Include
@@ -575,7 +710,11 @@ class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held Item
 
     override fun restoreDefaultAnchor() {
         val drop = vanillaDrop
-        if (drop != appliedDrop && isAnchored && !anchoredByHand) anchorOffsetY += drop - appliedDrop
+        if (drop != appliedDrop) {
+            // the user's own anchor to a docked hotbar has nothing to do with where the game draws the name
+            if (hangsFromHome && (!anchoredByHand || activeHotbar()?.leftBarsHanging == true)) anchorOffsetY += drop - appliedDrop
+            else if (!isAnchored && pinned) queueForceDefault()
+        }
         appliedDrop = drop
         super.restoreDefaultAnchor()
     }
@@ -592,14 +731,35 @@ class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held Item
     //?} else {
     /*// 1.8.9 leaves selectedItem null rather than holding an empty stack
     override fun hasLiveData() = hudAccessor?.let {
-        it.lastToolHighlight != null && (!fadeOut || it.itemSelectedTimer > 0)
+        mc.player?.isSpectator == false && it.selectedItem != null && (!fadeOut || it.itemSelectedTimer > 0)
     } == true
 
     fun previewItem(): ItemStack =
-        previewValue("heldItem", { hudAccessor?.lastToolHighlight?.takeIf { hasLiveData() } }, null) ?: DemoData.demoHotbar()[0]!!
+        previewValue("heldItem", { hudAccessor?.selectedItem?.takeIf { hasLiveData() } }, null) ?: checkNotNull(DemoData.demoHotbar()[0]) { "the demo hotbar always fills slot 0" }
 
     override val exampleText get() = previewItem().legacyHoverName
     *///?}
+
+    override fun boxLift(): Float = liftOverStatRows()
+
+    //? if > 1.8.9 {
+    internal fun drawsName() = shouldDraw() && hasContent()
+    //?} else {
+    /*internal fun drawsName() = shouldDraw() && hasContent() && heldNamesOn()
+
+    private fun heldNamesOn() = previewing || try { mc.options.itemInHandTooltips } catch (_: Throwable) { true }
+    *///?}
+
+    internal fun liftOfTextAbove(text: VanillaHud): Float {
+        if (isDrawnAsVanilla || !drawsName()) return 0f
+        val lift = liftOverStatRows()
+        if (lift <= 0f || text.x >= screenRight || text.screenRight <= x) return 0f
+        val backdrop = drawsVanillaBackdrop()
+        val margin = if (backdrop) VANILLA_BACKDROP_MARGIN * elementScale * frameScale else 0f
+        val gap = y - margin - text.backdropBottom(backdrop, text.y)
+        if (gap < -1f) return 0f
+        return if (gap <= GLYPH_HEIGHT * frameScale) lift else (lift - gap).coerceAtLeast(0f)
+    }
 
     override fun hasContent() = previewing || hudAccessor == null || hasLiveData()
 
@@ -612,14 +772,16 @@ class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held Item
             textWidth { hudAccessor?.lastToolHighlight?.takeUnless { s -> s.isEmpty }?.hoverName?.string }
         } ?: naturalWidth
         //?} else {
-        /*return measureOnce({ mix(0L, hudAccessor?.lastToolHighlight) }) {
-            textWidth { hudAccessor?.lastToolHighlight?.legacyHoverName }
+        /*return measureOnce({ mix(0L, hudAccessor?.selectedItem) }) {
+            textWidth { hudAccessor?.selectedItem?.legacyHoverName }
         } ?: naturalWidth
         *///?}
     }
 }
 
 class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Category.INFO) {
+    override val drawsUnderChat: Boolean get() = true
+
     init {
         showBackground = true
         bgColor = 0x4C000000
@@ -650,8 +812,8 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
     var scoreboardTitle: Boolean = true
 
     @Switch(
-        title = "Persistent Scoreboard Title",
-        description = "Keep rendering the scoreboard title even when there are no score lines."
+        title = "Always Show Scoreboard Title",
+        description = "Show the scoreboard title even when there are no score lines."
     )
     var persistentTitle: Boolean = false
 
@@ -659,9 +821,9 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
     var titleColor = PolyColor(0x66000000)
 
     @Switch(
-        title = "Keep Background Colour",
+        title = "Keep Background Color",
         subcategory = "Background Image",
-        description = "Draw the solid background colours on top of the image instead of replacing them."
+        description = "Draw the background colors on top of the image instead of hiding them."
     )
     var keepBackgroundColor: Boolean = false
 
@@ -678,8 +840,8 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
     @Dropdown(
         title = "Image Scaling",
         subcategory = "Background Image",
-        description = "Stretch distorts the image to the scoreboard, Fill scales it to cover and crops the overflow, Fit scales it to fit inside, Crop draws it at its original size, centred.",
-        options = ["Stretch", "Fill", "Fit", "Crop"]
+        description = "How the image fits the scoreboard.",
+        options = ["Stretch", "Fill and Cut Edges", "Fit Inside", "Original Size"]
     )
     var backgroundImageMode: Int = 0
 
@@ -765,7 +927,7 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
     //? if > 1.8.9 {
     fun refreshSidebar(objective: Objective) {
     //?} else
-    //fun refreshSidebar(objective: ScoreboardObjective) {
+    //fun refreshSidebar(objective: Objective) {
         val revision = HudInternals.scoreboardRevision
         val epoch = clock() shr 10
         if (sidebarValid && objective === sidebarObjective && revision == sidebarRevision && epoch == sidebarEpoch &&
@@ -849,7 +1011,7 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
 
     override fun hasLiveData() = mc.level?.scoreboard?.getDisplayObjective(SIDEBAR_SLOT) != null
 
-    fun previewObjective(): ScoreboardObjective? =
+    fun previewObjective(): Objective? =
         previewValue("scoreboard", { mc.level?.scoreboard?.getDisplayObjective(SIDEBAR_SLOT) }, null)
             ?: DemoData.demoScoreboardObjective()
     *///?}
@@ -912,7 +1074,7 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
         val showPoints = showScorePoints(scores)
         var maxWidth = font.width(objective.displayName)
         for (s in scores) {
-            val name = Team.getMemberDisplayName(scoreboard.getTeamOfMember(s.owner), s.owner)
+            val name = PlayerTeam.getMemberDisplayName(scoreboard.getTeamOfMember(s.owner), s.owner)
             var line = font.width(name)
             if (showPoints) {
                 val scoreWidth = font.width(s.get().toString())
@@ -945,11 +1107,19 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
 }
 
 class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) {
+    override val previewsBehindMenu: Boolean get() = false
+
     init {
         showBackground = true
         showShadow = true
         bgColor = 0x80000000.toInt()
         TabListManager.ensureLoaded()
+    }
+
+    @JvmOverloads
+    fun rowWidthCap(screenWidth: Int, fallback: Int = screenWidth - 50): Int {
+        val drawn = frameScale * elementScale
+        return if (drawn > 0f && drawn < 1f) ((screenWidth - 50) / drawn).toInt() else fallback
     }
 
     override fun hasBorder() = false
@@ -978,7 +1148,7 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     )
     var animationDuration = 400f
 
-    @Switch(title = "Fix TabList Entry Width", description = "Stop long names from being squashed when the tab list is wider than the screen.")
+    @Switch(title = "Don't Squash Long Names", description = "Shrink the whole tab list instead of squashing long names when it is wider than the screen.")
     var fixWidth: Boolean = false
 
     @Switch(title = "Show Header")
@@ -999,15 +1169,15 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     @Switch(title = "Show Player's Ping")
     var showPing: Boolean = true
 
-    @Switch(title = "Use Number Ping")
+    @Switch(title = "Show Ping as Number", description = "Show the ping in ms instead of signal bars.")
     var numberPing: Boolean = true
 
-    @Dropdown(title = "Ping Text", options = ["Small", "Full"])
+    @Dropdown(title = "Ping Number Size", options = ["Small", "Normal"])
     var pingType = 1
 
     @Switch(
-        title = "Hide False Ping",
-        description = "Hides falsified ping numbers such as a ping of 0 or 1 when on Hypixel"
+        title = "Hide Fake Ping",
+        description = "Hide fake ping numbers that some servers send, such as 0 or 1 on Hypixel."
     )
     var hideFalsePing: Boolean = true
 
@@ -1069,8 +1239,10 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
 
     override val naturalWidth get() = 200f
     override val naturalHeight get() = 100f
+
     // the background is a pixel wider than the text on each side, which vanilla centres
     override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) = half(screenWidth) - half(width.toInt() - 2) - 1f
+
     // vanilla starts the text at 10 and its background a line above that
     override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = 9f
 
@@ -1083,6 +1255,8 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     }
     override val anchorX get() = 0.5f
     override val anchorY get() = 0f
+
+    override val middleRowEdgeY get() = HudSnapEdge.Start
 
     private var animOpen = false
     private var animStart = 0L
@@ -1123,17 +1297,82 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
 
     // the open state only updates partway through vanilla's render, after the transform has already measured,
     // so the held key covers the frame the list opens on
+    override fun shouldShow() = previewing || isRendering() || mc.options.keyPlayerList.isDown
+
     //? if > 1.8.9 {
-    override fun shouldShow() = previewing() || isRendering() || mc.options.keyPlayerList.isDown
-
     override fun hasLiveData() = mc.connection?.listedOnlinePlayers?.let { it.size > 1 || it.isNotEmpty() && !mc.isLocalServer } == true
-    //?} else {
-    /*override fun shouldShow() = previewing() || isRendering() || mc.options.playerListKey.isPressed
-
-    override fun hasLiveData() = mc.networkHandler?.onlinePlayers?.let { it.size > 1 || it.isNotEmpty() && !mc.isIntegratedServerRunning } == true
-    *///?}
+    //?} else
+    //override fun hasLiveData() = mc.connection?.onlinePlayers?.let { it.size > 1 || it.isNotEmpty() && !mc.isIntegratedServerRunning } == true
 
     override fun hasContent() = shouldShow()
+
+    /** the full preview would cover the other HUDs in the editor, so it only opens while held or selected */
+    val collapsed: Boolean
+        get() = HudManager.isEditorOpen && !HudManager.isSamplingVanilla && !moving && !isSelected(this) && !playerListKeyHeld()
+
+    private var moving = false
+
+    override fun onEditorDragStart() {
+        super.onEditorDragStart()
+        moving = true
+    }
+
+    override fun onEditorDragEnd() {
+        super.onEditorDragEnd()
+        moving = false
+    }
+
+    // the collapsed box shares the top centre with the boss bar, so it is drawn and hit-tested below it instead.
+    // The saved position is untouched: the editor only writes positions back from y for selected or dragged HUDs,
+    // which never collapse. Without the selection API a selected HUD can't be told apart, so nothing is shifted there
+    override var y: Float
+        get() = super.y + collapsedShift()
+        set(v) {
+            super.y = v
+        }
+
+    private fun collapsedShift(): Float {
+        if (selectionGetter == null || !collapsed) return 0f
+        val boss = Huds.bossBar
+        if (!boss.isVisible.value) return 0f
+        val top = super.y
+        val bossBottom = boss.y + boss.scaledHeight
+        val overlaps = boss.x < x + scaledWidth && x < boss.x + boss.scaledWidth && boss.y < top + scaledHeight && top < bossBottom
+        return if (overlaps) bossBottom - top else 0f
+    }
+
+    // the editor screen keeps key presses from reaching the key mapping, so the key is read from OneConfig's input state
+    //? if > 1.8.9 {
+    private fun playerListKeyHeld(): Boolean {
+        val name = mc.options.keyPlayerList.saveString()
+        return name.startsWith("key.keyboard.") && InputConstants.getKey(name).value in KeybindManager.heldKeys
+    }
+
+    private fun playerListKeyName(): String = mc.options.keyPlayerList.translatedKeyMessage.string
+    //?} else {
+    /*private fun playerListKeyHeld(): Boolean = mc.options.keyPlayerList.keyCode.let { it > 0 && Keyboard.isKeyDown(it) }
+
+    private fun playerListKeyName(): String = Keyboard.getKeyName(mc.options.keyPlayerList.keyCode) ?: "Tab"
+    *///?}
+
+    private fun placeholderText() = "Tab List (hold ${playerListKeyName()})"
+
+    @Composable
+    override fun Content() {
+        key(recompose) {
+            if (collapsed) {
+                val text = placeholderText()
+                val s = elementScale
+                val pad = PLACEHOLDER_PAD * s
+                NodeCanvas(PolyModifier.size(boxWidth, boxHeight)) { x, y, w, h ->
+                    renderer.rect(x, y, w, h, PLACEHOLDER_BG, 0f)
+                    mcText(text, x + contentOffsetX + pad, y + contentOffsetY + pad, -1, true, s)
+                }
+            } else {
+                HudCapture.Replay(this, boxWidth, boxHeight)
+            }
+        }
+    }
 
     fun foreignBounds(): TabListCompat.Bounds? {
         if (previewing) return null
@@ -1145,14 +1384,34 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         }
     }
 
-    private fun tabOverlay(): IPlayerTabOverlay? = try {
+    private val unsquashed: Boolean get() = fixWidth && foreignBounds() == null
+
+    override val ownScale: Float
+        get() {
+            val own = super.ownScale
+            val screenWidth = HudManager.guiScreenWidth
+            if (!unsquashed || screenWidth <= 0f) return own
+            val s = layoutStyle
+            val padding = if (s.staticWidth) 0f else 2f * maxOf(s.padLeft, s.padRight)
+            val drawn = (width + padding) * own * appliedForeignScale * effectiveScale
+            return if (drawn > screenWidth) own * screenWidth / drawn else own
+        }
+
+    //? if >=26.2 {
+    private fun headsDrawn() = OffWorldDemo.active() || mc.connection?.onlineMode() == true
+    //?}
+    //? if <26.2 && >1.8.9 {
+    /*private fun headsDrawn() = OffWorldDemo.active() || mc.isLocalServer || mc.connection?.getConnection()?.isEncrypted == true
+    *///?}
+    //? if <=1.8.9 {
+    /*private fun headsDrawn() = OffWorldDemo.active() || mc.isIntegratedServerRunning || mc.connection?.getConnection()?.isEncrypted == true
+    *///?}
+
+    private fun tabOverlay(): PlayerTabOverlay? = try {
         //? if >=26.2 {
-        mc.gui.hud.tabList as IPlayerTabOverlay
-        //?} elif > 1.8.9 {
-        /*mc.gui.tabList as IPlayerTabOverlay
-        *///?} else {
-        /*mc.gui.playerTabOverlay as IPlayerTabOverlay
-        *///?}
+        mc.gui.hud.tabList
+        //?} else
+        //mc.gui.tabList
     } catch (_: Throwable) {
         null
     }
@@ -1162,9 +1421,9 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         val overlay = tabOverlay()
         if (mc.player == null || overlay == null) {
             if (previewing) previewPlayers(emptyList()) else emptyList()
-        } else overlay.invokeGetPlayerInfos()
+        } else overlay.playerInfos
         //?} else {
-        /*val real = IPlayerTabOverlay.getPlayerOrdering().sortedCopy(mc.networkHandler?.onlinePlayers ?: emptyList())
+        /*val real = PlayerTabOverlay.PLAYER_ORDERING.sortedCopy(mc.connection?.onlinePlayers ?: emptyList())
         if (previewing) previewPlayers(real) else real
         *///?}
     } catch (_: Throwable) {
@@ -1174,7 +1433,7 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     //? if > 1.8.9 {
     private fun displayName(info: PlayerInfo): Component {
         try {
-            tabOverlay()?.invokeGetNameForDisplay(info)?.let { return it }
+            tabOverlay()?.getNameForDisplay(info)?.let { return it }
         } catch (_: Throwable) {
         }
         info.tabListDisplayName?.let { return it }
@@ -1192,20 +1451,20 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     //?} else {
     /*// 1.8.9 formats tab list names as legacy strings rather than components
     private fun displayName(info: PlayerInfo): String {
-        info.displayName?.let { return it.formattedString }
+        info.tabListDisplayName?.let { return it.formattedString }
         val name = try {
             info.profile.name ?: ""
         } catch (_: Throwable) {
             ""
         }
-        return Team.getMemberDisplayName(info.team, name)
+        return PlayerTeam.getMemberDisplayName(info.team, name)
     }
     *///?}
 
     //? if > 1.8.9 {
     private fun tabText(editing: (Component?) -> Component, live: () -> Component?, show: Boolean): Component? {
     //?} else
-    //private fun tabText(editing: (Text?) -> Text, live: () -> Text?, show: Boolean): Text? {
+    //private fun tabText(editing: (Component?) -> Component, live: () -> Component?, show: Boolean): Component? {
         if (!show) return null
         val text = try { live() } catch (_: Throwable) { null }
         return if (previewing) editing(text) else text
@@ -1220,16 +1479,17 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     fun previewHeader(live: Component?): Component = previewValue("tabHeader", { live }, null) ?: PREVIEW_HEADER
     fun previewFooter(live: Component?): Component = previewValue("tabFooter", { live }, null) ?: PREVIEW_FOOTER
     //?} else {
-    /*fun previewHeader(live: Text?): Text = previewValue("tabHeader", { live }, null) ?: PREVIEW_HEADER
-    fun previewFooter(live: Text?): Text = previewValue("tabFooter", { live }, null) ?: PREVIEW_FOOTER
+    /*fun previewHeader(live: Component?): Component = previewValue("tabHeader", { live }, null) ?: PREVIEW_HEADER
+    fun previewFooter(live: Component?): Component = previewValue("tabFooter", { live }, null) ?: PREVIEW_FOOTER
     *///?}
 
     //? if > 1.8.9 {
     private var hfHeader: Component? = null
     private var hfFooter: Component? = null
+
     //?} else {
-    /*private var hfHeader: Text? = null
-    private var hfFooter: Text? = null
+    /*private var hfHeader: Component? = null
+    private var hfFooter: Component? = null
     *///?}
     private var hfScreenWidth = -1
     private var hfWidth = 0
@@ -1238,7 +1498,7 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     //? if > 1.8.9 {
     private fun measureHeaderFooter(header: Component?, footer: Component?, screenWidth: Int) {
     //?} else
-    //private fun measureHeaderFooter(header: Text?, footer: Text?, screenWidth: Int) {
+    //private fun measureHeaderFooter(header: Component?, footer: Component?, screenWidth: Int) {
         if (!HudManager.isEditing && header == hfHeader && footer == hfFooter && screenWidth == hfScreenWidth) return
         val font = mc.font
         var width = 0
@@ -1274,9 +1534,9 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
             h = mix(mix(h, p), p.tabListDisplayName)
         }
         //?} else {
-        /*for (p in mc.networkHandler?.onlinePlayers ?: emptyList()) {
+        /*for (p in mc.connection?.onlinePlayers ?: emptyList()) {
             n++
-            h = mix(mix(h, p), p.displayName)
+            h = mix(mix(h, p), p.tabListDisplayName)
         }
         *///?}
         h = mix(h, n)
@@ -1287,6 +1547,7 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         h = mix(h, pingType)
         h = mix(h, showHeader)
         h = mix(h, renderedWidth)
+        h = mix(h, unsquashed)
         return mix(h, showFooter)
     }
 
@@ -1308,10 +1569,10 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
             rows = (count + columns - 1) / columns
         }
 
-        val headWidth = if (showHead) 9 else 0
+        val headWidth = if (showHead && (!unsquashed || headsDrawn())) 9 else 0
         val pingReserve = if (showPing && numberPing && pingType == 1) font.width("999") + 3 else 0
         val cellWidth = headWidth + maxName + maxOf(13, pingReserve)
-        val slotWidth = minOf(columns * cellWidth, screenWidth - 50) / columns
+        val slotWidth = if (unsquashed) cellWidth else minOf(columns * cellWidth, rowWidthCap(screenWidth)) / columns
         var width = slotWidth * columns + (columns - 1) * 5
         var height = rows * line
 
@@ -1327,32 +1588,50 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     }
 
     override fun measuredWidth(): Float = try {
-        size()?.first ?: naturalWidth
+        if (collapsed) mc.font.width(placeholderText()) + PLACEHOLDER_PAD * 2f
+        else size()?.first ?: naturalWidth
     } catch (_: Throwable) {
         naturalWidth
     }
 
     override fun measuredHeight(): Float = try {
-        size()?.second ?: naturalHeight
+        if (collapsed) mc.font.lineHeight + PLACEHOLDER_PAD * 2f
+        else size()?.second ?: naturalHeight
     } catch (_: Throwable) {
         naturalHeight
     }
 
     private companion object {
         const val PREVIEW_PLAYER_LIMIT = 20
+        const val PLACEHOLDER_PAD = 2f
+        val PLACEHOLDER_BG = 0x80000000.toInt()
+
+        // ponytail: reflection because VanillaHUD builds against OneConfig 1.9.3, call HudManager.editorSelection
+        // directly once deps.oneconfig is 1.9.5 or newer. Older OneConfig only opens the preview while Tab is held
+        private val selectionGetter = try {
+            HudManager::class.java.getMethod("getEditorSelection")
+        } catch (_: NoSuchMethodException) {
+            null
+        }
+
+        fun isSelected(hud: Hud): Boolean = (selectionGetter?.invoke(HudManager) as? Set<*>)?.any { it === hud } == true
 
         // Stable instances so the header/footer measure cache also hits while previewing.
         //? if > 1.8.9 {
         val PREVIEW_HEADER: Component = Component.literal("Tab List")
         val PREVIEW_FOOTER: Component = Component.literal("VanillaHUD")
         //?} else {
-        /*val PREVIEW_HEADER: Text = DemoData.demoTabHeader()
-        val PREVIEW_FOOTER: Text = DemoData.demoTabFooter()
+        /*val PREVIEW_HEADER: Component = DemoData.demoTabHeader()
+        val PREVIEW_FOOTER: Component = DemoData.demoTabFooter()
         *///?}
     }
 }
 
 abstract class TitleLineHud(hudId: String, title: String) : BackdropHud(hudId, title, Category.INFO) {
+    override val drawsUnderChat: Boolean get() = true
+
+    override val previewsBehindMenu: Boolean get() = false
+
     override val ownScale get() = 1f
 
     override val innerScale get() = scale.coerceAtLeast(0.001f)
@@ -1367,6 +1646,7 @@ abstract class TitleLineHud(hudId: String, title: String) : BackdropHud(hudId, t
     abstract val autoTitleScale: Boolean
     abstract val scale: Float
     protected abstract val placeholder: String
+
     //? if > 1.8.9 {
     protected abstract fun live(): Component?
 
@@ -1396,12 +1676,14 @@ abstract class TitleLineHud(hudId: String, title: String) : BackdropHud(hudId, t
 
     private fun previewString(): String = previewText()
     *///?}
+
     /** where vanilla draws the line from the screen centre, before [scale] applies to it as it does to the text */
     protected abstract val fontY: Float
 
     override val hugsGlyphs get() = true
     override val naturalWidth get() = 120f
     override val naturalHeight get() = GLYPH_HEIGHT * scale
+
     // vanilla halves the font width, a pixel wider than the letters, before scaling it
     override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) =
         half(screenWidth) - half((width / scale).roundToInt() + 1) * scale
@@ -1412,10 +1694,7 @@ abstract class TitleLineHud(hudId: String, title: String) : BackdropHud(hudId, t
     override val sectionAnchorY get() = 0.5f
 
     private fun active(): Boolean {
-        //? if > 1.8.9 {
         return hudAccessor?.let { it.title != null && it.titleTime > 0 } == true
-        //?} else
-        //return hudAccessor?.let { it.titleText != null && it.titleTime > 0 } == true
     }
 
     override fun hasLiveData() = active()
@@ -1465,7 +1744,7 @@ class TitleHud : TitleLineHud("vanillahud-title.json", "Title") {
     //? if > 1.8.9 {
     override fun live(): Component? = hudAccessor?.title
     //?} else
-    //override fun live(): String? = hudAccessor?.titleText
+    //override fun live(): String? = hudAccessor?.title
 }
 
 class SubtitleHud : TitleLineHud("vanillahud-subtitle.json", "Subtitle") {
@@ -1495,12 +1774,16 @@ class SubtitleHud : TitleLineHud("vanillahud-subtitle.json", "Subtitle") {
     //? if > 1.8.9 {
     override fun live(): Component? = hudAccessor?.subtitle
     //?} else
-    //override fun live(): String? = hudAccessor?.subtitleText
+    //override fun live(): String? = hudAccessor?.subtitle
 }
 
 //? if > 1.8.9 {
 class StatusEffectsHud : VanillaHud("vanillahud-statuseffects.json", "Status Effects", Category.PLAYER) {
+    override val middleRowEdgeY get() = HudSnapEdge.Start
+
     override val composeBackground get() = true
+
+    override val drawsUnderChat: Boolean get() = true
 
     override val naturalWidth get() = 50f
     override val naturalHeight get() = 50f
@@ -1577,6 +1860,10 @@ class StatusEffectsHud : VanillaHud("vanillahud-statuseffects.json", "Status Eff
 //?}
 
 class ClosedCaptionsHud : VanillaHud("vanillahud-closedcaptions.json", "Closed Captioning", Category.INFO) {
+    override val middleRowEdgeY get() = HudSnapEdge.End
+
+    override val previewsBehindMenu: Boolean get() = false
+
     init {
         showBackground = true
         showShadow = true
@@ -1624,33 +1911,29 @@ class ClosedCaptionsHud : VanillaHud("vanillahud-closedcaptions.json", "Closed C
 
     //? if > 1.8.9 {
     private fun texts(): List<Component> {
-        val overlay = hudAccessor?.subtitleOverlay as? ISubtitleOverlay ?: return emptyList()
-        return overlay.audibleSubtitles.mapNotNull { (it as? ISubtitle)?.subtitleText }
+        val overlay = hudAccessor?.subtitleOverlay ?: return emptyList()
+        return overlay.audibleSubtitles.map { it.text }
     }
 
     private fun textsKey(): Long {
-        val subtitles = (hudAccessor?.subtitleOverlay as? ISubtitleOverlay)?.audibleSubtitles ?: return mix(0L, 0)
+        val subtitles = hudAccessor?.subtitleOverlay?.audibleSubtitles ?: return mix(0L, 0)
         var h = 0L
-        var n = 0
-        for (subtitle in subtitles) {
-            val text = (subtitle as? ISubtitle)?.subtitleText ?: continue
-            h = mix(h, text)
-            n++
-        }
-        return mix(h, n)
+        for (subtitle in subtitles) h = mix(h, subtitle.text)
+        return mix(h, subtitles.size)
     }
 
     override fun hasLiveData() = mc.options.showSubtitles().get() &&
-        (hudAccessor?.subtitleOverlay as? ISubtitleOverlay)?.subtitles?.isNotEmpty() == true
+        hudAccessor?.subtitleOverlay?.subtitles?.isNotEmpty() == true
     //?} else {
-    /*private fun texts(): List<String> = SoundFixCaptions.texts()
+    /*private fun texts(): List<String> = if (OffWorldDemo.active()) SoundFixCaptions.demoTexts() else SoundFixCaptions.texts()
 
     private fun textsKey(): Long {
+        if (OffWorldDemo.active()) return 1L
         val subtitles = SoundFixCaptions.audible() ?: return mix(0L, 0)
         var h = 0L
         var n = 0
         for (subtitle in subtitles) {
-            val text = (subtitle as? ISubtitleEntry)?.subtitleText ?: continue
+            val text = (subtitle as? ISubtitleEntry)?.`vanillahud$getSubtitleText`() ?: continue
             h = mix(h, text)
             n++
         }
@@ -1710,6 +1993,7 @@ object Huds {
     private val scoreboardProvider = ScoreboardHud()
     private val tabListProvider = TabListHud()
     private val bossBarProvider = BossBarHud()
+
     //? if > 1.8.9
     private val statusEffectsProvider = StatusEffectsHud()
     private val closedCaptionsProvider = ClosedCaptionsHud()
@@ -1728,6 +2012,7 @@ object Huds {
     val scoreboard: ScoreboardHud get() = HudTransform.live(scoreboardProvider)
     val tabList: TabListHud get() = HudTransform.live(tabListProvider)
     val bossBar: BossBarHud get() = HudTransform.live(bossBarProvider)
+
     //? if > 1.8.9
     val statusEffects: StatusEffectsHud get() = HudTransform.live(statusEffectsProvider)
     val closedCaptions: ClosedCaptionsHud get() = HudTransform.live(closedCaptionsProvider)
