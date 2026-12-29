@@ -199,12 +199,16 @@ object HudCapture {
         var contentY = 0f
         var boxX = 0f
         var boxY = 0f
+        var boxW = 0f
+        var boxH = 0f
         var scale = 1f
         var frameX = 0f
         var frameY = 0f
         var shownX = 0f
         var shownY = 0f
         var shownScale = 1f
+        var shownBoxW = 0f
+        var shownBoxH = 0f
         var guiW = 0
         var guiH = 0
         var shownGuiW = 0
@@ -389,6 +393,8 @@ object HudCapture {
             l.shownX = l.frameX
             l.shownY = l.frameY
             l.shownScale = l.scale
+            l.shownBoxW = l.boxW
+            l.shownBoxH = l.boxH
             l.shownGuiW = l.guiW
             l.shownGuiH = l.guiH
             //? if >=1.21.11 {
@@ -553,12 +559,14 @@ object HudCapture {
     }
 
     /** where the open element landed on screen, which is what a stretched background has to line up with */
-    fun place(frameX: Float, frameY: Float, boxX: Float, boxY: Float, scale: Float, contentX: Float, contentY: Float) {
+    fun place(frameX: Float, frameY: Float, boxX: Float, boxY: Float, boxW: Float, boxH: Float, scale: Float, contentX: Float, contentY: Float) {
         val l = active ?: return
         l.frameX = frameX
         l.frameY = frameY
         l.boxX = boxX
         l.boxY = boxY
+        l.boxW = boxW
+        l.boxH = boxH
         l.scale = scale
         val atOrigin = l.hud.let { it is TitleLineHud && it.anchorsToVanillaOrigin() }
         l.guiW = if (atOrigin) ForeignTransform.realGuiWidth() else 0
@@ -1654,10 +1662,18 @@ object HudCapture {
         return minOf(width / w, height / h)
     }
 
+    internal fun replaysInPlace(hud: VanillaHud) = layer(hud.javaClass).let { replaysInPlace(it, hud, it.shownScale) }
+
+    private fun replaysInPlace(layer: Layer, hud: VanillaHud, scale: Float): Boolean {
+        if (layer.hud !== hud || hud.frameScale != scale || HudManager.isPreviewing(hud)) return false
+        if (layer.shownBoxW != hud.boxWidth || layer.shownBoxH != hud.boxHeight) return true
+        return hud is TitleLineHud && hud.anchorsToVanillaOrigin() &&
+            layer.shownGuiW == ForeignTransform.realGuiWidth() && layer.shownGuiH == ForeignTransform.realGuiHeight()
+    }
+
     private inline fun RenderContext.painting(layer: Layer, hud: VanillaHud, x: Float, y: Float, fit: Float, draw: RenderContext.() -> Unit) {
         val s = layer.shownScale / fit
-        val pin = hud is TitleLineHud && layer.hud === hud && hud.frameScale == s && !HudManager.isPreviewing(hud) && hud.anchorsToVanillaOrigin() &&
-            layer.shownGuiW == ForeignTransform.realGuiWidth() && layer.shownGuiH == ForeignTransform.realGuiHeight()
+        val pin = replaysInPlace(layer, hud, s)
         save()
         translate(x, y)
         if (s != 1f) scale(1f / s, 1f / s)

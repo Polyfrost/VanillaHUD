@@ -641,4 +641,44 @@ class HudResizeTest {
         override val anchorX get() = 0.5f
         override val anchorY get() = 1f
     }
+
+    private class GrowingHud : VanillaHud("vanillahud-growing.json", "Growing", Hud.Category.INFO) {
+        var contentWidth = 60f
+        override val naturalWidth get() = contentWidth
+        override val naturalHeight get() = 8f
+        override fun measuredWidth() = contentWidth
+        override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) = (screenWidth - contentWidth) / 2f
+        override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = 100f
+    }
+
+    @Test
+    fun `draws from before a size change stay where they were recorded`() {
+        screen(640, 360)
+        val hud = fresh(GrowingHud())
+        settled(hud)
+
+        fun record() {
+            HudCapture.begin(hud)
+            HudCapture.place(hud.frameX, hud.frameY, hud.frameX, hud.frameY, hud.boxWidth, hud.boxHeight, hud.frameScale, hud.frameX, hud.frameY)
+            HudCapture.end()
+        }
+
+        fun nextFrame() {
+            HudCapture.endFrame()
+            HudCapture.swapBeforePrepare()
+            VanillaHud.refreshAll()
+        }
+
+        record()
+        nextFrame()
+        assertFalse(HudCapture.replaysInPlace(hud), "draws of the current size follow the hud")
+
+        hud.contentWidth = 100f
+        VanillaHud.refreshAll()
+        assertTrue(HudCapture.replaysInPlace(hud), "the old draws must not take the new size's position")
+
+        record()
+        nextFrame()
+        assertFalse(HudCapture.replaysInPlace(hud), "the new draws follow the hud again")
+    }
 }
