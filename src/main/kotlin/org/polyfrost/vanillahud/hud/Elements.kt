@@ -1113,6 +1113,7 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         showBackground = true
         showShadow = true
         bgColor = 0x80000000.toInt()
+        zOrder = 1
         TabListManager.ensureLoaded()
     }
 
@@ -1123,8 +1124,6 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     }
 
     override fun hasBorder() = false
-
-    override val drawsOverOtherHuds: Boolean get() = true
 
     @Slider(
         title = "Tab Player Limit",

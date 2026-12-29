@@ -10,7 +10,7 @@ import kotlin.math.abs
 
 // HOPEFULLY fixes old hud configs
 object HudConfigMigrator {
-    private const val SCHEMA_VERSION = 20
+    private const val SCHEMA_VERSION = 21
 
     private const val CUSTOM_SCOREBOARD_FILE = "vanillahud-customscoreboard.json"
 
@@ -149,6 +149,7 @@ object HudConfigMigrator {
         if (from < 18) reseedStrandedBars(folder)
         if (from < 19) moveHotbarTextScale(folder)
         if (from < 20) flagHangingBars(folder)
+        if (from < 21) dropStoredTabOrder(folder)
 
         writeStamp(ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION))
     }
@@ -266,6 +267,18 @@ object HudConfigMigrator {
             val y = obj.get("relativeY")?.asFloat ?: return
             if (abs(y - 10f) > 1e-3f) return
             if (obj.remove("relativeX") == null) return
+            writeObject(path, obj)
+        } catch (_: Throwable) {
+        }
+    }
+
+    /** OneConfig stores every option, so a 0 here is its own default and would hide the tab list's */
+    internal fun dropStoredTabOrder(folder: Path) {
+        try {
+            val path = folder.resolve("huds").resolve(TAB_FILE)
+            val obj = readObject(path) ?: return
+            if (obj.get("zOrder")?.asInt != 0) return
+            obj.remove("zOrder")
             writeObject(path, obj)
         } catch (_: Throwable) {
         }

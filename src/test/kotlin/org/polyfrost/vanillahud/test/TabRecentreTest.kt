@@ -11,6 +11,7 @@ import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.Section
+import org.polyfrost.vanillahud.hud.TabListHud
 import org.polyfrost.vanillahud.hud.VanillaHud
 import org.polyfrost.vanillahud.util.HudConfigMigrator
 import java.nio.file.Files
@@ -105,6 +106,28 @@ class TabRecentreTest {
             assertEquals(Section.TopCenter, hud.section)
             assertEquals(HudAnchor.Auto, hud.growthAnchor)
             assertEquals(0f, hud.relativeX, "a missing relativeX is 0 which is the centre of TopCenter")
+        } finally {
+            Files.deleteIfExists(file)
+        }
+    }
+
+    @Test
+    fun `the tab list is ordered over other huds unless the user moved it`() {
+        TestBootstrap.run()
+        val folder = ConfigManager.active().folder
+        val file = folder.resolve("huds").resolve("vanillahud-tab.json")
+        try {
+            Files.createDirectories(file.parent)
+            for ((saved, order) in listOf("{}" to 1, """{ "zOrder": 0 }""" to 1, """{ "zOrder": -1 }""" to -1)) {
+                Files.writeString(file, saved)
+                HudConfigMigrator.dropStoredTabOrder(folder)
+                val hud = TabListHud().make()
+                try {
+                    assertEquals(order, hud.zOrder, saved)
+                } finally {
+                    ConfigManager.active().unregister(hud.tree!!.id)
+                }
+            }
         } finally {
             Files.deleteIfExists(file)
         }

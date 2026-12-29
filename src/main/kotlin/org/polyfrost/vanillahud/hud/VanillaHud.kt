@@ -1107,10 +1107,9 @@ abstract class VanillaHud(
             }
         }
 
-        /** the level overlaps the bar, and OneConfig paints HUDs in list order with no z setting to ask for */
+        /** the level overlaps the bar, and a higher zOrder would also lift it over chat, so this relies on list order */
         fun keepOverlapsOrdered() {
             keepAbove<ExperienceLevelHud, ExperienceBarHud>()
-            keepAbove<TabListHud, BossBarHud>()
         }
 
         private inline fun <reified Top, reified Below> keepAbove() {
