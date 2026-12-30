@@ -43,6 +43,10 @@ import java.util.stream.Stream;
 //? if >=1.21.6 {
 import org.joml.Matrix3x2fStack;
 //?}
+//? if >=26 {
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.FormattedCharSequence;
+//?}
 //? if <1.21.6 {
 /*import com.mojang.blaze3d.vertex.PoseStack;
 *///?}
@@ -372,7 +376,8 @@ public abstract class PlayerTabOverlayMixin {
             int scaledX = 2 * (xo + slotWidth) - w - 2;
             int scaledY = 2 * yo + 4;
             //? if >=26 {
-            Component text = Component.literal(str);
+            // digits read the same in every language, so skip working out their reading order
+            FormattedCharSequence text = FormattedCharSequence.forward(str, Style.EMPTY);
             if (full) {
                 graphics.text(this.minecraft.font, text, fullX, yo, color);
             } else {

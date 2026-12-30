@@ -435,15 +435,16 @@ class HudResizeTest {
         settled(name)
         ForceDefaultPosition.tick()
         name.y -= 20f
+        name.movedByUser = true
         val offset = name.anchorOffsetY
         name.drop = 14f
         ForceDefaultPosition.tick()
         assertEquals(offset + 14f, name.anchorOffsetY, 0.01f)
 
-        hotbar.side = RotatableHud.LEFT
+        checkNotNull(hotbar.tree).getProp("side").setAs(RotatableHud.LEFT)
         name.drop = 0f
         ForceDefaultPosition.tick()
-        hotbar.side = RotatableHud.BOTTOM
+        checkNotNull(hotbar.tree).getProp("side").setAs(RotatableHud.BOTTOM)
         ForceDefaultPosition.tick()
 
         assertEquals(offset, name.anchorOffsetY, 0.01f)
