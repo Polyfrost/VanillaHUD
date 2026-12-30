@@ -223,7 +223,7 @@ class HudResizeTest {
             assertTrue(barBottom <= name.y - name.boxLift(), "action bar clears the item name over $rows rows")
         }
 
-        name.movedByUser = true
+        name.y = 100f
         assertEquals(0f, name.boxLift(), 0.01f, "an item name placed away from the bars stays put")
     }
 
@@ -375,6 +375,99 @@ class HudResizeTest {
 
     private fun editorOpen(open: Boolean) {
         HudManager::class.java.getDeclaredField("isEditorOpen").apply { isAccessible = true }.setBoolean(null, open)
+    }
+
+    private class SizedNameHud : HeldItemTooltipHud() {
+        var size = 70f
+        override val naturalWidth get() = size
+        override val vanillaDrop get() = 0f
+    }
+
+    private fun assertClears(name: VanillaHud, armor: VanillaHud) {
+        for (rows in 2..6) {
+            StatRows.healthRowsOverride = rows
+            screen(640, 360)
+            ForceDefaultPosition.tick()
+            HudManager.activeInstances.filterIsInstance<VanillaHud>().forEach { it.reseedDefaultForScreen() }
+            assertTrue(name.boxLift() > 0f, "$rows rows lift the item name")
+            assertTrue(name.y + name.boxHeight - name.boxLift() <= armor.y, "item name clears the armor over $rows rows")
+        }
+    }
+
+    @Test
+    fun `an item name nobody moved goes up with the rows`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(SizedNameHud())
+        ForceDefaultPosition.tick()
+        measured(huds + name)
+        ForceDefaultPosition.tick()
+        assertSame(huds[0], name.anchorParent)
+        assertClears(name, huds[2])
+    }
+
+    @Test
+    fun `an item name in its usual place goes up with the rows after the editor wrote its place again`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(SizedNameHud())
+        ForceDefaultPosition.tick()
+        measured(huds + name)
+        ForceDefaultPosition.tick()
+        val y = name.y
+        name.size = 77f
+        measured(huds + name)
+        HudManager.isConfigUiOpen = true
+        try {
+            name.setGrowthAnchorKeepingPosition(name.growthAnchor)
+            ForceDefaultPosition.tick()
+        } finally {
+            HudManager.isConfigUiOpen = false
+        }
+        assertEquals(true, ForceDefaultPosition.customized(name))
+        assertEquals(y, name.y, 0.01f)
+        assertClears(name, huds[2])
+    }
+
+    @Test
+    fun `an item name placed by hand only goes up when the rows would cover it`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(HeldItemTooltipHud())
+        val all = huds + name
+        all.forEach(::settled)
+        name.cancelForceDefault()
+        name.clearAnchor()
+        name.movedByUser = true
+        StatRows.healthRowsOverride = 4
+        measured(all)
+        val armor = huds[2]
+
+        name.x = armor.x
+        name.y = 360f - 65f
+        assertTrue(name.y + name.boxHeight - name.boxLift() <= armor.y, "over the hearts")
+        for ((x, y) in listOf(armor.x to 100f, armor.x to armor.y - name.boxHeight - 2f, 500f to 360f - 59f, armor.x to 360f - 20f)) {
+            name.x = x
+            name.y = y
+            assertEquals(0f, name.boxLift(), 0.01f, "at $x, $y")
+        }
+    }
+
+    @Test
+    fun `an item name anchored to the hearts goes up with them only once`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(HeldItemTooltipHud())
+        val all = huds + name
+        all.forEach(::settled)
+        measured(all)
+        val health = huds[1]
+        name.anchorTo(health, HudAnchor.Top, HudAnchor.Bottom)
+        val gap = health.y - name.y
+        StatRows.healthRowsOverride = 4
+        measured(all)
+        assertEquals(gap, health.y - name.y, 0.01f)
+        assertEquals(0f, name.boxLift(), 0.01f)
     }
 
     private class NoItemNameHud : HeldItemTooltipHud() {
