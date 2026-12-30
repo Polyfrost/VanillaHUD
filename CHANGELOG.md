@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed Poppins text sitting too low in the item name, action bar, and other one-line HUDs
 - Fixed other mods' features disappearing with a hidden HUD, such as Simple Voice Chat's icons with the status effects on 1.21.1
 - Fixed errors flooding the log while the F3 profiler chart is open and the air bar is hidden on 1.21.1
 - Fixed hearts, armor, hunger, air, experience, and the item name leaving the screen when the hotbar is docked to the top, left, or right. They now stay in their usual place at the bottom
