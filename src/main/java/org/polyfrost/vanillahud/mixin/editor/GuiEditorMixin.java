@@ -349,20 +349,9 @@ public abstract class GuiEditorMixin {
     }
     //?}
 
-    // PlayerTabOverlayMixin forces these from 26.4 on, where the list decides on its own whether to show
+    // PlayerTabOverlayMixin forces this from 26.4 on, where the list decides on its own whether to show
     //? if <26.4 {
     /*@ModifyExpressionValue(
-            //? if <26 {
-            /^method = "renderTabList",
-            ^///?} else {
-            method = "extractTabList",
-            //?}
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z"))
-    private boolean vanillahud$forceTabListKey(boolean original) {
-        return Huds.INSTANCE.getTabList().getPreviewing() || original;
-    }
-
-    @ModifyExpressionValue(
             //? if <26 {
             /^method = "renderTabList",
             ^///?} else {
@@ -637,14 +626,7 @@ public abstract class GuiEditorMixin {
         return vanillahud$editing() ? vanillahud$held("xpLevel", original, original > 0, 30) : original;
     }
 
-    // the tab list is hidden unless the key is held, and hidden again on a single player
-    // integrated server with no tab objective
-    @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/KeyMapping;isDown()Z"))
-    private boolean vanillahud$forceTabListKey(boolean original) {
-        return Huds.INSTANCE.getTabList().getPreviewing() || original;
-    }
-
+    // the tab list is hidden on a single player integrated server with no tab objective
     @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/Minecraft;isIntegratedServerRunning()Z"))
     private boolean vanillahud$forceTabListLocal(boolean original) {
