@@ -219,7 +219,7 @@ object OffWorldDemo {
         placed(graphics, Huds.scoreboard) {
             Huds.scoreboard.previewObjective()?.let { gui.displayScoreboardSidebar(graphics, it) }
         }
-        if (!Huds.tabList.collapsed) placed(graphics, Huds.tabList) {
+        placed(graphics, Huds.tabList) {
             //? if >=26.4 {
             gui.tabList.extractContents(graphics, graphics.guiWidth(), Scoreboard(), null)
             //?} elif >=26 {
@@ -250,7 +250,7 @@ object OffWorldDemo {
             drewScoreboardImage = scoreboardImage(graphics)
             Huds.scoreboard.previewObjective()?.let { mc.gui.renderScoreboardObjective(it, window) }
         }
-        if (!Huds.tabList.collapsed) placed(graphics, Huds.tabList) {
+        placed(graphics, Huds.tabList) {
             mc.gui.tabList.render(graphics.guiWidth(), Scoreboard(), null)
         }
 
