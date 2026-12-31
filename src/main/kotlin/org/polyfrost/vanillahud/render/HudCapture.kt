@@ -1139,7 +1139,8 @@ object HudCapture {
         if (active?.hud == null) return text
         return askFont(text) {
             //? if >=1.21.11 {
-            font.prepareText(text, 0f, 0f, -1, false, false, 0)
+            // transparent, so a cache of prepared text like Polydium's never hands this empty result to visible text
+            font.prepareText(text, 0f, 0f, 0, false, false, 0)
             //?} else {
             /*font.drawInBatch(text, 0f, 0f, -1, false, Matrix4f(), Minecraft.getInstance().renderBuffers().bufferSource(), McFont.DisplayMode.NORMAL, 0, 0xF000F0)
             *///?}
