@@ -1316,7 +1316,7 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     }
 
     /** Whether the list is on screen in game, which OneConfig uses for every HUD's "Show in Tab" setting */
-    fun isOpenInGame(): Boolean = !HudManager.isEditing && hasLiveData() && shouldShow()
+    fun isOpenInGame(): Boolean = !HudManager.isEditing && hasLiveData() && if (isDrawnAsVanilla) keyDown() else shouldShow()
 
     override fun shouldShow() = previewing || pollOpen(keyDown()) || isRendering()
 
