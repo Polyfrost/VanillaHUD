@@ -502,18 +502,20 @@ public abstract class PlayerTabOverlayMixin {
         if (!HudCapture.fill(LegacyDrawContext.INSTANCE, x0, y0, x1, y1, color)) original.call(x0, y0, x1, y1, color);
     }
 
-    @WrapOperation(method = "renderPing", at = @At(value = "INVOKE",
+    @WrapWithCondition(method = "renderPing", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;drawTexture(IIIIII)V"))
-    private void vanillahud$pingBars(PlayerTabOverlay self, int x, int y, int u, int v, int width, int height, Operation<Void> original) {
-        if (HudCapture.isActive()) self.drawTexture(x, y, u, v, width, height);
-        else original.call(self, x, y, u, v, width, height);
+    private boolean vanillahud$pingBars(PlayerTabOverlay self, int x, int y, int u, int v, int width, int height) {
+        if (!HudCapture.isActive()) return true;
+        self.drawTexture(x, y, u, v, width, height);
+        return false;
     }
 
-    @WrapOperation(method = "renderDisplayScore", at = @At(value = "INVOKE",
+    @WrapWithCondition(method = "renderDisplayScore", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;drawTexture(FFIIII)V"))
-    private void vanillahud$heart(PlayerTabOverlay self, float x, float y, int u, int v, int width, int height, Operation<Void> original) {
-        if (HudCapture.isActive()) self.drawTexture(x, y, u, v, width, height);
-        else original.call(self, x, y, u, v, width, height);
+    private boolean vanillahud$heart(PlayerTabOverlay self, float x, float y, int u, int v, int width, int height) {
+        if (!HudCapture.isActive()) return true;
+        self.drawTexture(x, y, u, v, width, height);
+        return false;
     }
 
     @Unique
