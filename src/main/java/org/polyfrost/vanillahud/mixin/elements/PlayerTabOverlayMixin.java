@@ -1,6 +1,7 @@
 package org.polyfrost.vanillahud.mixin.elements;
 
 //? if > 1.8.9 {
+import com.llamalad7.mixinextras.expression.Expression;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
@@ -43,6 +44,10 @@ import java.util.stream.Stream;
 
 //? if >=1.21.6 {
 import org.joml.Matrix3x2fStack;
+//?}
+//? if >=26 {
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.FormattedCharSequence;
 //?}
 //? if <1.21.6 {
 /*import com.mojang.blaze3d.vertex.PoseStack;
@@ -130,6 +135,19 @@ public abstract class PlayerTabOverlayMixin {
         if ((color >>> 24) == 0) return;
         TextBackdrop.roundedSegment(graphics, x0, y0, x1, y1, hud.getRadius(), roundTop, roundBottom,
                 (a, b, c, d) -> original.call(graphics, a, b, c, d, color));
+    }
+
+    @Expression("? / 2 + @(?) / 2")
+    @ModifyExpressionValue(
+            //? if <26 {
+            /*method = "render",
+            *///?} else {
+            method = "extractContents",
+            //?}
+            at = @At("MIXINEXTRAS:EXPRESSION")
+    )
+    private int vanillahud$keepOddPixel(int original) {
+        return Huds.INSTANCE.getTabList().isDrawnAsVanilla() ? original : original + (original & 1);
     }
 
     @WrapOperation(
@@ -374,7 +392,8 @@ public abstract class PlayerTabOverlayMixin {
             int scaledX = 2 * (xo + slotWidth) - w - 2;
             int scaledY = 2 * yo + 4;
             //? if >=26 {
-            Component text = Component.literal(str);
+            // digits read the same in every language, so skip working out their reading order
+            FormattedCharSequence text = FormattedCharSequence.forward(str, Style.EMPTY);
             if (full) {
                 graphics.text(this.minecraft.font, text, fullX, yo, color);
             } else {
@@ -442,6 +461,7 @@ public abstract class PlayerTabOverlayMixin {
 }
 //?} else {
 /*
+import com.llamalad7.mixinextras.expression.Expression;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
@@ -550,6 +570,12 @@ public abstract class PlayerTabOverlayMixin {
         Component footer = hud.isDrawnAsVanilla() ? original : !hud.getShowFooter() ? null : hud.getPreviewing() ? hud.previewFooter(original) : original;
         this.vanillahud$hasFooter = footer != null;
         return footer;
+    }
+
+    @Expression("? / 2 + @(?) / 2")
+    @ModifyExpressionValue(method = "render", at = @At("MIXINEXTRAS:EXPRESSION"))
+    private int vanillahud$keepOddPixel(int original) {
+        return Huds.INSTANCE.getTabList().isDrawnAsVanilla() ? original : original + (original & 1);
     }
 
     @WrapOperation(method = "render", at = @At(value = "INVOKE",
