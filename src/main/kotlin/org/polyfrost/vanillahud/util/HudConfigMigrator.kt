@@ -149,7 +149,7 @@ object HudConfigMigrator {
         if (from < 18) reseedStrandedBars(folder)
         if (from < 19) moveHotbarTextScale(folder)
         if (from < 20) flagHangingBars(folder)
-        if (from < 21) adoptTabKeyVisibility(folder)
+        if (from < 21) adoptTabKeyMode(folder)
 
         writeStamp(ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION))
     }
@@ -542,20 +542,17 @@ object HudConfigMigrator {
         false
     }
 
-    /** the tab list now rests hidden until the player list key shows it, so its Held or Toggle dropdown moves to OneConfig's key mode and being hidden moves to the Enabled switch */
-    private fun adoptTabKeyVisibility(folder: Path) {
+    /** the tab list's Held or Toggle dropdown is now OneConfig's key mode */
+    private fun adoptTabKeyMode(folder: Path) {
         val path = folder.resolve("huds").resolve(TAB_FILE)
         try {
             val obj = readObject(path) ?: return
-            obj.remove("displayMode")?.let { old ->
-                val toggle = old.takeIf { it.isJsonPrimitive }?.asInt == 1
-                val mode = JsonObject()
-                mode.addProperty("class", "org.polyfrost.oneconfig.api.ui.v1.keybind.KeyPressMode")
-                mode.addProperty("value", if (toggle) "Toggle" else "Held")
-                obj.add("visibilityKeyMode", mode)
-            }
-            val wasHidden = obj.get("hidden")?.takeIf { it.isJsonPrimitive }?.asBoolean == true
-            obj.addProperty("enabled", !wasHidden)
+            val toggle = obj.remove("displayMode")?.takeIf { it.isJsonPrimitive }?.asInt == 1
+            if (!toggle) return
+            val mode = JsonObject()
+            mode.addProperty("class", "org.polyfrost.oneconfig.api.ui.v1.keybind.KeyPressMode")
+            mode.addProperty("value", "Toggle")
+            obj.add("visibilityKeyMode", mode)
             writeObject(path, obj)
         } catch (_: Throwable) {
         }

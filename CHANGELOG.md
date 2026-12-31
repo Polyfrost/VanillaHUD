@@ -14,7 +14,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Less CPU work each frame for the scoreboard, tab list, and other HUD text
 - The tab list preview in Edit HUD is no longer collapsed and shows up to 5 players
 - The tab list's Mode setting is now OneConfig's Key Mode, which adds Quick Press
-- Added an Enabled switch to the tab list
 
 ### Fixed
 
@@ -33,7 +32,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed hidden HUDs not showing when their visibility key is pressed
 - Fixed text in custom server fonts staying on screen when its HUD is hidden by a key
 - Fixed HUDs with Show in Tab off coming back while the tab list is toggled open
-- Fixed the tab list being treated as closed in singleplayer when only a scoreboard objective opens it
 
 ## [3.5.27] - 2026-12-24
 

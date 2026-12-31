@@ -40,6 +40,7 @@ import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.HudSnapEdge
 import org.polyfrost.oneconfig.api.hud.v1.previewValue
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyPressState
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import org.polyfrost.vanillahud.compat.OffWorldDemo
 import org.polyfrost.vanillahud.compat.PackXpColor
@@ -1116,9 +1117,6 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
 
     override fun hasBorder() = false
 
-    @Switch(title = "Enabled", description = "Show the tab list when the player list key is used.")
-    var enabled = true
-
     @Slider(
         title = "Tab Player Limit",
         description = "How many players can display on the tab list.",
@@ -1292,19 +1290,12 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
 
     fun isRendering(): Boolean = animOpen || clipFraction() > 0.001f
 
-    // vanilla's player list key flips the list's visibility like any HUD's own key would
+    // vanilla's player list key opens the list, so only the key mode is offered
     override fun hasVisibilityKeybind() = false
     override fun hasVisibilityKeyMode() = true
 
-    // The editor's show and hide actions write hidden directly, which would leave the list open until the key hides it.
-    // It reads shown while previewing so the preview isn't faded.
-    override var hidden: Boolean
-        get() = !HudManager.isPreviewing(this)
-        set(_) {}
-
-    override var hudEnabled: Boolean
-        get() = enabled
-        set(v) { enabled = v }
+    // kept apart from the visibility key, which would flip hidden while the list is open
+    private val tabKey = KeyPressState()
 
     /**
      * Feeds vanilla's player list key through the HUD's key mode and returns whether the list is open
@@ -1312,19 +1303,17 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
      * Repeated calls with the same [down] change nothing, so every render path can call it
      */
     fun pollOpen(down: Boolean): Boolean {
-        visibilityKeyInput(enabled && down)
-        val open = enabled && !effectivelyHidden && !HudManager.allHudsHiddenByKey
+        tabKey.input(down && !hidden, visibilityKeyMode, visibilityKeyHoldThreshold.toLong())
+        val open = tabKey.active && !hidden && !HudManager.allHudsHiddenByKey
         updateOpen(open)
         return open
     }
 
     override fun resetVisibilityKey() {
         super.resetVisibilityKey()
+        tabKey.reset()
         resetOpen()
     }
-
-    // reads the key too, since nothing else does while the list is closed
-    override fun drawsWhileHidden() = shouldShow()
 
     /** Whether the list is on screen in game, which OneConfig uses for every HUD's "Show in Tab" setting */
     fun isOpenInGame(): Boolean = !HudManager.isEditing && hasLiveData() && shouldShow()
