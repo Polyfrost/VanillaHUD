@@ -282,25 +282,10 @@ public abstract class PlayerTabOverlayMixin {
     }
 
     @Unique
-    private int vanillahud$measuredPing;
-    @Unique
-    private String vanillahud$pingText = "";
-    @Unique
-    private int vanillahud$pingWidth;
-
-    @Unique
-    private void vanillahud$measurePing(int ping) {
-        vanillahud$measuredPing = ping;
-        vanillahud$pingText = String.valueOf(ping);
-        vanillahud$pingWidth = this.minecraft.font.width(vanillahud$pingText);
-    }
-
-    @Unique
     private int vanillahud$nameClipRight(int x, int slotRight, int ping) {
         if (!vanillahud$showsFullPing()) return Integer.MIN_VALUE;
         if (Huds.INSTANCE.getTabList().hidesPing(ping)) return slotRight;
-        vanillahud$measurePing(ping);
-        int clipRight = slotRight - vanillahud$pingWidth - 3;
+        int clipRight = slotRight - this.minecraft.font.width(String.valueOf(ping)) - 3;
         return clipRight > x ? clipRight : slotRight;
     }
 
@@ -409,10 +394,8 @@ public abstract class PlayerTabOverlayMixin {
             ci.cancel();
             if (hud.hidesPing(ping)) return;
             int color = hud.pingColor(ping);
-            if (vanillahud$pingText.isEmpty() || vanillahud$measuredPing != ping) vanillahud$measurePing(ping);
-            String str = vanillahud$pingText;
-            vanillahud$pingText = "";
-            int w = vanillahud$pingWidth;
+            String str = String.valueOf(ping);
+            int w = this.minecraft.font.width(str);
             boolean full = hud.getPingType() == 1;
             int fullX = xo + slotWidth - w - 1;
             int scaledX = 2 * (xo + slotWidth) - w - 2;
