@@ -79,6 +79,7 @@ object VanillaHUDClient : ClientModInitializer {
     }
 
     private fun onTick() {
+        VanillaHud.ticks++
         ForceDefaultPosition.tick()
         VanillaHud.markRefreshDue()
         if (HudManager.isEditing) VanillaHud.refreshAll()

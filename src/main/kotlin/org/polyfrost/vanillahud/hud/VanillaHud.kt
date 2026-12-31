@@ -679,12 +679,26 @@ abstract class VanillaHud(
 
     val previewing: Boolean get() = previewing() && HudManager.isPreviewing(this)
 
-    val isDrawnAsVanilla: Boolean get() = !HudManager.isPreviewing(this) && VanillaHudApi.isDrawnAsVanilla(hudId)
+    // the editor places what it draws, so there it keeps VanillaHUD's look
+    val isDrawnAsVanilla: Boolean
+        get() = !HudManager.isEditorOpen && !HudManager.isPreviewing(this) && VanillaHudApi.isDrawnAsVanilla(hudId)
 
     // HudManager.shouldDraw also skips empty HUDs, which breaks the tab list's Toggle mode
     fun shouldDraw(): Boolean = isDrawnAsVanilla || HudManager.passesVisibilityRules(this)
 
     open fun hasContent(): Boolean = true
+
+    private var showingTick = -1
+    private var showing = false
+
+    /** What [check] finds, worked out once a tick since the editor asks several times a frame */
+    protected fun showingInEditor(check: () -> Boolean): Boolean {
+        if (showingTick != ticks) {
+            showingTick = ticks
+            showing = check()
+        }
+        return showing
+    }
 
     protected open fun hasLiveData(): Boolean = false
 
@@ -975,7 +989,11 @@ abstract class VanillaHud(
     internal fun measureKey(): Int = HudManager.guiScreenWidth.toInt() * 31 + if (previewing) 1 else 0
 
     override fun update(): Boolean {
-        if (!HudManager.isPreviewing(this) && !hasContent()) return true
+        if (!HudManager.isPreviewing(this) && !hasContent()) {
+            // it is laid out at its natural size meanwhile, so it needs its own again once it has something to show
+            if (HudManager.isEditorOpen) shownSize = -1L
+            return true
+        }
         val size = (boxWidth.toBits().toLong() shl 32) or (boxHeight.toBits().toLong() and 0xFFFFFFFFL)
         if (size != shownSize) {
             shownSize = size
@@ -1034,6 +1052,8 @@ abstract class VanillaHud(
         /** goes up once a tick, and every frame while editing */
         internal var refreshes = 0
             private set
+
+        internal var ticks = 0
 
         internal var clock: () -> Long = System::currentTimeMillis
 
