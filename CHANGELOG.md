@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed Poppins text sitting one pixel too low
 - Fixed the tab list's square corners, hearts behind the background, and box showing before the names on 1.8.9
 - Fixed the tab list jumping sideways when it opens with scores or player badges
 - Fixed long names in the tab list being cut too short or running into the next column

@@ -54,6 +54,7 @@ import org.polyfrost.compose.minecraft.mc.McSkinLayersResult
 import org.polyfrost.compose.minecraft.platform.McWindow
 import net.fabricmc.loader.api.FabricLoader
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.vanillahud.hud.BackdropHud
 import org.polyfrost.vanillahud.hud.ClosedCaptionsHud
 import org.polyfrost.vanillahud.hud.ExperienceLevelHud
 import org.polyfrost.vanillahud.hud.HudStyle
@@ -1493,7 +1494,7 @@ object HudCapture {
             val plain = stripFormat(op.text)
             val font = poppins(hud)
             val metrics = font.metrics
-            translate(0f, (Minecraft.getInstance().font.lineHeight - metrics.descent - metrics.ascent) / 2f)
+            translate(0f, (BackdropHud.GLYPH_HEIGHT - metrics.descent - metrics.ascent) / 2f)
             if (op.shadow) fontText(plain, op.x + s.shadowOffsetX / 2f, op.y + s.shadowOffsetY / 2f, shadow, font)
             fontText(plain, op.x, op.y, color, font)
             return
