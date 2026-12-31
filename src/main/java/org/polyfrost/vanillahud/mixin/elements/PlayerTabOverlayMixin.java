@@ -283,8 +283,9 @@ public abstract class PlayerTabOverlayMixin {
 
     @Unique
     private int vanillahud$nameClipRight(int x, int slotRight, int ping) {
-        if (!vanillahud$showsFullPing()) return Integer.MIN_VALUE;
-        if (Huds.INSTANCE.getTabList().hidesPing(ping)) return slotRight;
+        TabListHud hud = Huds.INSTANCE.getTabList();
+        if (hud.isDrawnAsVanilla()) return Integer.MIN_VALUE;
+        if (!vanillahud$showsFullPing() || hud.hidesPing(ping)) return slotRight;
         int clipRight = slotRight - this.minecraft.font.width(String.valueOf(ping)) - 3;
         return clipRight > x ? clipRight : slotRight;
     }
