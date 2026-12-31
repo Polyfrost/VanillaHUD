@@ -1494,8 +1494,7 @@ object HudCapture {
             val plain = stripFormat(op.text)
             val font = poppins(hud)
             val metrics = font.metrics
-            val rows = if ((hud as? BackdropHud)?.hugsGlyphs == true) BackdropHud.GLYPH_HEIGHT else Minecraft.getInstance().font.lineHeight
-            translate(0f, (rows - metrics.descent - metrics.ascent) / 2f)
+            translate(0f, (BackdropHud.GLYPH_HEIGHT - metrics.descent - metrics.ascent) / 2f)
             if (op.shadow) fontText(plain, op.x + s.shadowOffsetX / 2f, op.y + s.shadowOffsetY / 2f, shadow, font)
             fontText(plain, op.x, op.y, color, font)
             return
