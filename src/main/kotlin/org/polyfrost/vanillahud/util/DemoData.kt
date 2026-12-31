@@ -26,6 +26,8 @@ import java.util.UUID
 object DemoData {
     private var scoreboardObjective: Objective? = null
 
+    class DemoCaptionRow(val text: Component, val arrow: String)
+
     private val subtitleLines = listOf(
         "Skeleton rattles" to 1,
         "Zombie groans" to -1,
@@ -34,7 +36,19 @@ object DemoData {
         "Splashing" to -1,
     )
 
+    private val subtitleRows by lazy {
+        subtitleLines.map { (name, dir) -> DemoCaptionRow(Component.literal(name), if (dir == 0) ">" else "") }
+    }
+
+    private val subtitleTexts by lazy { subtitleRows.map { it.text } }
+
     class DemoSubtitle(val sound: SoundInstance, val event: WeighedSoundEvents, val range: Float)
+
+    @JvmStatic
+    fun demoSubtitleRows(): List<DemoCaptionRow> = subtitleRows
+
+    @JvmStatic
+    fun demoSubtitleTexts(): List<Component> = subtitleTexts
 
     @JvmStatic
     fun demoSubtitles(pos: Vec3, forward: Vec3, right: Vec3): List<DemoSubtitle> =

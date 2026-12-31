@@ -204,7 +204,8 @@ object OffWorldDemo {
         element(graphics, Huds.actionBar) { gui.extractOverlayMessage(graphics/*? if <26.4 {*//*, delta*//*?}*/) }
         //~ if >=26 'gui.render' -> 'gui.extract'
         if (itemsReady()) element(graphics, Huds.heldItemTooltip) { gui.extractSelectedItemName(graphics) }
-        element(graphics, Huds.closedCaptions) { gui.subtitleOverlay./*? if >=26 {*/extractRenderState/*?} else {*//*render*//*?}*/(graphics) }
+        // Fabric wraps SubtitleOverlay itself, so calling it here would also run other mods' HUD layers without a world
+        placed(graphics, Huds.closedCaptions) { captions(graphics) }
         //? if >=26 {
         placed(graphics, Huds.statusEffects) { gui.extractEffects(graphics/*? if <26.4 {*//*, delta*//*?}*/) }
         //?} else
@@ -226,6 +227,29 @@ object OffWorldDemo {
             /*gui.tabList.extractRenderState(graphics, graphics.guiWidth(), Scoreboard(), null)
             *///?} else
             //gui.tabList.render(graphics, graphics.guiWidth(), Scoreboard(), null)
+        }
+    }
+
+    private fun captions(graphics: GuiGraphicsExtractor) {
+        val hud = Huds.closedCaptions
+        val font = mc.font
+        val rows = DemoData.demoSubtitleRows()
+        val half = (rows.maxOf { font.width(it.text) } + font.width("<") + font.width(" ") * 2 + font.width(">")) / 2
+        val centre = graphics.guiWidth() - half - 2
+        val vanilla = hud.isDrawnAsVanilla
+        val bg = if (vanilla) mc.options.getBackgroundColor(0.8f) else hud.captionBgArgb
+        val color = if (vanilla) -1 else hud.captionTextArgb(-1)
+        val shadow = vanilla || hud.textShadow
+        for ((i, row) in rows.withIndex()) {
+            val y = graphics.guiHeight() - 35 - i * 10
+            graphics.fill(centre - half - 1, y - 5, centre + half + 1, y + 5, bg)
+            if (row.arrow.isNotEmpty()) {
+                val arrowX = if (row.arrow == ">") centre + half - font.width(row.arrow) else centre - half
+                //~ if >=26 'graphics.drawString' -> 'graphics.text'
+                graphics.text(font, row.arrow, arrowX, y - 4, color, shadow)
+            }
+            //~ if >=26 'graphics.drawString' -> 'graphics.text'
+            graphics.text(font, row.text, centre - font.width(row.text) / 2, y - 4, color, shadow)
         }
     }
 
