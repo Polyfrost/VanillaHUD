@@ -1112,6 +1112,11 @@ object HudCapture {
     private var askingFont = false
     private var drawn: Any? = null
 
+    //? if >=1.21.11 {
+    // not from FontManager, so Polydium doesn't cache its text
+    private var probeFont: McFont? = null
+    //?}
+
     @JvmStatic
     fun fontDraws(text: Any): Boolean {
         if (!askingFont) return false
@@ -1139,8 +1144,9 @@ object HudCapture {
         if (active?.hud == null) return text
         return askFont(text) {
             //? if >=1.21.11 {
+            val probe = probeFont ?: McFont(font.provider).also { probeFont = it }
             // transparent, so a cache of prepared text like Polydium's never hands this empty result to visible text
-            font.prepareText(text, 0f, 0f, 0, false, false, 0)
+            probe.prepareText(text, 0f, 0f, 0, false, false, 0)
             //?} else {
             /*font.drawInBatch(text, 0f, 0f, -1, false, Matrix4f(), Minecraft.getInstance().renderBuffers().bufferSource(), McFont.DisplayMode.NORMAL, 0, 0xF000F0)
             *///?}

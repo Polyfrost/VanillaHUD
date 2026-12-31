@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed the Side option of the experience and status bars not moving them to that side of the screen
 - Fixed item counts missing from the hotbar with text shadow off and Polydium installed
 - Fixed some server name tags showing only their background with Polydium installed
+- Fixed words changed by SkyHanni's Visual Words switching back to the originals with Polydium installed
 - Fixed the tab list being empty on 1.8.9 with the player list key set to a mouse button
 - Fixed the tab list background sometimes ending one pixel short on the right
 
