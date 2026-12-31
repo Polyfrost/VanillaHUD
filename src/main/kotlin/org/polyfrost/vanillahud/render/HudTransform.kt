@@ -297,7 +297,7 @@ object HudTransform {
         resized(graphics, hud, left.toFloat(), p.oy, p.elementScale)
     }
 
-    internal fun resized(graphics: GuiGraphicsExtractor, hud: VanillaHud, left: Float, top: Float, placedScale: Float) {
+    private fun resized(graphics: GuiGraphicsExtractor, hud: VanillaHud, left: Float, top: Float, placedScale: Float) {
         val change = hud.elementScale / placedScale
         if (change != 1f) {
             val pose = graphics.pose()

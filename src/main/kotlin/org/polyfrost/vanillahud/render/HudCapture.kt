@@ -578,8 +578,6 @@ object HudCapture {
         l.boxY = boxY
     }
 
-    internal fun contentLeft(hud: VanillaHud) = layer(hud.javaClass).let { it.contentX - it.frameX }
-
     private var lastPose = Pose(0f, 0f, 0f, 0f, 0f, 0f)
 
     private val poses = arrayOfNulls<Pose>(64)
