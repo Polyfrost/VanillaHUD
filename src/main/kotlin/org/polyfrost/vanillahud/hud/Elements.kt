@@ -1436,7 +1436,7 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     }
 
     fun previewPlayers(live: List<PlayerInfo>): List<PlayerInfo> =
-        previewValue("tabPlayers", { live.takeIf { hasLiveData() } }, null)?.take(PREVIEW_PLAYER_LIMIT)
+        previewValue("tabPlayers", { live.takeIf { it.isNotEmpty() && hasLiveData() } }, null)?.take(PREVIEW_PLAYER_LIMIT)
             ?: TabListManager.previewInfo(PREVIEW_PLAYER_LIMIT)
 
     //? if > 1.8.9 {
