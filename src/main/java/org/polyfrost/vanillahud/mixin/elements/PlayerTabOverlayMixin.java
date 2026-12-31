@@ -694,18 +694,25 @@ public abstract class PlayerTabOverlayMixin {
     @Unique
     private boolean vanillahud$headCaptured;
 
+    @Unique
+    private static boolean vanillahud$captureSkin(PlayerInfo info, int x, int y, float u, float v, int regionWidth, int regionHeight, int width, int height, float texWidth, float texHeight) {
+        if (!HudCapture.isActive()) return false;
+        HudCapture.bind(info.getSkinTexture());
+        return HudCapture.texture(LegacyDrawContext.INSTANCE, x, y, width, height, u / texWidth, v / texHeight, (u + regionWidth) / texWidth, (v + regionHeight) / texHeight);
+    }
+
     @WrapWithCondition(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiElement;drawTexture(IIFFIIIIFF)V", ordinal = 0))
     private boolean vanillahud$head(int x, int y, float u, float v, int regionWidth, int regionHeight, int width, int height, float texWidth, float texHeight, @Local PlayerInfo info, @Local @Nullable Player player) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         boolean hat = player != null && player.isModelPartVisible(PlayerModelPart.HAT);
         this.vanillahud$headCaptured = !hud.isDrawnAsVanilla() &&
                 HudCapture.head(LegacyDrawContext.INSTANCE, info.getSkinTexture(), x, y, width, hud.headStyle(hat), regionHeight < 0);
-        return !this.vanillahud$headCaptured;
+        return !this.vanillahud$headCaptured && !vanillahud$captureSkin(info, x, y, u, v, regionWidth, regionHeight, width, height, texWidth, texHeight);
     }
 
     @WrapWithCondition(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiElement;drawTexture(IIFFIIIIFF)V", ordinal = 1))
-    private boolean vanillahud$hat(int x, int y, float u, float v, int regionWidth, int regionHeight, int width, int height, float texWidth, float texHeight) {
-        return !this.vanillahud$headCaptured;
+    private boolean vanillahud$hat(int x, int y, float u, float v, int regionWidth, int regionHeight, int width, int height, float texWidth, float texHeight, @Local PlayerInfo info) {
+        return !this.vanillahud$headCaptured && !vanillahud$captureSkin(info, x, y, u, v, regionWidth, regionHeight, width, height, texWidth, texHeight);
     }
 
     @WrapMethod(method = "render", order = 2000)
