@@ -50,7 +50,7 @@ abstract class VanillaHud(
     private var minimum = 0f to 0f
 
     /** read by [Content] so a bump recomposes it, which contentChanged() alone does not do */
-    protected var recompose by mutableIntStateOf(0)
+    private var recompose by mutableIntStateOf(0)
 
     init {
         currentSchema = posSchema
@@ -737,6 +737,10 @@ abstract class VanillaHud(
             return false
         }
         return stored == frame
+    }
+
+    protected fun forgetWidth() {
+        widthFrame = -1L
     }
 
     private var widthFrame = -1L
