@@ -1,11 +1,13 @@
 package org.polyfrost.vanillahud.mixin.elements;
 
 //? if > 1.8.9 {
+import com.llamalad7.mixinextras.expression.Expression;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalIntRef;
 import net.minecraft.client.Minecraft;
@@ -21,6 +23,7 @@ import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hud.TabListHud;
 import org.polyfrost.vanillahud.render.ForeignTransform;
 import org.polyfrost.vanillahud.render.HudCapture;
+import org.polyfrost.vanillahud.render.HudTransform;
 import org.polyfrost.vanillahud.render.TextBackdrop;
 //? if >=1.21.8 {
 import net.minecraft.world.scores.Objective;
@@ -135,6 +138,19 @@ public abstract class PlayerTabOverlayMixin {
                 (a, b, c, d) -> original.call(graphics, a, b, c, d, color));
     }
 
+    @Expression("? / 2 + @(?) / 2")
+    @ModifyExpressionValue(
+            //? if <26 {
+            /*method = "render",
+            *///?} else {
+            method = "extractContents",
+            //?}
+            at = @At("MIXINEXTRAS:EXPRESSION")
+    )
+    private int vanillahud$keepOddPixel(int original) {
+        return Huds.INSTANCE.getTabList().isDrawnAsVanilla() ? original : original + (original & 1);
+    }
+
     @WrapOperation(
             //? if <26 {
             /*method = "render",
@@ -153,6 +169,7 @@ public abstract class PlayerTabOverlayMixin {
         }
         int argb = hud.getHeaderBgArgb();
         this.vanillahud$headerDrawn = (argb >>> 24) != 0;
+        HudTransform.tabListDrawn(graphics, hud, x0, x1);
         vanillahud$fill(original, graphics, hud, x0, y0, x1, y1, argb, true, false);
     }
 
@@ -174,7 +191,7 @@ public abstract class PlayerTabOverlayMixin {
         }
         boolean header = this.vanillahud$headerDrawn;
         this.vanillahud$headerDrawn = false;
-        hud.setRenderedWidth(x1 - x0);
+        HudTransform.tabListDrawn(graphics, hud, x0, x1);
         boolean footer = vanillahud$footerPending(hud);
         vanillahud$markShape(x0, y0, x1, y1, header, footer);
         vanillahud$fill(original, graphics, hud, x0, y0, x1, y1, hud.getBodyBgArgb(), !header, !footer);
@@ -254,12 +271,23 @@ public abstract class PlayerTabOverlayMixin {
     }
 
     @Unique
-    private int vanillahud$pingReserve() {
+    private boolean vanillahud$showsFullPing() {
         TabListHud hud = Huds.INSTANCE.getTabList();
-        if (!hud.isDrawnAsVanilla() && hud.getShowPing() && hud.getNumberPing() && hud.getPingType() == 1) {
-            return this.minecraft.font.width("999") + 3;
-        }
-        return 0;
+        return !hud.isDrawnAsVanilla() && hud.getShowPing() && hud.getNumberPing() && hud.getPingType() == 1;
+    }
+
+    @Unique
+    private int vanillahud$pingReserve() {
+        return vanillahud$showsFullPing() ? this.minecraft.font.width("999") + 3 : 0;
+    }
+
+    @Unique
+    private int vanillahud$nameClipRight(int x, int slotRight, int ping) {
+        TabListHud hud = Huds.INSTANCE.getTabList();
+        if (hud.isDrawnAsVanilla()) return Integer.MIN_VALUE;
+        if (!vanillahud$showsFullPing() || hud.hidesPing(ping)) return slotRight;
+        int clipRight = slotRight - this.minecraft.font.width(String.valueOf(ping)) - 3;
+        return clipRight > x ? clipRight : slotRight;
     }
 
     @ModifyExpressionValue(
@@ -327,10 +355,9 @@ public abstract class PlayerTabOverlayMixin {
     )
     //? if <1.21.6 {
     /*private int vanillahud$clipName(GuiGraphicsExtractor graphics, Font font, Component name, int x, int y, int color,
-                                   Operation<Integer> original, @Share("vhTabSlotRight") LocalIntRef slotRight) {
-        int reserve = vanillahud$pingReserve();
-        int clipRight = slotRight.get() - reserve;
-        boolean clip = reserve > 0 && clipRight > x && x + this.minecraft.font.width(name) > clipRight;
+                                   Operation<Integer> original, @Share("vhTabSlotRight") LocalIntRef slotRight, @Local PlayerInfo info) {
+        int clipRight = vanillahud$nameClipRight(x, slotRight.get(), info.getLatency());
+        boolean clip = clipRight > x && x + this.minecraft.font.width(name) > clipRight;
         if (clip) graphics.enableScissor(x, y - 1, clipRight, y + 9);
         int r = original.call(graphics, font, name, x, y, color);
         if (clip) graphics.disableScissor();
@@ -338,10 +365,9 @@ public abstract class PlayerTabOverlayMixin {
     }
     *///?} else {
     private void vanillahud$clipName(GuiGraphicsExtractor graphics, Font font, Component name, int x, int y, int color,
-            Operation<Void> original, @Share("vhTabSlotRight") LocalIntRef slotRight) {
-        int reserve = vanillahud$pingReserve();
-        int clipRight = slotRight.get() - reserve;
-        boolean clip = reserve > 0 && clipRight > x && x + this.minecraft.font.width(name) > clipRight;
+            Operation<Void> original, @Share("vhTabSlotRight") LocalIntRef slotRight, @Local PlayerInfo info) {
+        int clipRight = vanillahud$nameClipRight(x, slotRight.get(), info.getLatency());
+        boolean clip = clipRight > x && x + this.minecraft.font.width(name) > clipRight;
         if (clip) graphics.enableScissor(x, y - 1, clipRight, y + 9);
         original.call(graphics, font, name, x, y, color);
         if (clip) graphics.disableScissor();
@@ -445,6 +471,7 @@ public abstract class PlayerTabOverlayMixin {
 }
 //?} else {
 /*
+import com.llamalad7.mixinextras.expression.Expression;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
@@ -469,6 +496,7 @@ import org.polyfrost.vanillahud.hook.TextShadowHook;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hud.TabListHud;
 import org.polyfrost.vanillahud.render.HudCapture;
+import org.polyfrost.vanillahud.render.HudTransform;
 import org.polyfrost.vanillahud.render.TextBackdrop;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -480,11 +508,32 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = PlayerTabOverlay.class, priority = 1100)
 public abstract class PlayerTabOverlayMixin {
     @Unique
+    private static void vanillahud$captureFill(Operation<Void> original, int x0, int y0, int x1, int y1, int color) {
+        if (!HudCapture.fill(LegacyDrawContext.INSTANCE, x0, y0, x1, y1, color)) original.call(x0, y0, x1, y1, color);
+    }
+
+    @WrapWithCondition(method = "renderPing", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;drawTexture(IIIIII)V"))
+    private boolean vanillahud$pingBars(PlayerTabOverlay self, int x, int y, int u, int v, int width, int height) {
+        if (!HudCapture.isActive()) return true;
+        self.drawTexture(x, y, u, v, width, height);
+        return false;
+    }
+
+    @WrapWithCondition(method = "renderDisplayScore", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;drawTexture(FFIIII)V"))
+    private boolean vanillahud$heart(PlayerTabOverlay self, float x, float y, int u, int v, int width, int height) {
+        if (!HudCapture.isActive()) return true;
+        self.drawTexture(x, y, u, v, width, height);
+        return false;
+    }
+
+    @Unique
     private static void vanillahud$fill(Operation<Void> original, TabListHud hud, int x0, int y0, int x1, int y1, int color,
                                         boolean roundTop, boolean roundBottom) {
         if ((color >>> 24) == 0) return;
         TextBackdrop.roundedSegment(LegacyDrawContext.INSTANCE, x0, y0, x1, y1, hud.getRadius(), roundTop, roundBottom,
-                (a, b, c, d) -> original.call(a, b, c, d, color));
+                (a, b, c, d) -> vanillahud$captureFill(original, a, b, c, d, color));
     }
 
     @Unique
@@ -535,6 +584,12 @@ public abstract class PlayerTabOverlayMixin {
         return footer;
     }
 
+    @Expression("? / 2 + @(?) / 2")
+    @ModifyExpressionValue(method = "render", at = @At("MIXINEXTRAS:EXPRESSION"))
+    private int vanillahud$keepOddPixel(int original) {
+        return Huds.INSTANCE.getTabList().isDrawnAsVanilla() ? original : original + (original & 1);
+    }
+
     @WrapOperation(method = "render", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;fill(IIIII)V", ordinal = 0))
     private void vanillahud$headerBg(int x0, int y0, int x1, int y1, int color, Operation<Void> original) {
@@ -545,6 +600,7 @@ public abstract class PlayerTabOverlayMixin {
         }
         int argb = hud.getHeaderBgArgb();
         this.vanillahud$headerDrawn = (argb >>> 24) != 0;
+        HudTransform.tabListDrawn(LegacyDrawContext.INSTANCE, hud, x0, x1);
         vanillahud$fill(original, hud, x0, y0, x1, y1, argb, true, false);
     }
 
@@ -558,7 +614,7 @@ public abstract class PlayerTabOverlayMixin {
         }
         boolean header = this.vanillahud$headerDrawn;
         this.vanillahud$headerDrawn = false;
-        hud.setRenderedWidth(x1 - x0);
+        HudTransform.tabListDrawn(LegacyDrawContext.INSTANCE, hud, x0, x1);
         vanillahud$markShape(x0, y0, x1, y1, header, this.vanillahud$hasFooter);
         vanillahud$fill(original, hud, x0, y0, x1, y1, hud.getBodyBgArgb(), !header, !this.vanillahud$hasFooter);
     }
@@ -575,7 +631,7 @@ public abstract class PlayerTabOverlayMixin {
         if ((argb >>> 24) == 0) return;
         TextBackdrop.roundedClip(LegacyDrawContext.INSTANCE, x0, y0, x1, y1, vanillahud$shapeX0, vanillahud$shapeTop, vanillahud$shapeX1, vanillahud$shapeBottom,
                 hud.getRadius(), vanillahud$shapeRoundTop, vanillahud$shapeRoundBottom,
-                (a, b, c, d) -> original.call(a, b, c, d, argb));
+                (a, b, c, d) -> vanillahud$captureFill(original, a, b, c, d, argb));
     }
 
     @WrapOperation(method = "render", at = @At(value = "INVOKE",
@@ -650,18 +706,25 @@ public abstract class PlayerTabOverlayMixin {
     @Unique
     private boolean vanillahud$headCaptured;
 
+    @Unique
+    private static boolean vanillahud$captureSkin(PlayerInfo info, int x, int y, float u, float v, int regionWidth, int regionHeight, int width, int height, float texWidth, float texHeight) {
+        if (!HudCapture.isActive()) return false;
+        HudCapture.bind(info.getSkinTexture());
+        return HudCapture.texture(LegacyDrawContext.INSTANCE, x, y, width, height, u / texWidth, v / texHeight, (u + regionWidth) / texWidth, (v + regionHeight) / texHeight);
+    }
+
     @WrapWithCondition(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiElement;drawTexture(IIFFIIIIFF)V", ordinal = 0))
     private boolean vanillahud$head(int x, int y, float u, float v, int regionWidth, int regionHeight, int width, int height, float texWidth, float texHeight, @Local PlayerInfo info, @Local @Nullable Player player) {
         TabListHud hud = Huds.INSTANCE.getTabList();
         boolean hat = player != null && player.isModelPartVisible(PlayerModelPart.HAT);
         this.vanillahud$headCaptured = !hud.isDrawnAsVanilla() &&
                 HudCapture.head(LegacyDrawContext.INSTANCE, info.getSkinTexture(), x, y, width, hud.headStyle(hat), regionHeight < 0);
-        return !this.vanillahud$headCaptured;
+        return !this.vanillahud$headCaptured && !vanillahud$captureSkin(info, x, y, u, v, regionWidth, regionHeight, width, height, texWidth, texHeight);
     }
 
     @WrapWithCondition(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiElement;drawTexture(IIFFIIIIFF)V", ordinal = 1))
-    private boolean vanillahud$hat(int x, int y, float u, float v, int regionWidth, int regionHeight, int width, int height, float texWidth, float texHeight) {
-        return !this.vanillahud$headCaptured;
+    private boolean vanillahud$hat(int x, int y, float u, float v, int regionWidth, int regionHeight, int width, int height, float texWidth, float texHeight, @Local PlayerInfo info) {
+        return !this.vanillahud$headCaptured && !vanillahud$captureSkin(info, x, y, u, v, regionWidth, regionHeight, width, height, texWidth, texHeight);
     }
 
     @WrapMethod(method = "render", order = 2000)
