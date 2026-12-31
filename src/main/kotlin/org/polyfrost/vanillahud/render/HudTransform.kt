@@ -265,7 +265,7 @@ object HudTransform {
         val drawn = s * elementScale
         val contentX = gx + p.offX * s
         val contentY = gy + p.offY * s
-        HudCapture.place(p.hx, p.hy, gx, gy, p.boxW, p.boxH, s, contentX, contentY)
+        HudCapture.place(p.hx, p.hy, gx, gy, s, contentX, contentY)
         //? if <=1.21.5 && >1.8.9 {
         /*pose.translate(contentX, contentY, 0f)
         pose.scale(drawn, drawn, 1f)

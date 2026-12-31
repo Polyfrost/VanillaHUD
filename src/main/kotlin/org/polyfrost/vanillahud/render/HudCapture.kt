@@ -227,6 +227,11 @@ object HudCapture {
         var shown = ArrayList<Any>()
         var spare = ArrayList<Any>()
         val icons = ArrayList<McItemIconHandle>()
+
+        fun recordSize() {
+            boxW = hud?.boxWidth ?: 0f
+            boxH = hud?.boxHeight ?: 0f
+        }
     }
 
     private val layers = HashMap<Class<out VanillaHud>, Layer>()
@@ -559,15 +564,14 @@ object HudCapture {
     }
 
     /** where the open element landed on screen, which is what a stretched background has to line up with */
-    fun place(frameX: Float, frameY: Float, boxX: Float, boxY: Float, boxW: Float, boxH: Float, scale: Float, contentX: Float, contentY: Float) {
+    fun place(frameX: Float, frameY: Float, boxX: Float, boxY: Float, scale: Float, contentX: Float, contentY: Float) {
         val l = active ?: return
         l.frameX = frameX
         l.frameY = frameY
         l.boxX = boxX
         l.boxY = boxY
-        l.boxW = boxW
-        l.boxH = boxH
         l.scale = scale
+        l.recordSize()
         val atOrigin = l.hud.let { it is TitleLineHud && it.anchorsToVanillaOrigin() }
         l.guiW = if (atOrigin) ForeignTransform.realGuiWidth() else 0
         l.guiH = if (atOrigin) ForeignTransform.realGuiHeight() else 0
@@ -584,6 +588,7 @@ object HudCapture {
         l.frameY += boxY - l.boxY
         l.boxX = boxX
         l.boxY = boxY
+        l.recordSize()
     }
 
     private var lastPose = Pose(0f, 0f, 0f, 0f, 0f, 0f)
@@ -1674,10 +1679,9 @@ object HudCapture {
         return minOf(width / w, height / h)
     }
 
-    internal fun replaysInPlace(hud: VanillaHud) = layer(hud.javaClass).let { replaysInPlace(it, hud, it.shownScale) }
-
-    private fun replaysInPlace(layer: Layer, hud: VanillaHud, scale: Float): Boolean {
-        if (layer.hud !== hud || hud.frameScale != scale || HudManager.isPreviewing(hud)) return false
+    internal fun replaysInPlace(hud: VanillaHud): Boolean {
+        val layer = layer(hud.javaClass)
+        if (layer.hud !== hud || hud.frameScale != layer.shownScale || HudManager.isPreviewing(hud)) return false
         if (layer.shownBoxW != hud.boxWidth || layer.shownBoxH != hud.boxHeight) return true
         return hud is TitleLineHud && hud.anchorsToVanillaOrigin() &&
             layer.shownGuiW == ForeignTransform.realGuiWidth() && layer.shownGuiH == ForeignTransform.realGuiHeight()
@@ -1685,11 +1689,10 @@ object HudCapture {
 
     private inline fun RenderContext.painting(layer: Layer, hud: VanillaHud, x: Float, y: Float, fit: Float, draw: RenderContext.() -> Unit) {
         val s = layer.shownScale / fit
-        val pin = replaysInPlace(layer, hud, s)
         save()
         translate(x, y)
         if (s != 1f) scale(1f / s, 1f / s)
-        if (pin) translate(-hud.frameX, -hud.frameY) else translate(-layer.shownX, -layer.shownY)
+        if (replaysInPlace(hud)) translate(-hud.frameX, -hud.frameY) else translate(-layer.shownX, -layer.shownY)
         draw()
         restore()
     }
