@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fixed the tab list's square corners, hearts behind the background, and box showing before the names on 1.8.9
 - Fixed the tab list jumping sideways when it opens with scores or player badges
+- Fixed long names in the tab list being cut too short or running into the next column
 - Fixed other mods' features disappearing with a hidden HUD, such as Simple Voice Chat's icons with the status effects on 1.21.1
 - Fixed errors flooding the log while the F3 profiler chart is open and the air bar is hidden on 1.21.1
 - Fixed hearts, armor, hunger, air, experience, and the item name leaving the screen when the hotbar is docked to the top, left, or right. They now stay in their usual place at the bottom
