@@ -43,8 +43,21 @@ import net.minecraft.client.gui.components.PlayerTabOverlay;
 /*@Mixin(Gui.class)
 *///?}
 public class GuiMixinTabList {
-    //? if > 1.8.9 {
-    //? if <1.21.4 && >1.8.9 {
+    //? if = 1.8.9 {
+    /*// 1.8.9 only asks the overlay to render while the list is open, so that call is the
+    // transform bracket and the key check below is the open signal the slide animation needs.
+    @WrapOperation(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;render(ILnet/minecraft/world/scores/Scoreboard;Lnet/minecraft/world/scores/Objective;)V"))
+    private void vanillahud$tabList(PlayerTabOverlay overlay, int width, Scoreboard scoreboard,
+                                    @Nullable Objective objective, Operation<Void> original) {
+        TabListHud hud = Huds.INSTANCE.getTabList();
+        if (!hud.shouldDraw()) return;
+
+        HudTransform.begin(LegacyDrawContext.INSTANCE, hud);
+        original.call(overlay, width, scoreboard, objective);
+        HudTransform.end(LegacyDrawContext.INSTANCE);
+    }
+    *///?} elif <1.21.4 {
     /*@AllowInjector.OriginalCall(reason = "Raised moves the pose at HEAD and back at TAIL, so a cancel would leave it moved")
     @WrapMethod(method = "renderTabList")
     private void vanillahud$tabList(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker,
@@ -58,7 +71,9 @@ public class GuiMixinTabList {
     *///?}
 
     @ModifyExpressionValue(
-            //? if <26 {
+            //? if = 1.8.9 {
+            /*method = "render",
+            *///?} elif <26 {
             /*method = "renderTabList",
             *///?} elif <26.4 {
             /*method = "extractTabList",
@@ -74,33 +89,6 @@ public class GuiMixinTabList {
             hud.resetVisibilityKey();
             return true;
         }
-        return hud.pollOpen(down) || hud.isRendering();
+        return hud.pollOpen(down);
     }
-    //?} else {
-    /*// 1.8.9 only asks the overlay to render while the list is open, so that call is the
-    // transform bracket and the key check below is the open signal the slide animation needs.
-    @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/KeyMapping;isDown()Z"))
-    private boolean vanillahud$displayMode(boolean down) {
-        TabListHud hud = Huds.INSTANCE.getTabList();
-        if (hud.isDrawnAsVanilla()) return down;
-        if (hud.getPreviewing()) {
-            hud.resetVisibilityKey();
-            return true;
-        }
-        return hud.pollOpen(down) || hud.isRendering();
-    }
-
-    @WrapOperation(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;render(ILnet/minecraft/world/scores/Scoreboard;Lnet/minecraft/world/scores/Objective;)V"))
-    private void vanillahud$tabList(PlayerTabOverlay overlay, int width, Scoreboard scoreboard,
-                                    @Nullable Objective objective, Operation<Void> original) {
-        TabListHud hud = Huds.INSTANCE.getTabList();
-        if (!hud.shouldDraw()) return;
-
-        HudTransform.begin(LegacyDrawContext.INSTANCE, hud);
-        original.call(overlay, width, scoreboard, objective);
-        HudTransform.end(LegacyDrawContext.INSTANCE);
-    }
-    *///?}
 }

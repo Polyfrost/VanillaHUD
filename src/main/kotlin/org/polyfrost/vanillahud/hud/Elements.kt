@@ -1297,16 +1297,11 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     // kept apart from the visibility key, which would flip hidden while the list is open
     private val tabKey = KeyPressState()
 
-    /**
-     * Feeds vanilla's player list key through the HUD's key mode and returns whether the list is open
-     *
-     * Repeated calls with the same [down] change nothing, so every render path can call it
-     */
+    // repeated calls with the same key state change nothing, so every render path can call it
     fun pollOpen(down: Boolean): Boolean {
         tabKey.input(down && !hidden, visibilityKeyMode, visibilityKeyHoldThreshold.toLong())
-        val open = tabKey.active && !hidden && !HudManager.allHudsHiddenByKey
-        updateOpen(open)
-        return open
+        updateOpen(tabKey.active && !hidden && !HudManager.allHudsHiddenByKey)
+        return isRendering()
     }
 
     override fun resetVisibilityKey() {
@@ -1318,7 +1313,7 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     /** Whether the list is on screen in game, which OneConfig uses for every HUD's "Show in Tab" setting */
     fun isOpenInGame(): Boolean = !HudManager.isEditing && hasLiveData() && if (isDrawnAsVanilla) keyDown() else shouldShow()
 
-    override fun shouldShow() = previewing || pollOpen(keyDown()) || isRendering()
+    override fun shouldShow() = previewing || pollOpen(keyDown())
 
     private fun keyDown() = mc.options.keyPlayerList.isDown
 
