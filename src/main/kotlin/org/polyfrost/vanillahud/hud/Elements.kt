@@ -1259,7 +1259,6 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     }
 
     fun updateOpen(open: Boolean) {
-        if (!open && !isRendering()) renderedWidth = 0
         if (open == animOpen) return
         animOpen = open
         animFrom = clipFraction()
@@ -1267,7 +1266,15 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         animStart = System.currentTimeMillis()
     }
 
-    var renderedWidth = 0
+    private var vanillaWidth = 0
+    private var extraWidth = 0
+
+    fun onDrawn(width: Int): Boolean {
+        if (vanillaWidth == 0 || extraWidth == width - vanillaWidth) return false
+        extraWidth = width - vanillaWidth
+        forgetWidth()
+        return true
+    }
 
     fun resetOpen() {
         animOpen = false
@@ -1467,7 +1474,6 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         h = mix(h, numberPing)
         h = mix(h, pingType)
         h = mix(h, showHeader)
-        h = mix(h, renderedWidth)
         h = mix(h, unsquashed)
         return mix(h, showFooter)
     }
@@ -1505,11 +1511,12 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         height += hfHeight
 
         // the background reaches a pixel past the text on each side but only one line above the rows
-        return maxOf(width + 2, renderedWidth).toFloat() to (height + 1).toFloat()
+        vanillaWidth = width + 2
+        return vanillaWidth.toFloat() to (height + 1).toFloat()
     }
 
     override fun measuredWidth(): Float = try {
-        size()?.first ?: naturalWidth
+        size()?.let { it.first + extraWidth } ?: naturalWidth
     } catch (_: Throwable) {
         naturalWidth
     }
