@@ -290,6 +290,30 @@ object HudTransform {
         ForeignTransform.recordPlacedPose(graphics)
     }
 
+    @JvmStatic
+    fun tabListDrawn(graphics: GuiGraphicsExtractor, hud: TabListHud, left: Int, right: Int) {
+        if (!hud.onDrawn(right - left) || !HudCapture.isCapturing(hud)) return
+        val p = placements[hud.javaClass] ?: return
+        resized(graphics, hud, left.toFloat(), p.oy, p.elementScale)
+    }
+
+    private fun resized(graphics: GuiGraphicsExtractor, hud: VanillaHud, left: Float, top: Float, placedScale: Float) {
+        val change = hud.elementScale / placedScale
+        if (change != 1f) {
+            val pose = graphics.pose()
+            //? if <=1.21.5 && >1.8.9 {
+            /*pose.translate(left, top, 0f)
+            pose.scale(change, change, 1f)
+            pose.translate(-left, -top, 0f)
+            *///?} else {
+            pose.translate(left, top)
+            pose.scale(change, change)
+            pose.translate(-left, -top)
+            //?}
+        }
+        HudCapture.moveBox(graphics, left, hud.contentOffsetX, hud.contentOffsetY)
+    }
+
     /** marks a layer whose sprites are standalone icons so each one can be kept upright */
     @JvmStatic
     @JvmOverloads
