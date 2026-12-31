@@ -728,7 +728,7 @@ abstract class VanillaHud(
     private var sizeKey = 0
 
     private fun sizeCached(stored: Long): Boolean {
-        if (placing > 0 || HudManager.isEditing) return false
+        if (placing > 0 || HudManager.isEditorOpen) return false
         val key = measureKey()
         if (key != sizeKey) {
             sizeKey = key
@@ -750,7 +750,7 @@ abstract class VanillaHud(
     private var backgroundWrites = -1L
 
     private fun styleStale(writes: Long): Boolean =
-        writes != StyleWrites.count || placing > 0 || HudManager.isEditing
+        writes != StyleWrites.count || placing > 0 || HudManager.isEditorOpen
 
     val layoutStyle: HudStyle
         get() {

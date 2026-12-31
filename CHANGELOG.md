@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Requires OneConfig 1.12.1 and PolyCompose 3.2.2
 - HUD drawing allocates less
 - Less CPU work each frame for the scoreboard, tab list, and other HUD text
+- Less CPU work each frame while the OneConfig menu is open
 - The tab list preview in Edit HUD is no longer collapsed and shows up to 5 players
 
 ### Fixed
