@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Requires OneConfig 1.12.1 and PolyCompose 3.2.2
+- Requires OneConfig 1.13.0 and PolyCompose 3.2.2
 - HUD drawing allocates less
 - Less CPU work each frame for the scoreboard, tab list, and other HUD text
 - The tab list preview in Edit HUD is no longer collapsed and shows up to 5 players
@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed words changed by SkyHanni's Visual Words switching back to the originals with Polydium installed
 - Fixed the tab list being empty on 1.8.9 with the player list key set to a mouse button
 - Fixed the tab list background sometimes ending one pixel short on the right
+- Fixed hidden HUDs not showing when their visibility key is pressed
+- Fixed text in custom server fonts staying on screen when its HUD is hidden by a key
 
 ## [3.5.27] - 2026-12-24
 
