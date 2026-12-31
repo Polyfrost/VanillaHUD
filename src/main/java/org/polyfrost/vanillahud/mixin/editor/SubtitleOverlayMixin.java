@@ -10,7 +10,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.SubtitleOverlay;
 import org.polyfrost.vanillahud.hud.Huds;
-import org.polyfrost.vanillahud.mixin.access.ISubtitleOverlay;
 import org.polyfrost.vanillahud.util.DemoData;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -38,11 +37,11 @@ public abstract class SubtitleOverlayMixin {
             //?}
     )
     private void vanillahud$forceSubtitles(GuiGraphicsExtractor graphics, Operation<Void> original) {
-        ISubtitleOverlay overlay = (ISubtitleOverlay) (Object) this;
+        SubtitleOverlay self = (SubtitleOverlay) (Object) this;
         ListenerTransform transform = Minecraft.getInstance().getSoundManager().getListenerTransform();
         if (!vanillahud$editing() || transform == null) {
             if (vanillahud$forcedSubtitles) {
-                overlay.getAudibleSubtitles().clear();
+                self.audibleSubtitles.clear();
                 vanillahud$forcedSubtitles = false;
             }
             original.call(graphics);
@@ -50,11 +49,10 @@ public abstract class SubtitleOverlayMixin {
         }
 
         vanillahud$forcedSubtitles = true;
-        List<Object> subtitles = overlay.getSubtitles();
-        List<Object> real = new ArrayList<>(subtitles);
+        List<SubtitleOverlay.Subtitle> subtitles = self.subtitles;
+        List<SubtitleOverlay.Subtitle> real = new ArrayList<>(subtitles);
         subtitles.clear();
-        SubtitleOverlay self = (SubtitleOverlay) (Object) this;
-        for (DemoData.DemoSubtitle demo : DemoData.INSTANCE.demoSubtitles(transform.position(), transform.forward(), transform.right())) {
+        for (DemoData.DemoSubtitle demo : DemoData.demoSubtitles(transform.position(), transform.forward(), transform.right())) {
             self.onPlaySound(demo.getSound(), demo.getEvent(), demo.getRange()/*? if >=26.4 {*/, true/*?}*/);
         }
         original.call(graphics);
@@ -72,15 +70,7 @@ public abstract class SubtitleOverlayMixin {
             slice = @Slice(to = @At(value = "INVOKE", target = "Lnet/minecraft/client/sounds/SoundManager;getListenerTransform()Lcom/mojang/blaze3d/audio/ListenerTransform;"))
     )
     private Object vanillahud$forceSubtitleOption(Object original) {
-        return vanillahud$editing() ? Boolean.TRUE : original;
+        return vanillahud$editing() ? true : original;
     }
 }
-//?} else {
-/*// 1.8.9 has no subtitles to preview
-import net.minecraft.client.gui.GameGui;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(GameGui.class)
-public abstract class SubtitleOverlayMixin {
-}
-*///?}
+//?}

@@ -1,20 +1,15 @@
 package org.polyfrost.vanillahud.mixin;
 
 //? if > 1.8.9 {
-//? if > 1.8.9 && <26.4
+//? if <26.4
 //import net.minecraft.client.DeltaTracker;
-//? if > 1.8.9
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-//?}
 //? if >=26.2 {
 import net.minecraft.client.gui.Hud;
-//?} elif > 1.8.9 {
+//?} else {
 /*import net.minecraft.client.gui.Gui;
-*///?} else {
-/*import net.minecraft.client.gui.GameGui;
 *///?}
 import org.polyfrost.vanillahud.hud.VanillaHud;
-//? if > 1.8.9
 import org.polyfrost.vanillahud.render.HudCapture;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,15 +18,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 //? if >=26.2 {
 @Mixin(Hud.class)
-//?} elif > 1.8.9 {
+//?} else {
 /*@Mixin(Gui.class)
-*///?} else {
-/*@Mixin(GameGui.class)
 *///?}
 public class GuiFrameMixin {
 
     // 1.8.9 starts the frame in GuiEditorMixin's render wrapper
-    //? if <26 && >1.8.9 {
+    //? if <26 {
     /*@Inject(method = "render", at = @At("HEAD"))
     private void vanillahud$beginFrame(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
         VanillaHud.beginFrame(graphics);
@@ -53,3 +46,4 @@ public class GuiFrameMixin {
     }
     //?}
 }
+//?}

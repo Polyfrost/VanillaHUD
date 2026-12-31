@@ -13,20 +13,26 @@ import org.polyfrost.vanillahud.render.HudTransform;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
 @Mixin(targets = "io.github.moehreag.soundfix.subtitles.SubtitlesHud", remap = false)
 public abstract class SubtitlesHudMixin {
+    @Inject(method = "render", at = @At("HEAD"), order = 1100, cancellable = true)
+    private void vanillahud$hide(CallbackInfo ci) {
+        if (!Huds.INSTANCE.getClosedCaptions().shouldDraw()) ci.cancel();
+    }
+
     @WrapMethod(method = "render")
     private void vanillahud$place(Operation<Void> original) {
         ISubtitlesHud self = (ISubtitlesHud) this;
         SoundFixCaptions.attach(self);
         ClosedCaptionsHud hud = Huds.INSTANCE.getClosedCaptions();
-        if (hud.isDrawnAsVanilla()) {
+        if (hud.isDrawnAsVanilla() || !hud.shouldDraw()) {
             SoundFixCaptions.render(self, false, original::call);
             return;
         }
-        if (!hud.shouldDraw()) return;
 
         HudTransform.begin(LegacyDrawContext.INSTANCE, hud);
         TextShadowHook.push(hud.getTextShadow());

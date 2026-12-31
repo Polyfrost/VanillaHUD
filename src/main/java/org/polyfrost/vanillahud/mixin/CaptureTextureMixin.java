@@ -1,7 +1,7 @@
 package org.polyfrost.vanillahud.mixin;
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.render.texture.TextureManager;
+/*import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resource.manager.ResourceManager;
 import net.minecraft.resources.Identifier;
 import org.polyfrost.vanillahud.render.HudCapture;
@@ -22,12 +22,4 @@ public abstract class CaptureTextureMixin {
         HudCapture.resourcesReloaded();
     }
 }
-*///?} else {
-import net.minecraft.client.Minecraft;
-import org.spongepowered.asm.mixin.Mixin;
-
-// only 1.8.9 needs this hook, see DrawCaptureMixin
-@Mixin(Minecraft.class)
-public abstract class CaptureTextureMixin {
-}
-//?}
+*///?}

@@ -1,0 +1,9 @@
+public final class org/polyfrost/vanillahud/api/VanillaHudApi {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/vanillahud/api/VanillaHudApi;
+	public static final fun clear ()V
+	public static final fun elements ()Ljava/util/List;
+	public static final fun isDrawnAsVanilla (Ljava/lang/String;)Z
+	public static final fun setDrawnAsVanilla (Ljava/lang/String;Z)V
+}
+

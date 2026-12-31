@@ -1,7 +1,7 @@
 package org.polyfrost.vanillahud.mixin;
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.render.platform.GlStateManager;
+/*import com.mojang.blaze3d.platform.GlStateManager;
 import org.polyfrost.vanillahud.render.HudCapture;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -30,12 +30,4 @@ public abstract class CaptureColorMixin {
         HudCapture.matrixChanged();
     }
 }
-*///?} else {
-import net.minecraft.client.Minecraft;
-import org.spongepowered.asm.mixin.Mixin;
-
-// only 1.8.9 needs this hook, see DrawCaptureMixin
-@Mixin(Minecraft.class)
-public abstract class CaptureColorMixin {
-}
-//?}
+*///?}

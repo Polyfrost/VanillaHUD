@@ -1,48 +1,34 @@
 package org.polyfrost.vanillahud.mixin.elements;
 
-import org.spongepowered.asm.mixin.Mixin;
-
-//? if <1.21.6 && >1.8.9 {
-/*//? if > 1.8.9
+//? if 1.21.1 {
+/*import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.render.HudTransform;
-*///?}
-//? if 1.21.1 {
-/*import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-*///?}
 
-//? if >=26.2 {
-import net.minecraft.client.gui.Hud;
-//?} elif > 1.8.9 {
-/*import net.minecraft.client.gui.Gui;
-*///?} else {
-/*import net.minecraft.client.gui.GameGui;
-*///?}
-
-//? if >=26.2 {
-@Mixin(Hud.class)
-//?} elif > 1.8.9 {
-/*@Mixin(Gui.class)
-*///?} else {
-/*@Mixin(GameGui.class)
-*///?}
+@Mixin(Gui.class)
 public class GuiMixinAir {
-    //? if 1.21.1 {
-    /*@Inject(
+    @Inject(
             method = "renderPlayerHealth",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;getMaxAirSupply()I"),
-            cancellable = true
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;getMaxAirSupply()I")
     )
     private void vanillahud$air(GuiGraphicsExtractor guiGraphics, CallbackInfo ci) {
-        if (!Huds.INSTANCE.getAir().shouldDraw()) {
-            ci.cancel();
-            return;
-        }
+        HudTransform.iconRun(guiGraphics, Huds.INSTANCE.getAir());
+    }
 
-        HudTransform.beginIcons(guiGraphics, Huds.INSTANCE.getAir());
+    // the bubbles are the only sprites renderPlayerHealth draws itself
+    @WrapWithCondition(
+            method = "renderPlayerHealth",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/resources/Identifier;IIII)V")
+    )
+    private boolean vanillahud$hideAir(GuiGraphicsExtractor guiGraphics, Identifier sprite, int x, int y, int width, int height) {
+        return HudTransform.iconRun(guiGraphics, Huds.INSTANCE.getAir());
     }
 
     @Inject(
@@ -50,7 +36,7 @@ public class GuiMixinAir {
             at = @At("TAIL")
     )
     private void vanillahud$airEnd(GuiGraphicsExtractor guiGraphics, CallbackInfo ci) {
-        HudTransform.endIcons(guiGraphics);
+        HudTransform.endIconRun(guiGraphics);
     }
-    *///?}
 }
+*///?}

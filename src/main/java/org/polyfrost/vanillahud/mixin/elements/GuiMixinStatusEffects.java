@@ -11,6 +11,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.render.HudTransform;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 *///?}
 //? if >=26 {
 import com.llamalad7.mixinextras.sugar.Local;
@@ -21,27 +23,23 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hud.StatusEffectsHud;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //?}
 //? if >=1.21.8 {
 import org.polyfrost.vanillahud.render.ForeignTransform;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //?}
 
 //? if >=26.2 {
 import net.minecraft.client.gui.Hud;
-//?} elif > 1.8.9 {
+//?} else {
 /*import net.minecraft.client.gui.Gui;
-*///?} else {
-/*import net.minecraft.client.gui.GameGui;
 *///?}
 
 //? if >=26.2 {
 @Mixin(Hud.class)
-//?} elif > 1.8.9 {
+//?} else {
 /*@Mixin(Gui.class)
-*///?} else {
-/*@Mixin(GameGui.class)
 *///?}
 public class GuiMixinStatusEffects {
     //? if >=1.21.8 {
@@ -59,9 +57,17 @@ public class GuiMixinStatusEffects {
     //?}
 
     //? if <26 {
-    /*@WrapMethod(method = "renderEffects")
+    /*@Inject(method = "renderEffects", at = @At("HEAD"), order = 1100, cancellable = true)
+    private void vanillahud$statusEffects$hide(CallbackInfo ci) {
+        if (!Huds.INSTANCE.getStatusEffects().shouldDraw()) ci.cancel();
+    }
+
+    @WrapMethod(method = "renderEffects")
     private void vanillahud$statusEffects(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, Operation<Void> original) {
-        if (!Huds.INSTANCE.getStatusEffects().shouldDraw()) return;
+        if (!Huds.INSTANCE.getStatusEffects().shouldDraw()) {
+            original.call(graphics, deltaTracker);
+            return;
+        }
 
         HudTransform.begin(graphics, Huds.INSTANCE.getStatusEffects());
         original.call(graphics, deltaTracker);
@@ -83,12 +89,4 @@ public class GuiMixinStatusEffects {
     }
     //?}
 }
-//?} else {
-/*// 1.8.9 has no status effect icons on the HUD
-import net.minecraft.client.gui.GameGui;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(GameGui.class)
-public class GuiMixinStatusEffects {
-}
-*///?}
+//?}

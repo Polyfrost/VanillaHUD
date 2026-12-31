@@ -2,11 +2,7 @@
 
 package org.polyfrost.vanillahud.hud
 
-//? if > 1.8.9 {
 import net.minecraft.world.entity.LivingEntity
-//?} else {
-/*import net.minecraft.entity.living.LivingEntity
-*///?}
 import org.polyfrost.oneconfig.api.hud.v1.previewValue
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
@@ -59,10 +55,7 @@ object StatRows {
         null
     }
 
-    //? if > 1.8.9 {
     private fun absorptionOf(player: LivingEntity) = player.absorptionAmount
-    //?} else
-    //private fun absorptionOf(player: LivingEntity) = player.absorption
 
     fun mountRows(): Int {
         mountRowsOverride?.let { return it }

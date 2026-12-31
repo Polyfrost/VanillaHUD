@@ -1,8 +1,6 @@
 package org.polyfrost.vanillahud.test
 
-//? if > 1.8.9
-import net.minecraft.SharedConstants
-import net.minecraft.server.Bootstrap
+import org.polyfrost.gradle.test.TestBootstrap
 import com.google.gson.JsonParser
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -29,11 +27,7 @@ class HudStyleDefaultsTest {
         @JvmStatic
         @BeforeAll
         fun boot() {
-            //? if > 1.8.9 {
-            SharedConstants.tryDetectVersion()
-            Bootstrap.bootStrap()
-            //?} else
-            //LegacyBootstrap.once()
+            TestBootstrap.run()
         }
     }
 
@@ -81,7 +75,7 @@ class HudStyleDefaultsTest {
     }
 
     @Test
-    fun `the designer's size scales the whole box, except a title which already sizes itself`() {
+    fun `the designer's text size scales the whole box, except a title which already sizes itself`() {
         val hud = ActionBarHud()
         val natural = hud.height
         hud.padTop = 2f
@@ -158,10 +152,73 @@ class HudStyleDefaultsTest {
     }
 
     @Test
+    fun `the hotbar's text size leaves its box alone`() {
+        val hud = HotbarHud()
+        for (scale in listOf(0.5f, 1f, 2f)) {
+            hud.textScale = scale
+            assertEquals(182f, hud.boxWidth)
+            assertEquals(22f, hud.boxHeight)
+            assertEquals(scale, hud.contentTextScale)
+        }
+    }
+
+    @Test
+    fun `a hotbar size saved as text size becomes its scale`() {
+        val folder = ConfigManager.active().folder
+        val huds = folder.resolve("huds")
+        Files.createDirectories(huds)
+        val stamp = ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION)
+        val stampWas = if (Files.exists(stamp)) Files.readString(stamp) else null
+        val hotbar = huds.resolve("vanillahud-hotbar.json")
+        val siblings = mapOf(
+            huds.resolve("vanillahud-health.json") to """{"textScale":0.5,"customScale":1.5,"bgRadius":4.0}""",
+            huds.resolve("vanillahud-title.json") to """{"textScale":2.0,"staticW":200.0,"borderSize":2.0}""",
+        )
+        fun hudFiles() = Files.list(huds).use { files -> files.iterator().asSequence().toSet() }
+        try {
+            Files.createDirectories(stamp.parent)
+            for ((path, json) in siblings) Files.writeString(path, json)
+            for (size in listOf(0.5f, 2f)) {
+                Files.writeString(stamp, "18")
+                Files.writeString(hotbar, """{"textScale":$size,"customScale":1.5,"padLeft":3.0,"bgRadius":4.0,"staticW":200.0}""")
+                val before = hudFiles()
+
+                repeat(2) { HudConfigMigrator.migrate() }
+
+                assertEquals(before, hudFiles())
+                for ((path, json) in siblings) assertEquals(json, Files.readString(path), "$path")
+
+                val h = JsonParser.parseString(Files.readString(hotbar)).asJsonObject
+                assertEquals(1f, h.get("textScale").asFloat)
+                assertEquals(1.5f * size, h.get("customScale").asFloat)
+                assertEquals(3f, h.get("padLeft").asFloat)
+                assertEquals(4f / size, h.get("bgRadius").asFloat)
+                assertEquals(200f / size, h.get("staticW").asFloat)
+            }
+            for (json in listOf("""{"textScale":1.0,"customScale":1.5,"bgRadius":4.0}""", """{"customScale":1.5,"bgRadius":4.0}""")) {
+                Files.writeString(stamp, "18")
+                Files.writeString(hotbar, json)
+                val before = hudFiles()
+
+                HudConfigMigrator.migrate()
+
+                assertEquals(before, hudFiles())
+                assertEquals(json, Files.readString(hotbar))
+                for ((path, sibling) in siblings) assertEquals(sibling, Files.readString(path), "$path")
+            }
+        } finally {
+            Files.deleteIfExists(hotbar)
+            for (path in siblings.keys) Files.deleteIfExists(path)
+            if (stampWas != null) Files.writeString(stamp, stampWas) else Files.deleteIfExists(stamp)
+        }
+    }
+
+    @Test
     fun `text keeps the opacity the game's font would give it`() {
         assertEquals(0xFFFFFFFF.toInt(), fontColor(0x00FFFFFF, blending = true), "the 1.8.9 boss bar passes no alpha")
         assertEquals(0xFFFFFFFF.toInt(), fontColor(0x20FFFFFF, blending = false), "the 1.8.9 scoreboard draws with blending off")
-        assertEquals(0xFFFFFFFF.toInt(), fontColor(0x20FFFFFF, blending = true), "nor does the editor's preview change that")
+        assertEquals(0xFFFFFFFF.toInt(), fontColor(0x20FFFFFF, blending = true, scoreboard = true), "nor does the editor's preview change that")
+        assertEquals(0x20FFFFFF, fontColor(0x20FFFFFF, blending = true), "a fading white title passes through the scoreboard's colour")
         assertEquals(0x80FFFFFF.toInt(), fontColor(0x80FFFFFF.toInt(), blending = true), "a fade keeps its alpha")
     }
 

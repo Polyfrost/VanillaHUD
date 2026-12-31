@@ -114,6 +114,8 @@ object TextBackdrop {
     }
 
     @JvmStatic
+    // the clip and box edges are passed flat so a draw allocates nothing
+    @Suppress("LongParameterList")
     fun roundedClip(
         graphics: GuiGraphicsExtractor, x0: Int, y0: Int, x1: Int, y1: Int,
         bx0: Int, by0: Int, bx1: Int, by1: Int, radius: Int,

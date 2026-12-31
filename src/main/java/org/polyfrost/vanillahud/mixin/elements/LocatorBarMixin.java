@@ -29,19 +29,4 @@ public class LocatorBarMixin {
         HudCapture.locatorDrawn = true;
     }
 }
-//?} elif > 1.8.9 {
-/*// the locator bar arrived in 1.21.6
-import net.minecraft.client.gui.Gui;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(Gui.class)
-public class LocatorBarMixin {
-}
-*///?} else {
-/*import net.minecraft.client.gui.GameGui;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(GameGui.class)
-public class LocatorBarMixin {
-}
-*///?}
+//?}

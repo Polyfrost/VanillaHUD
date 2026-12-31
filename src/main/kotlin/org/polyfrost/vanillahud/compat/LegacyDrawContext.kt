@@ -3,7 +3,7 @@ package org.polyfrost.vanillahud.compat
 //? if = 1.8.9 {
 /*import net.minecraft.client.Minecraft
 import net.minecraft.client.render.Window
-import net.minecraft.client.render.platform.GlStateManager
+import com.mojang.blaze3d.platform.GlStateManager
 import org.lwjgl.opengl.GL11
 import org.polyfrost.vanillahud.render.HudCapture
 
