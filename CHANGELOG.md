@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Requires OneConfig 1.12.1 and PolyCompose 3.2.2
 - HUD drawing allocates less
 - Less CPU work each frame for the scoreboard, tab list, and other HUD text
+- The tab list preview in Edit HUD is no longer collapsed and shows up to 5 players
 
 ### Fixed
 
@@ -19,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed errors flooding the log while the F3 profiler chart is open and the air bar is hidden on 1.21.1
 - Fixed hearts, armor, hunger, air, experience, and the item name leaving the screen when the hotbar is docked to the top, left, or right. They now stay in their usual place at the bottom
 - Fixed the Side option of the experience and status bars not moving them to that side of the screen
+- Fixed the tab list being empty on 1.8.9 with the player list key set to a mouse button
 - Fixed the tab list background sometimes ending one pixel short on the right
 
 ## [3.5.27] - 2026-12-24
