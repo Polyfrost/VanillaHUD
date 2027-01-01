@@ -56,8 +56,8 @@ class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Cate
     override val drawsUnderChat: Boolean get() = true
 
     @Switch(
-        title = "Use Jukebox Rainbow Timer Color",
-        description = "Use the rainbow timer color when a jukebox begins playing."
+        title = "vanillahud.action-bar.rainbow-timer",
+        description = "vanillahud.action-bar.rainbow-timer.description"
     )
     var rainbowTimer = true
 
@@ -117,16 +117,16 @@ class BossBarHud : BackdropHud("vanillahud-bossbar.json", "Boss Bar", Category.C
     override val middleRowEdgeY get() = HudSnapEdge.Start
     override val drawsUnderChat: Boolean get() = true
 
-    @Switch(title = "Show Boss Name")
+    @Switch(title = "vanillahud.boss-bar.render-text")
     var renderText = true
 
-    @Switch(title = "Show Health Bar")
+    @Switch(title = "vanillahud.boss-bar.render-health")
     var renderHealth = true
 
-    @Switch(title = "Smooth Health", description = "Make the health bar slide smoothly when it changes.")
+    @Switch(title = "vanillahud.boss-bar.smooth-health", description = "vanillahud.boss-bar.smooth-health.description")
     var smoothHealth = true
 
-    @Slider(title = "Smoothing Time (ms)", description = "How long the health bar takes to catch up.", min = 1f, max = 1000f)
+    @Slider(title = "vanillahud.boss-bar.lerp-speed", description = "vanillahud.boss-bar.lerp-speed.description", min = 1f, max = 1000f)
     var lerpSpeed = 100f
 
     //? if <= 1.8.9 {
@@ -151,8 +151,8 @@ class BossBarHud : BackdropHud("vanillahud-bossbar.json", "Boss Bar", Category.C
     *///?}
 
     @Slider(
-        title = "Bar Position",
-        description = "Where the bar sits under text wider than it. 0 is the left edge, 100 the right.",
+        title = "vanillahud.boss-bar.bar-position",
+        description = "vanillahud.boss-bar.bar-position.description",
         min = 0f, max = 100f
     )
     var barPosition = 50f
@@ -268,13 +268,13 @@ abstract class RotatableHud(hudId: String, title: String) : VanillaHud(hudId, ti
     override fun hasContent() = previewing || hudAccessor == null || hasLiveData()
 
     @Dropdown(
-        title = "Side",
-        description = "Which screen edge the element docks against. Left and Right rotate it a quarter turn.",
-        options = ["Bottom", "Left", "Top", "Right"]
+        title = "vanillahud.rotatable.side",
+        description = "vanillahud.rotatable.side.description",
+        options = ["vanillahud.rotatable.side.option.bottom", "vanillahud.rotatable.side.option.left", "vanillahud.rotatable.side.option.top", "vanillahud.rotatable.side.option.right"]
     )
     var side = BOTTOM
 
-    @Switch(title = "Reverse Direction", description = "Reverse the order of the element's contents.")
+    @Switch(title = "vanillahud.rotatable.reverse-direction", description = "vanillahud.rotatable.reverse-direction.description")
     var reverseDirection = false
 
     override fun addCallbacks(tree: Tree) {
@@ -358,8 +358,8 @@ class HotbarHud : RotatableHud("vanillahud-hotbar.json", "Hotbar") {
     }
 
     @Switch(
-        title = "Animation",
-        description = "Slide the selected-slot highlight between positions instead of snapping."
+        title = "vanillahud.hotbar.animation",
+        description = "vanillahud.hotbar.animation.description"
     )
     var animation = false
 
@@ -458,7 +458,7 @@ abstract class StatBarHud(
     private val aboveFirstRow: Boolean,
 ) : RotatableHud(hudId, title) {
     //? if >1.8.9 {
-    @Dropdown(title = "Alignment", description = "Which side the icons fill from.", options = ["Left", "Right"])
+    @Dropdown(title = "vanillahud.stat-bar.fill-side", description = "vanillahud.stat-bar.fill-side.description", options = ["vanillahud.stat-bar.fill-side.option.left", "vanillahud.stat-bar.fill-side.option.right"])
     var fillSide = defaultAlignment
     //?}
 
@@ -522,10 +522,10 @@ abstract class StatBarHud(
 }
 
 class HealthHud : StatBarHud("vanillahud-health.json", "Health", StatBarHud.ALIGN_LEFT, rightSide = false, aboveFirstRow = false) {
-    @Switch(title = "Animation", description = "Animate the health bar when taking damage / healing.")
+    @Switch(title = "vanillahud.health.animation", description = "vanillahud.health.animation.description")
     var animation = true
 
-    @RadioButton(title = "Hardcore Hearts", description = "When to show hardcore hearts.", options = ["Default", "Always Hardcore", "Always Regular"])
+    @RadioButton(title = "vanillahud.health.hardcore-hearts", description = "vanillahud.health.hardcore-hearts.description", options = ["vanillahud.health.hardcore-hearts.option.default", "vanillahud.health.hardcore-hearts.option.always-hardcore", "vanillahud.health.hardcore-hearts.option.always-regular"])
     var hardcoreHearts = 0
 
     override fun hasLiveData() = statusBarsShown()
@@ -564,7 +564,7 @@ internal fun hungerShown(
     //statusBarsShown && (!riding || mountHeartRows > 0)
 
 class HungerHud : StatBarHud("vanillahud-hunger.json", "Hunger", StatBarHud.ALIGN_RIGHT, rightSide = true, aboveFirstRow = false) {
-    @Switch(title = "Animation", description = "Animate the hunger bar when it shakes.")
+    @Switch(title = "vanillahud.hunger.animation", description = "vanillahud.hunger.animation.description")
     var animation = true
 
     override fun hasLiveData() = mc.player?.let {
@@ -610,8 +610,8 @@ class AirHud : StatBarHud("vanillahud-air.json", "Air", StatBarHud.ALIGN_RIGHT, 
 class ExperienceBarHud : RotatableHud("vanillahud-experience.json", "Experience Bar") {
     //? if >=1.21.6 {
     @Switch(
-        title = "Overlay Locator Bar",
-        description = "Draw the locator bar's waypoints over the experience / jump bar instead of replacing it."
+        title = "vanillahud.experience-bar.overlay-locator-bar",
+        description = "vanillahud.experience-bar.overlay-locator-bar.description"
     )
     var overlayLocatorBar = false
     //?}
@@ -670,10 +670,10 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
 
     override val drawsUnderChat: Boolean get() = true
 
-    @Switch(title = "Fade Out", description = "Hide the item name a few seconds after you switch items. When off, it stays on screen.")
+    @Switch(title = "vanillahud.held-item-tooltip.fade-out", description = "vanillahud.held-item-tooltip.fade-out.description")
     var fadeOut: Boolean = true
 
-    @Switch(title = "Instant Fade", description = "Make the item name disappear at once instead of fading away.")
+    @Switch(title = "vanillahud.held-item-tooltip.instant-fade", description = "vanillahud.held-item-tooltip.instant-fade.description")
     var instantFade: Boolean = false
 
     init {
@@ -784,56 +784,56 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
     override fun hasBorder() = false
 
     @Dropdown(
-        title = "Show Score Points",
-        subcategory = "Score Points",
-        options = ["Hide", "Hide Only if Consecutive", "Show Always"]
+        title = "vanillahud.scoreboard.scoreboard-points",
+        subcategory = "vanillahud.config.category.score-points",
+        options = ["vanillahud.scoreboard.scoreboard-points.option.hide", "vanillahud.scoreboard.scoreboard-points.option.hide-only-if-consecutive", "vanillahud.scoreboard.scoreboard-points.option.show-always"]
     )
     var scoreboardPoints: Int = 1
 
     @Switch(
-        title = "Hide Repeating Scores",
-        subcategory = "Score Points",
-        description = "Hide score points when every visible score shows the same number."
+        title = "vanillahud.scoreboard.hide-repeating-scores",
+        subcategory = "vanillahud.config.category.score-points",
+        description = "vanillahud.scoreboard.hide-repeating-scores.description"
     )
     var hideRepeatingScores: Boolean = true
 
-    @Color(title = "Score Points Color", subcategory = "Score Points")
+    @Color(title = "vanillahud.scoreboard.score-points-color", subcategory = "vanillahud.config.category.score-points")
     var scorePointsColor = PolyColor(0xFFFF5555.toInt())
 
-    @Switch(title = "Scoreboard Title")
+    @Switch(title = "vanillahud.scoreboard.scoreboard-title")
     var scoreboardTitle: Boolean = true
 
     @Switch(
-        title = "Always Show Scoreboard Title",
-        description = "Show the scoreboard title even when there are no score lines."
+        title = "vanillahud.scoreboard.persistent-title",
+        description = "vanillahud.scoreboard.persistent-title.description"
     )
     var persistentTitle: Boolean = false
 
-    @Color(title = "Title Background Color")
+    @Color(title = "vanillahud.scoreboard.title-color")
     var titleColor = PolyColor(0x66000000)
 
     @Switch(
-        title = "Keep Background Color",
-        subcategory = "Background Image",
-        description = "Draw the background colors on top of the image instead of hiding them."
+        title = "vanillahud.scoreboard.keep-background-color",
+        subcategory = "vanillahud.config.category.background-image",
+        description = "vanillahud.scoreboard.keep-background-color.description"
     )
     var keepBackgroundColor: Boolean = false
 
     @File(
-        title = "Image",
-        subcategory = "Background Image",
-        description = "The PNG image file to use as the scoreboard background.",
+        title = "vanillahud.scoreboard.background-image-path",
+        subcategory = "vanillahud.config.category.background-image",
+        description = "vanillahud.scoreboard.background-image-path.description",
         types = ["png"],
         filterName = "PNG Images",
-        placeholder = "No image selected"
+        placeholder = "vanillahud.scoreboard.background-image-path.placeholder"
     )
     var backgroundImagePath: String = ""
 
     @Dropdown(
-        title = "Image Scaling",
-        subcategory = "Background Image",
-        description = "How the image fits the scoreboard.",
-        options = ["Stretch", "Fill and Cut Edges", "Fit Inside", "Original Size"]
+        title = "vanillahud.scoreboard.background-image-mode",
+        subcategory = "vanillahud.config.category.background-image",
+        description = "vanillahud.scoreboard.background-image-mode.description",
+        options = ["vanillahud.scoreboard.background-image-mode.option.stretch", "vanillahud.scoreboard.background-image-mode.option.fill-and-cut-edges", "vanillahud.scoreboard.background-image-mode.option.fit-inside", "vanillahud.scoreboard.background-image-mode.option.original-size"]
     )
     var backgroundImageMode: Int = 0
 
@@ -1117,85 +1117,85 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     override fun hasBorder() = false
 
     @Slider(
-        title = "Tab Player Limit",
-        description = "How many players can display on the tab list.",
+        title = "vanillahud.tab-list.player-limit",
+        description = "vanillahud.tab-list.player-limit.description",
         min = 10f,
         max = 120f
     )
     var playerLimit = 80
 
-    @Dropdown(title = "Mode", options = ["Held", "Toggle"])
+    @Dropdown(title = "vanillahud.tab-list.display-mode", options = ["vanillahud.tab-list.display-mode.option.held", "vanillahud.tab-list.display-mode.option.toggle"])
     var displayMode = 0
 
-    @Switch(title = "Animation", description = "Slide the tab list open and closed instead of snapping.")
+    @Switch(title = "vanillahud.tab-list.animation", description = "vanillahud.tab-list.animation.description")
     var animation = true
 
     @Slider(
-        title = "Animation Duration",
-        description = "How long the open / close animation takes, in milliseconds.",
+        title = "vanillahud.tab-list.animation-duration",
+        description = "vanillahud.tab-list.animation-duration.description",
         min = 50f,
         max = 1000f
     )
     var animationDuration = 400f
 
-    @Switch(title = "Don't Squash Long Names", description = "Shrink the whole tab list instead of squashing long names when it is wider than the screen.")
+    @Switch(title = "vanillahud.tab-list.fix-width", description = "vanillahud.tab-list.fix-width.description")
     var fixWidth: Boolean = false
 
-    @Switch(title = "Show Header")
+    @Switch(title = "vanillahud.tab-list.show-header")
     var showHeader: Boolean = true
 
-    @Switch(title = "Show Footer")
+    @Switch(title = "vanillahud.tab-list.show-footer")
     var showFooter: Boolean = true
 
-    @Switch(title = "Show Self At Top")
+    @Switch(title = "vanillahud.tab-list.self-at-top")
     var selfAtTop: Boolean = false
 
-    @Switch(title = "Show Player's Head")
+    @Switch(title = "vanillahud.tab-list.show-head")
     var showHead: Boolean = true
 
-    @Switch(title = "Show 3D Heads", description = "Show the hat layer in 3D.")
+    @Switch(title = "vanillahud.tab-list.better-hat-layer", description = "vanillahud.tab-list.better-hat-layer.description")
     var betterHatLayer: Boolean = true
 
-    @Switch(title = "Show Player's Ping")
+    @Switch(title = "vanillahud.tab-list.show-ping")
     var showPing: Boolean = true
 
-    @Switch(title = "Show Ping as Number", description = "Show the ping in ms instead of signal bars.")
+    @Switch(title = "vanillahud.tab-list.number-ping", description = "vanillahud.tab-list.number-ping.description")
     var numberPing: Boolean = true
 
-    @Dropdown(title = "Ping Number Size", options = ["Small", "Normal"])
+    @Dropdown(title = "vanillahud.tab-list.ping-type", options = ["vanillahud.tab-list.ping-type.option.small", "vanillahud.tab-list.ping-type.option.normal"])
     var pingType = 1
 
     @Switch(
-        title = "Hide Fake Ping",
-        description = "Hide fake ping numbers that some servers send, such as 0 or 1 on Hypixel."
+        title = "vanillahud.tab-list.hide-false-ping",
+        description = "vanillahud.tab-list.hide-false-ping.description"
     )
     var hideFalsePing: Boolean = true
 
-    @Color(title = "Ping Between 0 and 75")
+    @Color(title = "vanillahud.tab-list.ping-level-one")
     var pingLevelOne = PolyColor(0xFF55FF55.toInt())
 
-    @Color(title = "Ping Between 75 and 145")
+    @Color(title = "vanillahud.tab-list.ping-level-two")
     var pingLevelTwo = PolyColor(0xFF00AA00.toInt())
 
-    @Color(title = "Ping Between 145 and 200")
+    @Color(title = "vanillahud.tab-list.ping-level-three")
     var pingLevelThree = PolyColor(0xFFFFFF55.toInt())
 
-    @Color(title = "Ping Between 200 and 300")
+    @Color(title = "vanillahud.tab-list.ping-level-four")
     var pingLevelFour = PolyColor(0xFFFFAA00.toInt())
 
-    @Color(title = "Ping Between 300 and 400")
+    @Color(title = "vanillahud.tab-list.ping-level-five")
     var pingLevelFive = PolyColor(0xFFFF5555.toInt())
 
-    @Color(title = "Ping Above 400")
+    @Color(title = "vanillahud.tab-list.ping-level-six")
     var pingLevelSix = PolyColor(0xFFAA0000.toInt())
 
-    @Color(title = "Tab Widget Color")
+    @Color(title = "vanillahud.tab-list.tab-widget-color")
     var tabWidgetColor = PolyColor(0x20FFFFFF.toInt())
 
-    @Color(title = "Header Background Color")
+    @Color(title = "vanillahud.tab-list.header-bg-color")
     var headerBgColor = PolyColor(0x80000000.toInt())
 
-    @Color(title = "Footer Background Color")
+    @Color(title = "vanillahud.tab-list.footer-bg-color")
     var footerBgColor = PolyColor(0x80000000.toInt())
 
     val radius: Int get() = layoutStyle.bgRadius.roundToInt()
@@ -1642,12 +1642,12 @@ class TitleHud : TitleLineHud("vanillahud-title.json", "Title") {
 
     val titleScale: Float get() = textScale
 
-    @Switch(title = "Instant Fade", description = "Skip the fade in and fade out of the title.")
+    @Switch(title = "vanillahud.title.instant-fade", description = "vanillahud.title.instant-fade.description")
     override var instantFade = false
 
     @Switch(
-        title = "Auto Scale",
-        description = "Shrink the title so it always fits within the screen width."
+        title = "vanillahud.title.auto-title-scale",
+        description = "vanillahud.title.auto-title-scale.description"
     )
     override var autoTitleScale = false
 
@@ -1672,12 +1672,12 @@ class SubtitleHud : TitleLineHud("vanillahud-subtitle.json", "Subtitle") {
 
     val subtitleScale: Float get() = textScale
 
-    @Switch(title = "Instant Fade", description = "Skip the fade in and fade out of the subtitle.")
+    @Switch(title = "vanillahud.subtitle.instant-fade", description = "vanillahud.subtitle.instant-fade.description")
     override var instantFade = false
 
     @Switch(
-        title = "Auto Scale",
-        description = "Shrink the subtitle so it always fits within the screen width."
+        title = "vanillahud.subtitle.auto-title-scale",
+        description = "vanillahud.subtitle.auto-title-scale.description"
     )
     override var autoTitleScale = false
 

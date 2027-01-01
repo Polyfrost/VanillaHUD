@@ -59,16 +59,16 @@ abstract class VanillaHud(
     }
 
     @Switch(
-        title = "Ignore Position From Other Mods",
-        subcategory = "Other Mods",
-        description = "Keep this HUD where the game puts it when another mod moves it."
+        title = "vanillahud.common.ignore-mod-position",
+        subcategory = "vanillahud.config.category.other-mods",
+        description = "vanillahud.common.ignore-mod-position.description"
     )
     var ignoreModPosition = false
 
     @Switch(
-        title = "Ignore Scale From Other Mods",
-        subcategory = "Other Mods",
-        description = "Draw this HUD at its own size when another mod scales it."
+        title = "vanillahud.common.ignore-mod-scale",
+        subcategory = "vanillahud.config.category.other-mods",
+        description = "vanillahud.common.ignore-mod-scale.description"
     )
     var ignoreModScale = false
 
