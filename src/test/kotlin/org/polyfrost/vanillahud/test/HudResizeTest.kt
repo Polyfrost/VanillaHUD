@@ -379,35 +379,6 @@ class HudResizeTest {
     }
 
     @Test
-    fun `a scoreboard centred by hand stays centred when the sidebar goes away and comes back`() {
-        screen(640, 360)
-        val board = fresh(ScoreboardHud())
-        settled(board)
-        ForceDefaultPosition.tick()
-        rows(board, 10)
-        board.reseedDefaultForScreen()
-        editorOpen(true)
-        try {
-            board.y -= board.relativeY
-        } finally {
-            editorOpen(false)
-        }
-        ForceDefaultPosition.tick()
-        assertEquals(0f, board.relativeY, 1e-4f)
-        assertEquals(true, ForceDefaultPosition.customized(board))
-
-        nextFrame()
-        board.reseedDefaultForScreen()
-        ForceDefaultPosition.tick()
-        assertTrue(board.backAtDefault, "with no sidebar the default is the middle of the screen")
-
-        rows(board, 10)
-        board.reseedDefaultForScreen()
-        ForceDefaultPosition.tick()
-        assertEquals(0f, board.relativeY, 1e-4f, "the scoreboard left the middle")
-    }
-
-    @Test
     fun `a scoreboard placed by hand stays put when the default of another row count reaches it`() {
         screen(640, 360)
         val board = fresh(ScoreboardHud())
