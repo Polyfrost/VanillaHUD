@@ -23,6 +23,7 @@ accessible field net/minecraft/client/gui/components/PlayerTabOverlay header Lne
 accessible field net/minecraft/client/gui/components/PlayerTabOverlay footer Lnet/minecraft/network/chat/Component;
 
 #? if >= 1.21.11 {
+accessible field net/minecraft/client/gui/Font provider Lnet/minecraft/client/gui/Font$Provider;
 accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimationState frame I
 accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimationState subFrame I
 #?} else if > 1.8.9 {

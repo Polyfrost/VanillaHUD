@@ -1827,11 +1827,13 @@ class ClosedCaptionsHud : VanillaHud("vanillahud-closedcaptions.json", "Closed C
 
     //? if > 1.8.9 {
     private fun texts(): List<Component> {
+        if (OffWorldDemo.active()) return DemoData.captionRows.map { it.first }
         val overlay = hudAccessor?.subtitleOverlay ?: return emptyList()
         return overlay.audibleSubtitles.map { it.text }
     }
 
     private fun textsKey(): Long {
+        if (OffWorldDemo.active()) return 1L
         val subtitles = hudAccessor?.subtitleOverlay?.audibleSubtitles ?: return mix(0L, 0)
         var h = 0L
         for (subtitle in subtitles) h = mix(h, subtitle.text)

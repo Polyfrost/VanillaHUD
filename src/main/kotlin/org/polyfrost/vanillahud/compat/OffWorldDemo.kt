@@ -204,7 +204,8 @@ object OffWorldDemo {
         element(graphics, Huds.actionBar) { gui.extractOverlayMessage(graphics/*? if <26.4 {*//*, delta*//*?}*/) }
         //~ if >=26 'gui.render' -> 'gui.extract'
         if (itemsReady()) element(graphics, Huds.heldItemTooltip) { gui.extractSelectedItemName(graphics) }
-        element(graphics, Huds.closedCaptions) { gui.subtitleOverlay./*? if >=26 {*/extractRenderState/*?} else {*//*render*//*?}*/(graphics) }
+        // Fabric wraps SubtitleOverlay itself, so calling it here would also run other mods' HUD layers without a world
+        placed(graphics, Huds.closedCaptions) { captions(graphics) }
         //? if >=26 {
         placed(graphics, Huds.statusEffects) { gui.extractEffects(graphics/*? if <26.4 {*//*, delta*//*?}*/) }
         //?} else
@@ -226,6 +227,24 @@ object OffWorldDemo {
             /*gui.tabList.extractRenderState(graphics, graphics.guiWidth(), Scoreboard(), null)
             *///?} else
             //gui.tabList.render(graphics, graphics.guiWidth(), Scoreboard(), null)
+        }
+    }
+
+    private fun captions(graphics: GuiGraphicsExtractor) {
+        val hud = Huds.closedCaptions
+        val font = mc.font
+        val rows = DemoData.captionRows
+        val half = (rows.maxOf { font.width(it.first) } + font.width("<") + font.width(" ") * 2 + font.width(">")) / 2
+        val centre = graphics.guiWidth() - half - 2
+        val color = hud.captionTextArgb(-1)
+        for ((i, row) in rows.withIndex()) {
+            val (text, arrow) = row
+            val y = graphics.guiHeight() - 35 - i * 10
+            graphics.fill(centre - half - 1, y - 5, centre + half + 1, y + 5, hud.captionBgArgb)
+            //~ if <26 'graphics.text' -> 'graphics.drawString'
+            if (arrow.isNotEmpty()) graphics.text(font, arrow, centre + half - font.width(arrow), y - 4, color, hud.textShadow)
+            //~ if <26 'graphics.text' -> 'graphics.drawString'
+            graphics.text(font, text, centre - font.width(text) / 2, y - 4, color, hud.textShadow)
         }
     }
 

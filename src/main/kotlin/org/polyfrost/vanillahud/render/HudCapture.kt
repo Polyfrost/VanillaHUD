@@ -54,6 +54,7 @@ import org.polyfrost.compose.minecraft.mc.McSkinLayersResult
 import org.polyfrost.compose.minecraft.platform.McWindow
 import net.fabricmc.loader.api.FabricLoader
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.vanillahud.hud.BackdropHud
 import org.polyfrost.vanillahud.hud.ClosedCaptionsHud
 import org.polyfrost.vanillahud.hud.ExperienceLevelHud
 import org.polyfrost.vanillahud.hud.HudStyle
@@ -1112,6 +1113,11 @@ object HudCapture {
     private var askingFont = false
     private var drawn: Any? = null
 
+    //? if >=1.21.11 {
+    // not from FontManager, so Polydium doesn't cache its text
+    private var probeFont: McFont? = null
+    //?}
+
     @JvmStatic
     fun fontDraws(text: Any): Boolean {
         if (!askingFont) return false
@@ -1139,7 +1145,9 @@ object HudCapture {
         if (active?.hud == null) return text
         return askFont(text) {
             //? if >=1.21.11 {
-            font.prepareText(text, 0f, 0f, -1, false, false, 0)
+            val probe = probeFont ?: McFont(font.provider).also { probeFont = it }
+            // transparent, so a cache of prepared text like Polydium's never hands this empty result to visible text
+            probe.prepareText(text, 0f, 0f, 0, false, false, 0)
             //?} else {
             /*font.drawInBatch(text, 0f, 0f, -1, false, Matrix4f(), Minecraft.getInstance().renderBuffers().bufferSource(), McFont.DisplayMode.NORMAL, 0, 0xF000F0)
             *///?}
@@ -1486,7 +1494,7 @@ object HudCapture {
             val plain = stripFormat(op.text)
             val font = poppins(hud)
             val metrics = font.metrics
-            translate(0f, (Minecraft.getInstance().font.lineHeight - metrics.descent - metrics.ascent) / 2f)
+            translate(0f, (BackdropHud.GLYPH_HEIGHT - metrics.descent - metrics.ascent) / 2f)
             if (op.shadow) fontText(plain, op.x + s.shadowOffsetX / 2f, op.y + s.shadowOffsetY / 2f, shadow, font)
             fontText(plain, op.x, op.y, color, font)
             return
