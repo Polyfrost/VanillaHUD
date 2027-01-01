@@ -483,7 +483,7 @@ abstract class StatBarHud(
 
     internal open fun raisedByRows(): Float = grownBy() * pivotFractionY + carriedByRows()
 
-    internal fun grownBy() = stack() * frameScale * elementScale
+    internal fun grownBy() = if (quarterTurns % 2 == 0) stack() * frameScale * elementScale else 0f
 
     internal fun coveredByRows(left: Float, right: Float, textTop: Float, bottom: Float, backdropExtra: Float, carried: Float): Float {
         if (quarterTurns != BOTTOM || !shouldDraw() || hudAccessor != null && !hasContent()) return 0f

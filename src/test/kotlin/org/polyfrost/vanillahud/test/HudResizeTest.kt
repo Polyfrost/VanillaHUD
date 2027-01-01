@@ -25,6 +25,7 @@ import org.polyfrost.vanillahud.hud.HealthHud
 import org.polyfrost.vanillahud.hud.HeldItemTooltipHud
 import org.polyfrost.vanillahud.hud.HotbarHud
 import org.polyfrost.vanillahud.hud.HungerHud
+import org.polyfrost.vanillahud.hud.RotatableHud
 import org.polyfrost.vanillahud.hud.StatRows
 import org.polyfrost.vanillahud.hud.TitleHud
 import org.polyfrost.vanillahud.hud.hungerShown
@@ -489,22 +490,23 @@ class HudResizeTest {
 
     @Test
     fun `an item name anchored to a bar is only lifted by what the bar did not already move it`() {
-        for (point in listOf(HudAnchor.Top, HudAnchor.Center, HudAnchor.Bottom)) for (toHunger in listOf(false, true)) {
+        for (point in listOf(HudAnchor.Top, HudAnchor.Center, HudAnchor.Bottom)) for ((target, side) in listOf(1 to 0, 3 to 0, 3 to RotatableHud.LEFT)) {
             screen(640, 360)
             StatRows.healthRowsOverride = 1
             StatRows.mountRowsOverride = 1
             val huds = cluster()
             val name = fresh(SizedNameHud())
             val all = huds + name
+            (huds[target] as RotatableHud).side = side
             all.forEach(::settled)
             measured(all)
-            name.anchorTo(if (toHunger) huds[3] else huds[1], point, HudAnchor.Bottom)
+            name.anchorTo(huds[target], point, HudAnchor.Bottom)
             StatRows.healthRowsOverride = 4
             StatRows.mountRowsOverride = 2
             measured(all)
             val bottom = name.y + name.boxHeight - name.boxLift()
-            assertTrue(bottom <= huds[2].y, "anchored to the $point, hunger $toHunger: bottom $bottom, armor ${huds[2].y}")
-            if (point == HudAnchor.Top && !toHunger) assertEquals(0f, name.boxLift(), 0.01f)
+            assertTrue(bottom <= huds[2].y, "anchored to the $point of ${huds[target].title} on side $side: bottom $bottom, armor ${huds[2].y}")
+            if (point == HudAnchor.Top && target == 1) assertEquals(0f, name.boxLift(), 0.01f)
         }
     }
 
