@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed hidden HUDs not showing when their visibility key is pressed
 - Fixed text in custom server fonts staying on screen when its HUD is hidden by a key
 - Fixed HUDs with Show in Tab off coming back while the tab list is toggled open
+- Fixed the tab list being treated as closed in singleplayer when only a scoreboard objective opens it
 
 ## [3.5.27] - 2026-12-24
 

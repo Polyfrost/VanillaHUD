@@ -86,7 +86,7 @@ public class GuiMixinTabList {
         TabListHud hud = Huds.INSTANCE.getTabList();
         if (hud.isDrawnAsVanilla()) return down;
         if (hud.getPreviewing()) {
-            hud.resetVisibilityKey();
+            hud.pollPreview(down);
             return true;
         }
         return hud.pollOpen(down);

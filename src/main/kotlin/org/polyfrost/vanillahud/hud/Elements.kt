@@ -40,6 +40,7 @@ import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.HudSnapEdge
 import org.polyfrost.oneconfig.api.hud.v1.previewValue
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyPressMode
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyPressState
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import org.polyfrost.vanillahud.compat.OffWorldDemo
@@ -49,6 +50,7 @@ import org.polyfrost.vanillahud.render.HudCapture
 import org.polyfrost.vanillahud.render.HudTransform
 import org.polyfrost.vanillahud.util.DemoData
 import org.polyfrost.vanillahud.util.TabListManager
+import java.lang.reflect.Field
 import kotlin.math.roundToInt
 
 class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Category.INFO) {
@@ -1117,6 +1119,9 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
 
     override fun hasBorder() = false
 
+    @Switch(title = "Enabled", description = "Show the tab list when the player list key is used.")
+    var enabled = true
+
     @Slider(
         title = "Tab Player Limit",
         description = "How many players can display on the tab list.",
@@ -1290,25 +1295,64 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
 
     fun isRendering(): Boolean = animOpen || clipFraction() > 0.001f
 
-    // vanilla's player list key opens the list, so only the key mode is offered
     override fun hasVisibilityKeybind() = false
     override fun hasVisibilityKeyMode() = true
 
-    // kept apart from the visibility key, which would flip hidden while the list is open
-    private val tabKey = KeyPressState()
+    override fun setup() {
+        super.setup()
+        closeListOnSettingsReset()
+    }
+
+    private fun closeListOnSettingsReset() {
+        tree.getProp("hidden")?.addMetadata("default", false)
+    }
+
+    private var openBeforeEyeReset: Boolean? = null
+
+    override var hidden: Boolean
+        get() = !HudManager.isPreviewing(this) || visibilityKeyActive
+        set(v) {
+            val wasOpen = openBeforeEyeReset
+            if (HudManager.isPreviewing(this)) {
+                if (!v) resetVisibilityKey() else if (wasOpen != true && enabled) keepOpen()
+            }
+            openBeforeEyeReset = null
+        }
+
+    /** Leaves the list open in game until the player list key closes it */
+    private fun keepOpen() {
+        val state = ONECONFIG_KEY_STATE?.get(this) as? KeyPressState ?: return
+        state.input(true, KeyPressMode.Toggle, 0L)
+        state.input(false, KeyPressMode.Toggle, 0L)
+        publishKeyState()
+    }
+
+    private fun publishKeyState() = visibilityKeyInput(false)
+
+    /** Keeps a key that was held when the editor opened from sticking */
+    fun pollPreview(down: Boolean) {
+        if (!down) visibilityKeyInput(false)
+        openBeforeEyeReset = null
+    }
+
+    override var hudEnabled: Boolean
+        get() = enabled
+        set(v) { enabled = v }
 
     // repeated calls with the same key state change nothing, so every render path can call it
     fun pollOpen(down: Boolean): Boolean {
-        tabKey.input(down && !hidden, visibilityKeyMode, visibilityKeyHoldThreshold.toLong())
-        updateOpen(tabKey.active && !hidden && !HudManager.allHudsHiddenByKey)
+        visibilityKeyInput(enabled && down)
+        updateOpen(enabled && !effectivelyHidden && !HudManager.allHudsHiddenByKey)
         return isRendering()
     }
 
     override fun resetVisibilityKey() {
+        openBeforeEyeReset = visibilityKeyActive
         super.resetVisibilityKey()
-        tabKey.reset()
         resetOpen()
     }
+
+    override fun drawsWhileHidden() = shouldShow()
 
     /** Whether the list is on screen in game, which OneConfig uses for every HUD's "Show in Tab" setting */
     fun isOpenInGame(): Boolean = !HudManager.isEditing && hasLiveData() && if (isDrawnAsVanilla) keyDown() else shouldShow()
@@ -1556,6 +1600,12 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
 
     private companion object {
         const val PREVIEW_PLAYER_LIMIT = 5
+
+        val ONECONFIG_KEY_STATE: Field? = try {
+            Hud::class.java.getDeclaredField("visibilityKeyState").apply { isAccessible = true }
+        } catch (_: ReflectiveOperationException) {
+            null
+        }
 
         //? if = 1.8.9
         //const val LIST_SLOT = 0
