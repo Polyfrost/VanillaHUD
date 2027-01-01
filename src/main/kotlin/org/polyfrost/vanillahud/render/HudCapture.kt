@@ -559,8 +559,7 @@ object HudCapture {
         }
     }
     //?} elif > 1.8.9 {
-    /*/** whether a HUD under chat has text for [drawDeferredText] */
-    @JvmField
+    /*@JvmField
     var deferredUnderChat = false
     private var deferredOverChat = false
     private var drewUnderChat = false
@@ -1726,7 +1725,6 @@ object HudCapture {
                 }
                 // runs each time the HUD layer is submitted, so the game's own text lands right above this HUD.
                 // A menu's preview composes the same HUD in its own root, where text at its in-game spot would be stray.
-                // The editor fades a HUD that is off, which the game's text would skip
                 //? if >=1.21.8 {
                 if (layer.hasDeferredText && !hud.effectivelyHidden && !HudManager.isSuppressed(hud) && layer.hud === hud &&
                     root === hud.runtimeOrNull?.root
