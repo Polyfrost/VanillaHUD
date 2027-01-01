@@ -486,32 +486,34 @@ abstract class VanillaHud(
 
     // whether this HUD hangs from target the way it does until the user moves it, which docking either doesn't change
     private fun hangsAsUsual(target: VanillaHud, slack: Float): Boolean {
+        if (anchorPoint != defaultAnchorTargetPoint || selfAnchorPoint != defaultAnchorPoint) return false
         val w = HudManager.guiScreenWidth.toInt()
         val h = HudManager.guiScreenHeight.toInt()
         val offsetX = ForeignTransform.anchorOffset(
             vanillaOriginX(w, h), unrotatedWidth, defaultAnchorPoint.fractionX(),
             target.vanillaOriginX(w, h), target.unrotatedWidth, defaultAnchorTargetPoint.fractionX(),
         )
-        return hangsAtUsualHeight(target, slack) && abs(anchorOffsetX - offsetX * appliedForeignScale) < slack
-    }
-
-    private fun hangsAtUsualHeight(target: VanillaHud, slack: Float): Boolean {
-        if (anchorPoint != defaultAnchorTargetPoint || selfAnchorPoint != defaultAnchorPoint) return false
-        val w = HudManager.guiScreenWidth.toInt()
-        val h = HudManager.guiScreenHeight.toInt()
         val offsetY = ForeignTransform.anchorOffset(
             vanillaOriginY(w, h), unrotatedHeight, defaultAnchorPoint.fractionY(),
             target.vanillaOriginY(w, h), target.unrotatedHeight, defaultAnchorTargetPoint.fractionY(),
         )
-        return abs(anchorOffsetY - offsetY * appliedForeignScale) < slack
+        return abs(anchorOffsetX - offsetX * appliedForeignScale) < slack && abs(anchorOffsetY - offsetY * appliedForeignScale) < slack
     }
 
     internal val atUsualHeight: Boolean
         get() {
             if (anchoredByHand) return false
             if (pinned) return true
-            if (isAnchored) return defaultAnchorTarget?.let { hangsAtUsualHeight(it, 1f) } == true
-            return abs(y - scaledOriginY(HudManager.guiScreenWidth.toInt(), HudManager.guiScreenHeight.toInt())) < 1f
+            val w = HudManager.guiScreenWidth.toInt()
+            val h = HudManager.guiScreenHeight.toInt()
+            val shift = if (isAnchored) defaultAnchorTarget?.let { it.y - it.placedOriginY(w, h) } ?: 0f else 0f
+            val usualTop = placedOriginY(w, h) + shift
+            val usualBottom = usualTop + height * appliedForeignScale
+            val top = y
+            val textTop = top + contentOffsetY * frameScale
+            val textBottom = textTop + height * elementScale * frameScale
+            val bottom = top + boxHeight * frameScale
+            return usualTop in top - HEIGHT_SLACK..textTop + HEIGHT_SLACK || usualBottom in textBottom - HEIGHT_SLACK..bottom + HEIGHT_SLACK
         }
 
     private inline fun forEachHanging(action: (VanillaHud) -> Unit) {
@@ -1036,6 +1038,8 @@ abstract class VanillaHud(
 
     companion object {
         private const val ATTRIBUTION_REUSE_MILLIS = 5000L
+
+        private const val HEIGHT_SLACK = 1.5f
 
         private var currentSchema: Int? = null
 

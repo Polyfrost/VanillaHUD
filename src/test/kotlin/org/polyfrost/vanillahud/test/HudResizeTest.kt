@@ -431,10 +431,49 @@ class HudResizeTest {
     }
 
     @Test
+    fun `an item name resized from a bottom corner still goes up with the rows`() {
+        for (anchored in listOf(true, false)) {
+            for (scale in listOf(0.75f, 1.5f)) {
+                StatRows.healthRowsOverride = null
+                screen(640, 360)
+                val huds = cluster()
+                val name = fresh(SizedNameHud())
+                ForceDefaultPosition.tick()
+                measured(huds + name)
+                val x = name.x
+                val y = name.y
+                HudManager.isConfigUiOpen = true
+                try {
+                    if (!anchored) {
+                        name.clearAnchor()
+                        name.x = x
+                        name.y = y
+                    }
+                    name.pinCorner(HudAnchor.TopLeft)
+                    name.customScale = scale
+                    measured(huds + name)
+                    name.unpinCorner()
+                    name.settlePin()
+                    ForceDefaultPosition.tick()
+                } finally {
+                    HudManager.isConfigUiOpen = false
+                }
+                if (scale < 1f) {
+                    assertClears(name, huds[2])
+                } else {
+                    StatRows.healthRowsOverride = 3
+                    measured(huds + name)
+                    assertTrue(name.boxLift() > 0f, "anchored $anchored")
+                }
+            }
+        }
+    }
+
+    @Test
     fun `an item name placed at another height stays put when the rows reach it`() {
         screen(640, 360)
         val huds = cluster()
-        val name = fresh(HeldItemTooltipHud())
+        val name = fresh(SizedNameHud())
         val all = huds + name
         all.forEach(::settled)
         name.cancelForceDefault()
