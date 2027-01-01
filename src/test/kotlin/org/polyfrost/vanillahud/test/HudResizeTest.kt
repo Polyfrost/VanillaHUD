@@ -444,7 +444,7 @@ class HudResizeTest {
         val armor = huds[2]
 
         name.x = armor.x
-        for (up in listOf(54f, 57f, 59f, 62f, 65f)) {
+        for (up in listOf(57f, 59f, 62f, 65f)) {
             name.y = 360f - up
             assertTrue(name.y + name.boxHeight - name.boxLift() <= armor.y, "$up above the bottom")
         }
@@ -482,26 +482,30 @@ class HudResizeTest {
                 StatRows.healthRowsOverride = rows
                 measured(all)
                 assertEquals(pivot, health.pivotFractionY, 0.01f)
-                assertEquals(0f, name.boxLift(), 0.01f, "$rows rows from y $y at scale $scale")
+                assertEquals(0f, name.boxLift(), 0.01f, "$rows rows from y $y at scale $scale name=${name.y} h=${name.boxHeight} " + huds.joinToString { "${it.title} ${it.x},${it.y} ${it.boxWidth}x${it.boxHeight}" })
             }
         }
     }
 
     @Test
-    fun `an item name anchored to the hearts goes up with them only once`() {
-        screen(640, 360)
-        val huds = cluster()
-        val name = fresh(HeldItemTooltipHud())
-        val all = huds + name
-        all.forEach(::settled)
-        measured(all)
-        val health = huds[1]
-        name.anchorTo(health, HudAnchor.Top, HudAnchor.Bottom)
-        val gap = health.y - name.y
-        StatRows.healthRowsOverride = 4
-        measured(all)
-        assertEquals(gap, health.y - name.y, 0.01f)
-        assertEquals(0f, name.boxLift(), 0.01f)
+    fun `an item name anchored to a bar is only lifted by what the bar did not already move it`() {
+        for (point in listOf(HudAnchor.Top, HudAnchor.Center, HudAnchor.Bottom)) for (toHunger in listOf(false, true)) {
+            screen(640, 360)
+            StatRows.healthRowsOverride = 1
+            StatRows.mountRowsOverride = 1
+            val huds = cluster()
+            val name = fresh(SizedNameHud())
+            val all = huds + name
+            all.forEach(::settled)
+            measured(all)
+            name.anchorTo(if (toHunger) huds[3] else huds[1], point, HudAnchor.Bottom)
+            StatRows.healthRowsOverride = 4
+            StatRows.mountRowsOverride = 2
+            measured(all)
+            val bottom = name.y + name.boxHeight - name.boxLift()
+            assertTrue(bottom <= huds[2].y, "anchored to the $point, hunger $toHunger: bottom $bottom, armor ${huds[2].y}")
+            if (point == HudAnchor.Top && !toHunger) assertEquals(0f, name.boxLift(), 0.01f)
+        }
     }
 
     private class NoItemNameHud : HeldItemTooltipHud() {

@@ -422,14 +422,22 @@ private fun BackdropHud.liftOverStatRows(): Float {
     val centre = left + boxWidth * frameScale / 2f
     val bottom = backdropBottom(backdrop, top)
     val extra = bottom - (top + boxHeight * frameScale)
+    val carried = carriedByRows()
     var lift = 0f
     val huds = HudManager.activeInstances
     for (i in 0 until huds.size) {
         val bar = huds[i] as? StatBarHud ?: continue
-        if (bar.carries(this)) return 0f
-        lift = maxOf(lift, bar.coveredByRows(centre - half, centre + half, top, bottom, extra))
+        lift = maxOf(lift, bar.coveredByRows(centre - half, centre + half, top, bottom, extra, carried))
     }
     return lift
+}
+
+private fun Hud.carriedByRows(): Float {
+    val parent = anchorParent ?: return 0f
+    if (anchorChainContains(this)) return 0f
+    if (parent !is StatBarHud) return parent.carriedByRows()
+    val pointDown = (parent.anchorPointY(anchorPoint) - parent.y) / (parent.boxHeight * parent.frameScale)
+    return parent.raisedByRows() - parent.grownBy() * pointDown
 }
 
 private fun activeHotbar(): HotbarHud? = activeOf<HotbarHud>()
@@ -473,28 +481,14 @@ abstract class StatBarHud(
 
     override fun measuredHeight() = naturalHeight + stack()
 
-    protected open fun raisedByRows(): Float {
-        val grown = grownBy()
-        val own = if (grown > 0f) grown * pivotFractionY else 0f
-        val below = anchorParent as? StatBarHud ?: return own
-        val belowGrown = below.grownBy()
-        if (belowGrown <= 0f) return own
-        val share = when (anchorPoint) {
-            HudAnchor.TopLeft, HudAnchor.Top, HudAnchor.TopRight -> 1f
-            HudAnchor.Left, HudAnchor.Center, HudAnchor.Right -> 0.5f
-            else -> 0f
-        }
-        return own + belowGrown * (share - (1f - below.pivotFractionY))
-    }
+    internal open fun raisedByRows(): Float = grownBy() * pivotFractionY + carriedByRows()
 
-    private fun grownBy() = stack() * frameScale * elementScale
+    internal fun grownBy() = stack() * frameScale * elementScale
 
-    internal fun carries(text: VanillaHud) = text.anchorChainContains(this) && raisedByRows() > 0f
-
-    internal fun coveredByRows(left: Float, right: Float, textTop: Float, bottom: Float, backdropExtra: Float): Float {
+    internal fun coveredByRows(left: Float, right: Float, textTop: Float, bottom: Float, backdropExtra: Float, carried: Float): Float {
         if (quarterTurns != BOTTOM || !shouldDraw() || hudAccessor != null && !hasContent()) return 0f
         if (isDrawnAsVanilla || (anchorParent as? VanillaHud)?.isDrawnAsVanilla == true) return 0f
-        val raised = raisedByRows()
+        val raised = raisedByRows() - carried
         if (raised <= 0f) return 0f
         val barLeft = x
         if (barLeft >= right || barLeft + boxWidth * frameScale <= left) return 0f
