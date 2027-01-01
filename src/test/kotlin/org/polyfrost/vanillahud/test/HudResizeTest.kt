@@ -382,9 +382,9 @@ class HudResizeTest {
     private class SizedNameHud : HeldItemTooltipHud() {
         var size = 70f
         var savedSize: Float? = null
-        override val naturalWidth get() = size
-        override val previewWidth get() = savedSize ?: super.previewWidth
-        override val vanillaDrop get() = 0f
+        var drop = 0f
+        override val naturalWidth get() = if (previewing) savedSize ?: size else size
+        override val vanillaDrop get() = if (previewing) 0f else drop
     }
 
     private fun assertClears(name: VanillaHud, armor: VanillaHud) {
@@ -402,6 +402,8 @@ class HudResizeTest {
         ForceDefaultPosition.invalidate()
         VanillaHud.forgetProfileStateAll()
         screen(640, 360)
+        ForceDefaultPosition.tick()
+        ForceDefaultPosition.repair()
     }
 
     private fun inEditor(edit: () -> Unit) {
@@ -499,6 +501,31 @@ class HudResizeTest {
             name.size = 110f
             reloadProfile()
             assertEquals(emptyList<String>(), Files.readAllLines(list), "growing from $side")
+        }
+    }
+
+    @Test
+    fun `an item name is taken off the list whichever game mode the first world has`() {
+        for (anchored in listOf(true, false)) {
+            for (drop in listOf(0f, 14f)) {
+                StatRows.healthRowsOverride = null
+                screen(640, 360)
+                val huds = cluster()
+                val name = fresh(SizedNameHud())
+                ForceDefaultPosition.tick()
+                measured(huds + name)
+                if (!anchored) detach(name)
+                val list = listAsMoved(name)
+                ForceDefaultPosition.invalidate()
+                VanillaHud.forgetProfileStateAll()
+                name.drop = 14f
+                ForceDefaultPosition.tick()
+                name.drop = drop
+                measured(huds + name)
+                ForceDefaultPosition.tick()
+                ForceDefaultPosition.repair()
+                assertEquals(emptyList<String>(), Files.readAllLines(list), "anchored $anchored, $drop lower")
+            }
         }
     }
 

@@ -101,8 +101,6 @@ class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Cate
 
     override fun measuredWidth(): Float = fontWidth() - 1f
 
-    override val previewWidth get() = super.measuredWidth() - 1f
-
     private fun fontWidth(): Float {
         if (previewing) return super.measuredWidth()
         //? if > 1.8.9 {
@@ -758,8 +756,6 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
     override fun hasContent() = previewing || hudAccessor == null || hasLiveData()
 
     override fun measuredWidth(): Float = fontWidth() - 1f
-
-    override val previewWidth get() = super.measuredWidth() - 1f
 
     private fun fontWidth(): Float {
         if (previewing) return super.measuredWidth()

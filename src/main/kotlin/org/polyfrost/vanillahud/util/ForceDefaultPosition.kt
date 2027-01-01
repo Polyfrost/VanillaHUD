@@ -32,6 +32,8 @@ object ForceDefaultPosition {
 
     private var flushedAt: Long? = null
 
+    private var repairDue = true
+
     private val customized: Customized?
         get() {
             cache?.let { return it }
@@ -54,6 +56,7 @@ object ForceDefaultPosition {
         failedAt = null
         flushedAt = null
         forced.clear()
+        repairDue = true
     }
 
     @Synchronized
@@ -79,7 +82,7 @@ object ForceDefaultPosition {
         }
     }
 
-    internal fun unmarkCustomized(hud: VanillaHud) {
+    private fun unmarkCustomized(hud: VanillaHud) {
         unwritten.remove(hud.hudId)
         val state = customized ?: return
         if (state.ids.remove(hud.hudId)) write(state)
@@ -105,6 +108,7 @@ object ForceDefaultPosition {
         for (i in 0 until huds.size) {
             val hud = huds[i] as? VanillaHud ?: continue
             hud.restoreDefaultAnchor()
+            if (hud.resizing) continue
             val moved = hud.movedByUser
             hud.movedByUser = false
             if (hud.anchoredByHand || (moved && !hud.backAtDefault)) {
@@ -117,6 +121,18 @@ object ForceDefaultPosition {
         }
         // only now do all offsets match the current game mode
         for (i in 0 until huds.size) (huds[i] as? RotatableHud)?.releaseHangingBars()
+    }
+
+    @Synchronized
+    fun repair() {
+        if (!repairDue || HudManager.guiScreenWidth <= 0f) return
+        val ids = customized?.ids ?: return
+        val huds = HudManager.activeInstances
+        for (i in 0 until huds.size) {
+            val hud = huds[i] as? VanillaHud ?: continue
+            if (hud.hudId in ids && hud.inUsualPlace) unmarkCustomized(hud)
+        }
+        repairDue = false
     }
 
     private fun read(): Customized? = try {

@@ -267,7 +267,6 @@ abstract class VanillaHud(
     val pinned: Boolean
         get() = !movedByUser && (ForceDefaultPosition.customized(this) != true || matchesDefaultPosition(fallback = false))
 
-    // not called when OneConfig only writes the same place again
     override fun onUserMoved() {
         super.onUserMoved()
         noteUserMove()
@@ -279,11 +278,7 @@ abstract class VanillaHud(
         noteUserMove()
     }
 
-    override fun settlePin() {
-        val resized = resizePin != null
-        super.settlePin()
-        if (resized && resizePin == null) noteUserMove()
-    }
+    internal val resizing: Boolean get() = resizePin != null
 
     private fun noteUserMove() {
         if (!previewing()) return
@@ -434,19 +429,27 @@ abstract class VanillaHud(
     val backAtDefault: Boolean
         get() = !anchoredByHand && matchesDefaultPosition(fallback = false)
 
-    private val inUsualPlace: Boolean
+    internal val inUsualPlace: Boolean
+        get() = tree != null && positionSchemaReady && standsAsUsual && (isAnchored || defaultAnchorTarget?.stackStandsAsUsual != false)
+
+    private val stackStandsAsUsual: Boolean
+        get() = standsAsUsual && defaultAnchorTarget?.stackStandsAsUsual != false
+
+    private val standsAsUsual: Boolean
         get() {
             val target = defaultAnchorTarget
             if (isAnchored) return target != null && anchorParent === target && hangsAsUsual(target, 1f, slackY = 0.1f)
             val w = HudManager.guiScreenWidth.toInt()
             val h = HudManager.guiScreenHeight.toInt()
-            val savedWidth = if (layoutStyle.staticWidth) scaledWidth else scaledWidth + (previewWidth - width) * elementScale * effectiveScale
-            val usualX = scaledOriginX(w, h) + (scaledWidth - savedWidth) * anchorX
-            return abs(xForWidth(savedWidth) - usualX) < 1f && abs(y - scaledOriginY(w, h)) < 0.1f && target?.stackInUsualPlace != false
+            sizedAsSaved = true
+            try {
+                val scale = effectiveScale
+                return abs(xForWidth(layoutWidth * scale) - scaledOriginX(w, h)) < 1f &&
+                    abs(yForHeight(layoutHeight * scale) - scaledOriginY(w, h)) < 0.1f
+            } finally {
+                sizedAsSaved = false
+            }
         }
-
-    private val stackInUsualPlace: Boolean
-        get() = inUsualPlace && defaultAnchorTarget?.stackInUsualPlace != false
 
     /** the point of this HUD that sits on [defaultAnchorTargetPoint] of [defaultAnchorTarget] */
     protected open val defaultAnchorPoint: HudAnchor get() = HudAnchor.TopLeft
@@ -668,7 +671,6 @@ abstract class VanillaHud(
             }
             syncRenderedSize()
             if (screenSame && renderedW == seed.hudW && renderedH == seed.hudH) return
-            if (seed == null && inUsualPlace) ForceDefaultPosition.unmarkCustomized(this)
             val wasDefault = isAtDefaultPosition()
             captureDefaults()
             if (wasDefault) {
@@ -693,7 +695,9 @@ abstract class VanillaHud(
         seed = Seed(w, h, hudW, hudH, quarterTurns, growthAnchor, ForeignTransform.revision, origin)
     }
 
-    val previewing: Boolean get() = previewing() && HudManager.isPreviewing(this)
+    private var sizedAsSaved = false
+
+    val previewing: Boolean get() = sizedAsSaved || previewing() && HudManager.isPreviewing(this)
 
     val isDrawnAsVanilla: Boolean get() = !HudManager.isPreviewing(this) && VanillaHudApi.isDrawnAsVanilla(hudId)
 
@@ -931,9 +935,6 @@ abstract class VanillaHud(
         }
 
     protected open fun measuredWidth(): Float = textWidth { exampleText }
-
-    /** the content width the editor saved this HUD's place with */
-    protected open val previewWidth: Float get() = width
 
     protected open fun measuredHeight(): Float = naturalHeight
 
