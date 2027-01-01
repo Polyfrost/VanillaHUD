@@ -431,11 +431,10 @@ private fun BackdropHud.liftOverStatRows(): Float {
 private fun BackdropHud.liftOfTextAbove(text: VanillaHud): Float {
     if (text.previewing || isDrawnAsVanilla || !drawsText()) return 0f
     val lift = liftOverStatRows()
-    if (lift <= 0f || text.x >= screenRight || text.screenRight <= x) return 0f
+    if (lift <= 0f || text.x >= screenRight || text.screenRight <= x || text.y + text.boxHeight * text.frameScale > y + 1f) return 0f
     val backdrop = drawsVanillaBackdrop()
     val margin = if (backdrop) VANILLA_BACKDROP_MARGIN * elementScale * frameScale else 0f
     val gap = y - margin - text.backdropBottom(backdrop, text.y)
-    if (gap < -1f) return 0f
     return if (gap <= BackdropHud.GLYPH_HEIGHT * frameScale) lift else (lift - gap).coerceAtLeast(0f)
 }
 
