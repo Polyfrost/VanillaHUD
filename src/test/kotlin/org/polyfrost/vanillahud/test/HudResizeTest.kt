@@ -417,53 +417,70 @@ class HudResizeTest {
     }
 
     @Test
-    fun `an item name whose growth anchor was changed in the editor still goes up with the rows`() {
+    fun `text whose growth anchor was changed in the editor still goes up with the rows`() {
         for (anchored in listOf(true, false)) {
+            for (size in listOf(77f, 78f)) {
+                StatRows.healthRowsOverride = null
+                screen(640, 360)
+                val huds = cluster()
+                val name = fresh(SizedNameHud())
+                val bar = fresh(ActionBarHud())
+                ForceDefaultPosition.tick()
+                measured(huds + name + bar)
+                name.size = size
+                measured(huds + name + bar)
+                if (!anchored) {
+                    val x = name.x
+                    val y = name.y
+                    name.withSystemPosition {
+                        name.clearAnchor()
+                        name.x = x
+                        name.y = y
+                    }
+                }
+                inEditor {
+                    name.setGrowthAnchorKeepingPosition(HudAnchor.TopLeft)
+                    bar.setGrowthAnchorKeepingPosition(HudAnchor.TopLeft)
+                }
+                assertEquals(anchored, name.isAnchored)
+                assertEquals(false, ForceDefaultPosition.customized(name))
+                assertEquals(false, ForceDefaultPosition.customized(bar))
+                name.size = 120f
+                assertClears(name, huds[2])
+            }
+        }
+    }
+
+    @Test
+    fun `an item name listed as moved in its usual place is taken off the list when the profile loads`() {
+        val list = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
+        Files.createDirectories(list.parent)
+        for (size in listOf(77f, 78f)) {
             StatRows.healthRowsOverride = null
             screen(640, 360)
             val huds = cluster()
             val name = fresh(SizedNameHud())
             ForceDefaultPosition.tick()
             measured(huds + name)
-            val y = name.y
-            name.size = 77f
+            name.size = size
             measured(huds + name)
-            if (!anchored) placeByHand(name, (640f - name.boxWidth) / 2f, y)
-            inEditor { name.setGrowthAnchorKeepingPosition(HudAnchor.TopLeft) }
-            assertEquals(anchored, name.isAnchored)
-            assertEquals(false, ForceDefaultPosition.customized(name))
-            name.size = 120f
+            Files.write(list, listOf(name.hudId))
+            reloadProfile()
+            assertEquals(emptyList<String>(), Files.readAllLines(list), "$size wide")
             assertClears(name, huds[2])
         }
-    }
-
-    @Test
-    fun `an item name listed as moved in its usual place is taken off the list when the profile loads`() {
-        screen(640, 360)
-        val huds = cluster()
-        val name = fresh(SizedNameHud())
-        ForceDefaultPosition.tick()
-        measured(huds + name)
-        name.size = 77f
-        measured(huds + name)
-        val list = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
-        Files.createDirectories(list.parent)
-        Files.write(list, listOf(name.hudId))
-        reloadProfile()
-        assertEquals(emptyList<String>(), Files.readAllLines(list))
-        assertClears(name, huds[2])
     }
 
     @Test
     fun `an item name placed by hand next to its usual place stays there`() {
         screen(640, 360)
         val huds = cluster()
-        val name = fresh(HeldItemTooltipHud())
+        val name = fresh(SizedNameHud())
         ForceDefaultPosition.tick()
         measured(huds + name)
         val usualX = name.x
         val usualY = name.y
-        for ((x, y) in listOf(usualX + 1f to usualY, usualX to usualY - 1f, usualX to usualY + 20f)) {
+        for ((x, y) in listOf(usualX + 2f to usualY, usualX to usualY - 0.5f, usualX to usualY + 20f)) {
             StatRows.healthRowsOverride = null
             placeByHand(name, x, y)
             reloadProfile()

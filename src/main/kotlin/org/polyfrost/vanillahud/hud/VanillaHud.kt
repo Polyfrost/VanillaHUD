@@ -267,26 +267,13 @@ abstract class VanillaHud(
     val pinned: Boolean
         get() = !movedByUser && (ForceDefaultPosition.customized(this) != true || matchesDefaultPosition(fallback = false))
 
-    override fun updateRelativeX(absX: Float) {
-        super.updateRelativeX(absX)
-        noteUserMove()
-    }
-
-    override fun updateRelativeY(absY: Float) {
-        super.updateRelativeY(absY)
-        noteUserMove()
-    }
-
-    private fun noteUserMove() {
-        if (tree != null && !HudManager.isSystemPosition && previewing()) {
+    // not called when OneConfig only writes the same place again
+    override fun onUserMoved() {
+        super.onUserMoved()
+        if (previewing()) {
             movedByUser = true
             refreshDetection()
         }
-    }
-
-    // unlike the callbacks above, not called when OneConfig only writes the same place again
-    override fun onUserMoved() {
-        super.onUserMoved()
         if (anchorOnHold) anchorTargetId = ""
     }
 
@@ -431,14 +418,14 @@ abstract class VanillaHud(
         get() = isAnchored && anchorParent !== defaultAnchorTarget
 
     val backAtDefault: Boolean
-        get() = !anchoredByHand && (matchesDefaultPosition(fallback = false) || inUsualPlace)
+        get() = !anchoredByHand && matchesDefaultPosition(fallback = false)
 
     private val inUsualPlace: Boolean
         get() {
-            if (isAnchored) return defaultAnchorTarget?.let { hangsAsUsual(it, 0.5f) } == true
+            if (isAnchored) return defaultAnchorTarget?.let { anchorParent === it && hangsAsUsual(it, 1f, slackY = 0.1f) } == true
             val w = HudManager.guiScreenWidth.toInt()
             val h = HudManager.guiScreenHeight.toInt()
-            return abs(x - scaledOriginX(w, h)) < 0.5f && abs(y - scaledOriginY(w, h)) < 0.5f
+            return abs(x - scaledOriginX(w, h)) < 1f && abs(y - scaledOriginY(w, h)) < 0.1f
         }
 
     /** the point of this HUD that sits on [defaultAnchorTargetPoint] of [defaultAnchorTarget] */
@@ -493,7 +480,7 @@ abstract class VanillaHud(
     private val offItsPlace: Boolean get() = quarterTurns != 0 || homeAnchorTarget?.offItsPlace == true
 
     // whether this HUD hangs from target the way it does until the user moves it, which docking either doesn't change
-    private fun hangsAsUsual(target: VanillaHud, slack: Float): Boolean {
+    private fun hangsAsUsual(target: VanillaHud, slack: Float, slackY: Float = slack): Boolean {
         if (anchorPoint != defaultAnchorTargetPoint || selfAnchorPoint != defaultAnchorPoint) return false
         val w = HudManager.guiScreenWidth.toInt()
         val h = HudManager.guiScreenHeight.toInt()
@@ -505,7 +492,7 @@ abstract class VanillaHud(
             vanillaOriginY(w, h), unrotatedHeight, defaultAnchorPoint.fractionY(),
             target.vanillaOriginY(w, h), target.unrotatedHeight, defaultAnchorTargetPoint.fractionY(),
         )
-        return abs(anchorOffsetX - offsetX * appliedForeignScale) < slack && abs(anchorOffsetY - offsetY * appliedForeignScale) < slack
+        return abs(anchorOffsetX - offsetX * appliedForeignScale) < slack && abs(anchorOffsetY - offsetY * appliedForeignScale) < slackY
     }
 
     private inline fun forEachHanging(action: (VanillaHud) -> Unit) {
@@ -661,7 +648,7 @@ abstract class VanillaHud(
             }
             syncRenderedSize()
             if (screenSame && renderedW == seed.hudW && renderedH == seed.hudH) return
-            if (seed == null && backAtDefault) ForceDefaultPosition.unmarkCustomized(this)
+            if (seed == null && inUsualPlace) ForceDefaultPosition.unmarkCustomized(this)
             val wasDefault = isAtDefaultPosition()
             captureDefaults()
             if (wasDefault) {
