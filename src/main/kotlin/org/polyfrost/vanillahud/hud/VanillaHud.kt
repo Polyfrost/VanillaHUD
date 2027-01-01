@@ -681,7 +681,7 @@ abstract class VanillaHud(
 
     val isDrawnAsVanilla: Boolean get() = !HudManager.isPreviewing(this) && VanillaHudApi.isDrawnAsVanilla(hudId)
 
-    // HudManager.shouldDraw also skips empty HUDs, which breaks the tab list's Toggle mode
+    // HudManager.shouldDraw also skips empty HUDs, which would drop what other mods draw in the game's call
     fun shouldDraw(): Boolean = isDrawnAsVanilla || HudManager.passesVisibilityRules(this)
 
     open fun hasContent(): Boolean = true
