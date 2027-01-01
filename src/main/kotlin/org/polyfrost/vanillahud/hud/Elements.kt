@@ -91,11 +91,7 @@ class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Cate
     override val exampleText get() = previewMessage()
     *///?}
 
-    override fun boxLift(): Float {
-        if (previewing) return 0f
-        val name = activeOf<HeldItemTooltipHud>() ?: return liftOverStatRows()
-        return maxOf(liftOverStatRows(), name.liftOfTextAbove(this))
-    }
+    override fun boxLift(): Float = maxOf(liftOverStatRows(), activeOf<HeldItemTooltipHud>()?.liftOfTextAbove(this) ?: 0f)
 
     override fun hasContent() = previewing || hudAccessor == null || hasLiveData()
 
@@ -432,6 +428,17 @@ private fun BackdropHud.liftOverStatRows(): Float {
     return lift
 }
 
+private fun BackdropHud.liftOfTextAbove(text: VanillaHud): Float {
+    if (text.previewing || isDrawnAsVanilla || !drawsText()) return 0f
+    val lift = liftOverStatRows()
+    if (lift <= 0f || text.x >= screenRight || text.screenRight <= x) return 0f
+    val backdrop = drawsVanillaBackdrop()
+    val margin = if (backdrop) VANILLA_BACKDROP_MARGIN * elementScale * frameScale else 0f
+    val gap = y - margin - text.backdropBottom(backdrop, text.y)
+    if (gap < -1f) return 0f
+    return if (gap <= BackdropHud.GLYPH_HEIGHT * frameScale) lift else (lift - gap).coerceAtLeast(0f)
+}
+
 private fun Hud.carriedByRows(): Float {
     val parent = anchorParent ?: return 0f
     if (anchorChainContains(this)) return 0f
@@ -481,7 +488,7 @@ abstract class StatBarHud(
 
     override fun measuredHeight() = naturalHeight + stack()
 
-    internal open fun raisedByRows(): Float = grownBy() * pivotFractionY + carriedByRows()
+    internal open fun raisedByRows(): Float = yForHeight(scaledHeight - grownBy()) - y + carriedByRows()
 
     internal fun grownBy() = if (quarterTurns % 2 == 0) stack() * frameScale * elementScale else 0f
 
@@ -732,26 +739,13 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
     override val exampleText get() = previewItem().legacyHoverName
     *///?}
 
-    override fun boxLift(): Float = liftOverStatRows()
+    override fun boxLift(): Float = maxOf(liftOverStatRows(), activeOf<ActionBarHud>()?.liftOfTextAbove(this) ?: 0f)
 
-    //? if > 1.8.9 {
-    internal fun drawsName() = shouldDraw() && hasContent()
-    //?} else {
-    /*internal fun drawsName() = shouldDraw() && hasContent() && heldNamesOn()
+    //? if = 1.8.9 {
+    /*override fun drawsText() = super.drawsText() && heldNamesOn()
 
     private fun heldNamesOn() = previewing || try { mc.options.itemInHandTooltips } catch (_: Throwable) { true }
     *///?}
-
-    internal fun liftOfTextAbove(text: VanillaHud): Float {
-        if (isDrawnAsVanilla || !drawsName()) return 0f
-        val lift = liftOverStatRows()
-        if (lift <= 0f || text.x >= screenRight || text.screenRight <= x) return 0f
-        val backdrop = drawsVanillaBackdrop()
-        val margin = if (backdrop) VANILLA_BACKDROP_MARGIN * elementScale * frameScale else 0f
-        val gap = y - margin - text.backdropBottom(backdrop, text.y)
-        if (gap < -1f) return 0f
-        return if (gap <= GLYPH_HEIGHT * frameScale) lift else (lift - gap).coerceAtLeast(0f)
-    }
 
     override fun hasContent() = previewing || hudAccessor == null || hasLiveData()
 

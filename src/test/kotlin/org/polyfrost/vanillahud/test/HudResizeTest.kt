@@ -510,6 +510,55 @@ class HudResizeTest {
         }
     }
 
+    @Test
+    fun `an item name placed above the action bar stays above it over the rows`() {
+        screen(640, 360)
+        StatRows.healthRowsOverride = 1
+        val huds = cluster()
+        val name = fresh(SizedNameHud())
+        val bar = fresh(ActionBarHud())
+        val all = huds + name + bar
+        all.forEach(::settled)
+        measured(all)
+        for ((hud, y) in listOf(name to 292f, bar to 303f)) {
+            hud.cancelForceDefault()
+            hud.clearAnchor()
+            hud.movedByUser = true
+            hud.x = 320f - hud.boxWidth / 2f
+            hud.y = y
+        }
+        for (rows in 2..4) {
+            StatRows.healthRowsOverride = rows
+            measured(all)
+            assertTrue(name.y + name.boxHeight - name.boxLift() <= bar.y - bar.boxLift(), "$rows rows")
+        }
+    }
+
+    @Test
+    fun `an item name above hearts pushed up by the bottom of the screen goes up with them`() {
+        screen(640, 360)
+        StatRows.healthRowsOverride = 1
+        val huds = cluster()
+        val name = fresh(SizedNameHud())
+        val all = huds + name
+        val health = huds[1]
+        all.forEach(::settled)
+        measured(all)
+        for (hud in listOf(health, name)) {
+            hud.cancelForceDefault()
+            hud.clearAnchor()
+            hud.movedByUser = true
+            hud.x = 200f
+        }
+        health.growthAnchor = HudAnchor.Top
+        health.y = 351f
+        name.y = 351f - name.boxHeight
+        StatRows.healthRowsOverride = 2
+        measured(all)
+        assertTrue(health.y < 351f)
+        assertTrue(name.y + name.boxHeight - name.boxLift() <= health.y)
+    }
+
     private class NoItemNameHud : HeldItemTooltipHud() {
         override fun hasContent() = false
     }

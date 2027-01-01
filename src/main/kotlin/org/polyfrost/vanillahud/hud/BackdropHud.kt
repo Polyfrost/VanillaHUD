@@ -40,6 +40,8 @@ abstract class BackdropHud(
      */
     open val hugsGlyphs: Boolean get() = false
 
+    internal open fun drawsText() = shouldDraw() && hasContent()
+
     /** pads the right and bottom by [reach], how far the shadow falls past the letters in the element's own units */
     protected fun padForShadow(reach: Float) {
         padRight = reach
