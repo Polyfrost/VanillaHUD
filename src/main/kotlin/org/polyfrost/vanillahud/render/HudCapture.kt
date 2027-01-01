@@ -201,6 +201,7 @@ object HudCapture {
         var boxX = 0f
         var boxY = 0f
         var boxSize = 0L
+        var boxMoved = false
         var scale = 1f
         var frameX = 0f
         var frameY = 0f
@@ -208,6 +209,7 @@ object HudCapture {
         var shownY = 0f
         var shownScale = 1f
         var shownBoxSize = 0L
+        var shownBoxMoved = false
         var guiW = 0
         var guiH = 0
         var shownGuiW = 0
@@ -393,6 +395,7 @@ object HudCapture {
             l.shownY = l.frameY
             l.shownScale = l.scale
             l.shownBoxSize = l.boxSize
+            l.shownBoxMoved = l.boxMoved
             l.shownGuiW = l.guiW
             l.shownGuiH = l.guiH
             //? if >=1.21.11 {
@@ -564,6 +567,7 @@ object HudCapture {
         l.boxX = boxX
         l.boxY = boxY
         l.boxSize = boxSize
+        l.boxMoved = false
         l.scale = scale
         l.guiW = guiW
         l.guiH = guiH
@@ -581,6 +585,7 @@ object HudCapture {
         l.boxX = boxX
         l.boxY = boxY
         l.hud?.let { l.boxSize = VanillaHud.packSize(it.boxWidth, it.boxHeight) }
+        l.boxMoved = true
     }
 
     private var lastPose = Pose(0f, 0f, 0f, 0f, 0f, 0f)
@@ -1681,7 +1686,7 @@ object HudCapture {
 
     private fun replaysInPlace(layer: Layer, hud: VanillaHud): Boolean {
         if (layer.hud !== hud || HudManager.isPreviewing(hud)) return false
-        val resized = layer.shownBoxSize != layer.boxSize || layer.shownBoxSize != hud.shownSize
+        val resized = !layer.shownBoxMoved && (layer.shownBoxSize != layer.boxSize || layer.shownBoxSize != hud.shownSize)
         val composedBackground = hud.bgMerged || hud.showBackground && hud.hasBackground()
         return (resized && !composedBackground || hud is TitleLineHud && hud.anchorsToVanillaOrigin()) && hud.frameScale == layer.shownScale
     }
