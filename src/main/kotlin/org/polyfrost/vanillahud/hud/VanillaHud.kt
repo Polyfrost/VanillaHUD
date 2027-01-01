@@ -20,8 +20,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import org.polyfrost.compose.layout.PolyAlign
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.config.v1.annotations.Include
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.hud.v1.ExternalPlacement
 import org.polyfrost.oneconfig.api.hud.v1.Font
@@ -283,6 +285,7 @@ abstract class VanillaHud(
     private fun noteUserMove() {
         if (!previewing()) return
         movedByUser = true
+        listedByOldVersion = false
         refreshDetection()
     }
 
@@ -429,8 +432,17 @@ abstract class VanillaHud(
     val backAtDefault: Boolean
         get() = !anchoredByHand && matchesDefaultPosition(fallback = false)
 
-    internal val inUsualPlace: Boolean
-        get() = tree != null && positionSchemaReady && standsAsUsual && (isAnchored || defaultAnchorTarget?.stackStandsAsUsual != false)
+    @Include
+    var listedByOldVersion = false
+
+    internal fun leaveListIfUnmoved() {
+        val tree = tree
+        if (!listedByOldVersion || tree == null || !positionSchemaReady) return
+        if (HudManager.guiScreenWidth <= 0f || ForceDefaultPosition.customized(this) == null) return
+        listedByOldVersion = false
+        if (standsAsUsual && (isAnchored || defaultAnchorTarget?.stackStandsAsUsual != false)) ForceDefaultPosition.unmarkCustomized(this)
+        ConfigManager.active().save(tree)
+    }
 
     private val stackStandsAsUsual: Boolean
         get() = standsAsUsual && defaultAnchorTarget?.stackStandsAsUsual != false

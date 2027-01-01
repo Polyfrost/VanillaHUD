@@ -431,6 +431,7 @@ class HudResizeTest {
         val list = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
         Files.createDirectories(list.parent)
         Files.write(list, listOf(hud.hudId))
+        hud.listedByOldVersion = true
         return list
     }
 
@@ -540,6 +541,7 @@ class HudResizeTest {
         val y = name.y
         placeByHand(huds[0], 20f, 40f)
         placeByHand(name, x, y)
+        name.listedByOldVersion = true
         reloadProfile()
         ForceDefaultPosition.tick()
         measured(huds + name)
@@ -565,6 +567,7 @@ class HudResizeTest {
         }
         val x = name.x
         val y = name.y
+        name.listedByOldVersion = true
         reloadProfile()
         ForceDefaultPosition.tick()
         measured(huds + name)
@@ -585,6 +588,7 @@ class HudResizeTest {
         for ((x, y) in listOf(usualX + 2f to usualY, usualX to usualY - 0.5f, usualX to usualY + 20f)) {
             StatRows.healthRowsOverride = null
             placeByHand(name, x, y)
+            name.listedByOldVersion = true
             reloadProfile()
             ForceDefaultPosition.tick()
             StatRows.healthRowsOverride = 4
@@ -594,6 +598,29 @@ class HudResizeTest {
             assertEquals(y, name.y, 0.01f)
             assertEquals(0f, name.boxLift(), 0.01f, "at $x, $y")
         }
+    }
+
+    @Test
+    fun `an item name moved by half a pixel after the list was checked stays there`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(SizedNameHud())
+        ForceDefaultPosition.tick()
+        measured(huds + name)
+        listAsMoved(name)
+        reloadProfile()
+        ForceDefaultPosition.tick()
+        measured(huds + name)
+        assertEquals(false, ForceDefaultPosition.customized(name))
+        val x = name.x + 0.5f
+        val y = name.y
+        placeByHand(name, x, y)
+        reloadProfile()
+        ForceDefaultPosition.tick()
+        measured(huds + name)
+        assertEquals(true, ForceDefaultPosition.customized(name))
+        assertEquals(x, name.x, 0.01f)
+        assertEquals(y, name.y, 0.01f)
     }
 
     private class NoItemNameHud : HeldItemTooltipHud() {

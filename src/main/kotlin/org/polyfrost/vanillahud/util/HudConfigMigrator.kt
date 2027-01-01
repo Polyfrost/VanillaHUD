@@ -10,7 +10,7 @@ import kotlin.math.abs
 
 // HOPEFULLY fixes old hud configs
 object HudConfigMigrator {
-    private const val SCHEMA_VERSION = 20
+    private const val SCHEMA_VERSION = 21
 
     private const val CUSTOM_SCOREBOARD_FILE = "vanillahud-customscoreboard.json"
 
@@ -149,6 +149,7 @@ object HudConfigMigrator {
         if (from < 18) reseedStrandedBars(folder)
         if (from < 19) moveHotbarTextScale(folder)
         if (from < 20) flagHangingBars(folder)
+        if (from < 21) flagListedHuds(folder)
 
         writeStamp(ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION))
     }
@@ -472,6 +473,20 @@ object HudConfigMigrator {
                 writeObject(path, obj)
             } catch (_: Throwable) {
             }
+        }
+    }
+
+    internal fun flagListedHuds(folder: Path) {
+        try {
+            val source = ProfileStateFiles.source(folder, ProfileStateFiles.CUSTOMIZED)
+            if (!Files.isRegularFile(source)) return
+            for (id in Files.readAllLines(source)) {
+                val path = folder.resolve("huds").resolve(id.trim())
+                val obj = readObject(path) ?: continue
+                obj.addProperty("listedByOldVersion", true)
+                writeObject(path, obj)
+            }
+        } catch (_: Throwable) {
         }
     }
 
