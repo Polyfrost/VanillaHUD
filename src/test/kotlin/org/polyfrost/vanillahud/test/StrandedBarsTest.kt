@@ -44,21 +44,4 @@ class StrandedBarsTest {
         assertTrue("leftBarsHanging" in Files.readString(huds.resolve("vanillahud-hotbar.json")))
         assertFalse("leftBarsHanging" in Files.readString(huds.resolve("vanillahud-experience.json")))
     }
-
-    @Test
-    fun `only HUDs listed as moved are checked for standing in their usual place`() {
-        val folder = Files.createTempDirectory("vanillahud-listed")
-        val huds = Files.createDirectories(folder.resolve("huds"))
-        Files.writeString(huds.resolve("vanillahud-itemtooltip.json"), "{}")
-        Files.writeString(huds.resolve("vanillahud-actionbar.json"), "{}")
-        val customized = ProfileStateFiles.path(folder, ProfileStateFiles.CUSTOMIZED)
-        Files.createDirectories(customized.parent)
-        Files.write(customized, listOf("vanillahud-gone.json", "vanillahud-itemtooltip.json"))
-
-        HudConfigMigrator.flagListedHuds(folder)
-
-        assertTrue("listedByOldVersion" in Files.readString(huds.resolve("vanillahud-itemtooltip.json")))
-        assertFalse("listedByOldVersion" in Files.readString(huds.resolve("vanillahud-actionbar.json")))
-        assertFalse(Files.exists(huds.resolve("vanillahud-gone.json")))
-    }
 }

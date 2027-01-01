@@ -13,7 +13,6 @@ import org.polyfrost.oneconfig.api.event.v1.events.WorldEvent
 import java.util.function.Consumer
 import org.polyfrost.oneconfig.api.hud.v1.HudGroups
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
-import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import org.polyfrost.vanillahud.compat.HudElementCompat
 import org.polyfrost.vanillahud.hud.AirHud
 import org.polyfrost.vanillahud.hud.ArmorHud
@@ -81,7 +80,6 @@ object VanillaHUDClient : ClientModInitializer {
 
     private fun onTick() {
         ForceDefaultPosition.tick()
-        if (mc.level != null) ForceDefaultPosition.repair()
         VanillaHud.markRefreshDue()
         if (HudManager.isEditing) VanillaHud.refreshAll()
     }

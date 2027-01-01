@@ -20,10 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import org.polyfrost.compose.layout.PolyAlign
 import org.polyfrost.compose.render.PolyColor
-import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
-import org.polyfrost.oneconfig.api.config.v1.annotations.Include
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.hud.v1.ExternalPlacement
 import org.polyfrost.oneconfig.api.hud.v1.Font
@@ -269,24 +267,27 @@ abstract class VanillaHud(
     val pinned: Boolean
         get() = !movedByUser && (ForceDefaultPosition.customized(this) != true || matchesDefaultPosition(fallback = false))
 
-    override fun onUserMoved() {
-        super.onUserMoved()
-        noteUserMove()
-        if (anchorOnHold) anchorTargetId = ""
-    }
-
-    override fun pinCorner(pin: HudAnchor) {
-        super.pinCorner(pin)
+    override fun updateRelativeX(absX: Float) {
+        super.updateRelativeX(absX)
         noteUserMove()
     }
 
-    internal val resizing: Boolean get() = resizePin != null
+    override fun updateRelativeY(absY: Float) {
+        super.updateRelativeY(absY)
+        noteUserMove()
+    }
 
     private fun noteUserMove() {
-        if (!previewing()) return
-        movedByUser = true
-        listedByOldVersion = false
-        refreshDetection()
+        if (tree != null && !HudManager.isSystemPosition && previewing()) {
+            movedByUser = true
+            refreshDetection()
+        }
+    }
+
+    // unlike the callbacks above, not called when OneConfig only writes the same place again
+    override fun onUserMoved() {
+        super.onUserMoved()
+        if (anchorOnHold) anchorTargetId = ""
     }
 
     private fun ensureSection() {
@@ -432,37 +433,6 @@ abstract class VanillaHud(
     val backAtDefault: Boolean
         get() = !anchoredByHand && matchesDefaultPosition(fallback = false)
 
-    @Include
-    var listedByOldVersion = false
-
-    internal fun leaveListIfUnmoved() {
-        val tree = tree
-        if (!listedByOldVersion || tree == null || !positionSchemaReady) return
-        if (HudManager.guiScreenWidth <= 0f || ForceDefaultPosition.customized(this) == null) return
-        listedByOldVersion = false
-        if (standsAsUsual && (isAnchored || defaultAnchorTarget?.stackStandsAsUsual != false)) ForceDefaultPosition.unmarkCustomized(this)
-        ConfigManager.active().save(tree)
-    }
-
-    private val stackStandsAsUsual: Boolean
-        get() = standsAsUsual && defaultAnchorTarget?.stackStandsAsUsual != false
-
-    private val standsAsUsual: Boolean
-        get() {
-            val target = defaultAnchorTarget
-            if (isAnchored) return target != null && anchorParent === target && hangsAsUsual(target, 1f, slackY = 0.1f)
-            val w = HudManager.guiScreenWidth.toInt()
-            val h = HudManager.guiScreenHeight.toInt()
-            sizedAsSaved = true
-            try {
-                val scale = effectiveScale
-                return abs(xForWidth(layoutWidth * scale) - scaledOriginX(w, h)) < 1f &&
-                    abs(yForHeight(layoutHeight * scale) - scaledOriginY(w, h)) < 0.1f
-            } finally {
-                sizedAsSaved = false
-            }
-        }
-
     /** the point of this HUD that sits on [defaultAnchorTargetPoint] of [defaultAnchorTarget] */
     protected open val defaultAnchorPoint: HudAnchor get() = HudAnchor.TopLeft
 
@@ -515,20 +485,34 @@ abstract class VanillaHud(
     private val offItsPlace: Boolean get() = quarterTurns != 0 || homeAnchorTarget?.offItsPlace == true
 
     // whether this HUD hangs from target the way it does until the user moves it, which docking either doesn't change
-    private fun hangsAsUsual(target: VanillaHud, slack: Float, slackY: Float = slack): Boolean {
-        if (anchorPoint != defaultAnchorTargetPoint || selfAnchorPoint != defaultAnchorPoint) return false
+    private fun hangsAsUsual(target: VanillaHud, slack: Float): Boolean {
         val w = HudManager.guiScreenWidth.toInt()
         val h = HudManager.guiScreenHeight.toInt()
         val offsetX = ForeignTransform.anchorOffset(
             vanillaOriginX(w, h), unrotatedWidth, defaultAnchorPoint.fractionX(),
             target.vanillaOriginX(w, h), target.unrotatedWidth, defaultAnchorTargetPoint.fractionX(),
         )
+        return hangsAtUsualHeight(target, slack) && abs(anchorOffsetX - offsetX * appliedForeignScale) < slack
+    }
+
+    private fun hangsAtUsualHeight(target: VanillaHud, slack: Float): Boolean {
+        if (anchorPoint != defaultAnchorTargetPoint || selfAnchorPoint != defaultAnchorPoint) return false
+        val w = HudManager.guiScreenWidth.toInt()
+        val h = HudManager.guiScreenHeight.toInt()
         val offsetY = ForeignTransform.anchorOffset(
             vanillaOriginY(w, h), unrotatedHeight, defaultAnchorPoint.fractionY(),
             target.vanillaOriginY(w, h), target.unrotatedHeight, defaultAnchorTargetPoint.fractionY(),
         )
-        return abs(anchorOffsetX - offsetX * appliedForeignScale) < slack && abs(anchorOffsetY - offsetY * appliedForeignScale) < slackY
+        return abs(anchorOffsetY - offsetY * appliedForeignScale) < slack
     }
+
+    internal val atUsualHeight: Boolean
+        get() {
+            if (anchoredByHand) return false
+            if (pinned) return true
+            if (isAnchored) return defaultAnchorTarget?.let { hangsAtUsualHeight(it, 1f) } == true
+            return abs(y - scaledOriginY(HudManager.guiScreenWidth.toInt(), HudManager.guiScreenHeight.toInt())) < 1f
+        }
 
     private inline fun forEachHanging(action: (VanillaHud) -> Unit) {
         val huds = HudManager.activeInstances
@@ -707,9 +691,7 @@ abstract class VanillaHud(
         seed = Seed(w, h, hudW, hudH, quarterTurns, growthAnchor, ForeignTransform.revision, origin)
     }
 
-    private var sizedAsSaved = false
-
-    val previewing: Boolean get() = sizedAsSaved || previewing() && HudManager.isPreviewing(this)
+    val previewing: Boolean get() = previewing() && HudManager.isPreviewing(this)
 
     val isDrawnAsVanilla: Boolean get() = !HudManager.isPreviewing(this) && VanillaHudApi.isDrawnAsVanilla(hudId)
 

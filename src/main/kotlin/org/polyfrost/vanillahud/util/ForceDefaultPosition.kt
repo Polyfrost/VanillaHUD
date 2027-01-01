@@ -105,7 +105,6 @@ object ForceDefaultPosition {
         for (i in 0 until huds.size) {
             val hud = huds[i] as? VanillaHud ?: continue
             hud.restoreDefaultAnchor()
-            if (hud.resizing) continue
             val moved = hud.movedByUser
             hud.movedByUser = false
             if (hud.anchoredByHand || (moved && !hud.backAtDefault)) {
@@ -118,11 +117,6 @@ object ForceDefaultPosition {
         }
         // only now do all offsets match the current game mode
         for (i in 0 until huds.size) (huds[i] as? RotatableHud)?.releaseHangingBars()
-    }
-
-    fun repair() {
-        val huds = HudManager.activeInstances
-        for (i in 0 until huds.size) (huds[i] as? VanillaHud)?.leaveListIfUnmoved()
     }
 
     private fun read(): Customized? = try {

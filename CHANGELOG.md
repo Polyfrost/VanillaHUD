@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed errors flooding the log while the F3 profiler chart is open and the air bar is hidden on 1.21.1
 - Fixed hearts, armor, hunger, air, experience, and the item name leaving the screen when the hotbar is docked to the top, left, or right. They now stay in their usual place at the bottom
 - Fixed the Side option of the experience and status bars not moving them to that side of the screen
-- Fixed the item name and action bar staying behind extra heart rows after Edit HUD saved them in their usual place, for example by changing the growth anchor
+- Fixed the item name and action bar staying behind extra heart rows after Edit HUD moved them sideways or changed their growth anchor
 - Fixed item counts missing from the hotbar with text shadow off and Polydium installed
 - Fixed some server name tags showing only their background with Polydium installed
 - Fixed words changed by SkyHanni's Visual Words switching back to the originals with Polydium installed

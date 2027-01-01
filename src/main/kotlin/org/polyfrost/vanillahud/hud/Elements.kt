@@ -413,7 +413,7 @@ private fun VanillaHud.backdropBottom(backdrop: Boolean, top: Float): Float {
 
 private fun BackdropHud.liftOverStatRows(): Float {
     if (previewing || StatRows.healthRise(false) <= 0f && StatRows.mountRise() <= 0f) return 0f
-    if (!pinned || anchoredByHand) return 0f
+    if (!atUsualHeight) return 0f
     val backdrop = drawsVanillaBackdrop()
     // x and y resolve the whole anchor chain on every read
     val left = x

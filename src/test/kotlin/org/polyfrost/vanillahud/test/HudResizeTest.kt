@@ -13,7 +13,6 @@ import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.Section
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.internal.ui.hud.resetAllHudProperties
 import org.polyfrost.oneconfig.internal.ui.hud.resetHudPosition
 import org.polyfrost.vanillahud.api.VanillaHudApi
@@ -35,7 +34,6 @@ import org.polyfrost.vanillahud.render.HudTransform
 import org.polyfrost.vanillahud.util.ForceDefaultPosition
 import org.polyfrost.vanillahud.util.ProfileStateFiles
 import java.nio.file.Files
-import java.nio.file.Path
 import kotlin.math.ceil
 
 class HudResizeTest {
@@ -381,10 +379,8 @@ class HudResizeTest {
 
     private class SizedNameHud : HeldItemTooltipHud() {
         var size = 70f
-        var savedSize: Float? = null
-        var drop = 0f
-        override val naturalWidth get() = if (previewing) savedSize ?: size else size
-        override val vanillaDrop get() = if (previewing) 0f else drop
+        override val naturalWidth get() = size
+        override val vanillaDrop get() = 0f
     }
 
     private fun assertClears(name: VanillaHud, armor: VanillaHud) {
@@ -398,229 +394,58 @@ class HudResizeTest {
         }
     }
 
-    private fun reloadProfile() {
-        ForceDefaultPosition.invalidate()
-        VanillaHud.forgetProfileStateAll()
-        screen(640, 360)
-        ForceDefaultPosition.tick()
-        ForceDefaultPosition.repair()
-    }
-
-    private fun inEditor(edit: () -> Unit) {
-        HudManager.isConfigUiOpen = true
-        try {
-            edit()
-            ForceDefaultPosition.tick()
-        } finally {
-            HudManager.isConfigUiOpen = false
-        }
-    }
-
-    @OptIn(ExperimentalOneConfigUiApi::class)
-    private fun detach(hud: VanillaHud) {
-        val x = hud.x
-        val y = hud.y
-        hud.withSystemPosition {
-            hud.clearAnchor()
-            hud.x = x
-            hud.y = y
-        }
-    }
-
-    private fun listAsMoved(hud: VanillaHud): Path {
-        val list = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
-        Files.createDirectories(list.parent)
-        Files.write(list, listOf(hud.hudId))
-        hud.listedByOldVersion = true
-        return list
-    }
-
-    private fun placeByHand(hud: VanillaHud, x: Float, y: Float) = inEditor {
-        hud.clearAnchor()
-        hud.x = x
-        hud.y = y
-    }
-
     @Test
-    fun `text whose growth anchor was changed in the editor still goes up with the rows`() {
+    fun `an item name that grows from a picked edge goes up with the rows and keeps that edge`() {
         for (anchored in listOf(true, false)) {
-            for (size in listOf(77f, 78f)) {
+            for (side in listOf(HudAnchor.TopLeft, HudAnchor.TopRight)) {
                 StatRows.healthRowsOverride = null
                 screen(640, 360)
                 val huds = cluster()
                 val name = fresh(SizedNameHud())
-                val bar = fresh(ActionBarHud())
                 ForceDefaultPosition.tick()
-                measured(huds + name + bar)
-                name.size = size
-                measured(huds + name + bar)
-                if (!anchored) detach(name)
-                inEditor {
-                    name.setGrowthAnchorKeepingPosition(HudAnchor.TopLeft)
-                    bar.setGrowthAnchorKeepingPosition(HudAnchor.TopLeft)
+                measured(huds + name)
+                val x = name.x
+                val y = name.y
+                HudManager.isConfigUiOpen = true
+                try {
+                    if (!anchored) {
+                        name.clearAnchor()
+                        name.x = x
+                        name.y = y
+                    }
+                    name.setGrowthAnchorKeepingPosition(side)
+                    ForceDefaultPosition.tick()
+                } finally {
+                    HudManager.isConfigUiOpen = false
                 }
                 assertEquals(anchored, name.isAnchored)
-                assertEquals(false, ForceDefaultPosition.customized(name))
-                assertEquals(false, ForceDefaultPosition.customized(bar))
-                name.size = 120f
+                val left = name.x
+                val right = name.x + name.boxWidth
+                name.size = 110f
                 assertClears(name, huds[2])
+                assertEquals(y, name.y, 0.01f, "anchored $anchored, growing from $side")
+                if (anchored) continue
+                if (side == HudAnchor.TopLeft) assertEquals(left, name.x, 0.01f) else assertEquals(right, name.x + name.boxWidth, 0.01f)
             }
         }
     }
 
     @Test
-    fun `an item name listed as moved in its usual place is taken off the list when the profile loads`() {
-        for (size in listOf(77f, 78f)) {
-            StatRows.healthRowsOverride = null
-            screen(640, 360)
-            val huds = cluster()
-            val name = fresh(SizedNameHud())
-            ForceDefaultPosition.tick()
-            measured(huds + name)
-            name.size = size
-            measured(huds + name)
-            val list = listAsMoved(name)
-            reloadProfile()
-            assertEquals(emptyList<String>(), Files.readAllLines(list), "$size wide")
-            assertClears(name, huds[2])
-        }
-    }
-
-    @Test
-    fun `an item name saved by its side is taken off the list whatever its width is at the next start`() {
-        for (side in listOf(HudAnchor.TopLeft, HudAnchor.Top, HudAnchor.TopRight)) {
-            StatRows.healthRowsOverride = null
-            screen(640, 360)
-            val huds = cluster()
-            val name = fresh(SizedNameHud())
-            ForceDefaultPosition.tick()
-            measured(huds + name)
-            detach(name)
-            inEditor { name.setGrowthAnchorKeepingPosition(side) }
-            name.savedSize = name.width
-            val list = listAsMoved(name)
-            name.size = 110f
-            reloadProfile()
-            assertEquals(emptyList<String>(), Files.readAllLines(list), "growing from $side")
-        }
-    }
-
-    @Test
-    fun `an item name is taken off the list whichever game mode the first world has`() {
-        for (anchored in listOf(true, false)) {
-            for (drop in listOf(0f, 14f)) {
-                StatRows.healthRowsOverride = null
-                screen(640, 360)
-                val huds = cluster()
-                val name = fresh(SizedNameHud())
-                ForceDefaultPosition.tick()
-                measured(huds + name)
-                if (!anchored) detach(name)
-                val list = listAsMoved(name)
-                ForceDefaultPosition.invalidate()
-                VanillaHud.forgetProfileStateAll()
-                name.drop = 14f
-                ForceDefaultPosition.tick()
-                name.drop = drop
-                measured(huds + name)
-                ForceDefaultPosition.tick()
-                ForceDefaultPosition.repair()
-                assertEquals(emptyList<String>(), Files.readAllLines(list), "anchored $anchored, $drop lower")
-            }
-        }
-    }
-
-    @Test
-    fun `an item name left in vanilla's place while the hotbar moved stays there`() {
+    fun `an item name placed at another height stays put when the rows reach it`() {
         screen(640, 360)
         val huds = cluster()
-        val name = fresh(SizedNameHud())
-        ForceDefaultPosition.tick()
-        measured(huds + name)
-        val x = name.x + 0.5f
-        val y = name.y
-        placeByHand(huds[0], 20f, 40f)
-        placeByHand(name, x, y)
-        name.listedByOldVersion = true
-        reloadProfile()
-        ForceDefaultPosition.tick()
-        measured(huds + name)
-        assertEquals(true, ForceDefaultPosition.customized(name))
-        assertEquals(x, name.x, 0.01f)
-        assertEquals(y, name.y, 0.01f)
-    }
-
-    @Test
-    fun `a HUD resized by a corner keeps its place at the next start`() {
-        screen(640, 360)
-        val huds = cluster()
-        val name = fresh(SizedNameHud())
-        ForceDefaultPosition.tick()
-        measured(huds + name)
-        inEditor {
-            name.pinCorner(HudAnchor.TopLeft)
-            ForceDefaultPosition.tick()
-            name.customScale = 2f
-            measured(huds + name)
-            name.unpinCorner()
-            name.settlePin()
+        val name = fresh(HeldItemTooltipHud())
+        val all = huds + name
+        all.forEach(::settled)
+        name.cancelForceDefault()
+        name.clearAnchor()
+        name.movedByUser = true
+        StatRows.healthRowsOverride = 4
+        measured(all)
+        for (y in listOf(360f - 65f, 360f - 20f, 40f)) {
+            name.y = y
+            assertEquals(0f, name.boxLift(), 0.01f, "at $y")
         }
-        val x = name.x
-        val y = name.y
-        name.listedByOldVersion = true
-        reloadProfile()
-        ForceDefaultPosition.tick()
-        measured(huds + name)
-        assertEquals(true, ForceDefaultPosition.customized(name))
-        assertEquals(x, name.x, 0.01f)
-        assertEquals(y, name.y, 0.01f)
-    }
-
-    @Test
-    fun `an item name placed by hand next to its usual place stays there`() {
-        screen(640, 360)
-        val huds = cluster()
-        val name = fresh(SizedNameHud())
-        ForceDefaultPosition.tick()
-        measured(huds + name)
-        val usualX = name.x
-        val usualY = name.y
-        for ((x, y) in listOf(usualX + 2f to usualY, usualX to usualY - 0.5f, usualX to usualY + 20f)) {
-            StatRows.healthRowsOverride = null
-            placeByHand(name, x, y)
-            name.listedByOldVersion = true
-            reloadProfile()
-            ForceDefaultPosition.tick()
-            StatRows.healthRowsOverride = 4
-            measured(huds + name)
-            assertEquals(true, ForceDefaultPosition.customized(name), "at $x, $y")
-            assertEquals(x, name.x, 0.01f)
-            assertEquals(y, name.y, 0.01f)
-            assertEquals(0f, name.boxLift(), 0.01f, "at $x, $y")
-        }
-    }
-
-    @Test
-    fun `an item name moved by half a pixel after the list was checked stays there`() {
-        screen(640, 360)
-        val huds = cluster()
-        val name = fresh(SizedNameHud())
-        ForceDefaultPosition.tick()
-        measured(huds + name)
-        listAsMoved(name)
-        reloadProfile()
-        ForceDefaultPosition.tick()
-        measured(huds + name)
-        assertEquals(false, ForceDefaultPosition.customized(name))
-        val x = name.x + 0.5f
-        val y = name.y
-        placeByHand(name, x, y)
-        reloadProfile()
-        ForceDefaultPosition.tick()
-        measured(huds + name)
-        assertEquals(true, ForceDefaultPosition.customized(name))
-        assertEquals(x, name.x, 0.01f)
-        assertEquals(y, name.y, 0.01f)
     }
 
     private class NoItemNameHud : HeldItemTooltipHud() {
