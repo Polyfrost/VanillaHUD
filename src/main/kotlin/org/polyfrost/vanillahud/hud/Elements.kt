@@ -9,7 +9,6 @@ import net.minecraft.world.scores.Objective
 import net.minecraft.world.scores.PlayerTeam
 import net.minecraft.client.gui.components.PlayerTabOverlay
 //? if > 1.8.9 {
-import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.components.LerpingBossEvent
 import net.minecraft.tags.FluidTags
 import net.minecraft.world.effect.MobEffectInstance
@@ -22,14 +21,8 @@ import net.minecraft.client.gui.BossBar
 import net.minecraft.scoreboard.ScoreboardScore
 import org.polyfrost.vanillahud.compat.SoundFixCaptions
 import org.polyfrost.vanillahud.mixin.compat.soundfix.ISubtitleEntry
-import org.lwjgl.input.Keyboard
 *///?}
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import net.minecraft.world.item.ItemStack
-import org.polyfrost.compose.composables.NodeCanvas
-import org.polyfrost.compose.composables.PolyModifier
-import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.minecraft.mc.McHeadStyle
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -47,7 +40,6 @@ import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.HudSnapEdge
 import org.polyfrost.oneconfig.api.hud.v1.previewValue
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.utils.v1.dsl.mc
 import org.polyfrost.vanillahud.compat.OffWorldDemo
 import org.polyfrost.vanillahud.compat.PackXpColor
@@ -285,10 +277,36 @@ abstract class RotatableHud(hudId: String, title: String) : VanillaHud(hudId, ti
     @Switch(title = "Reverse Direction", description = "Reverse the order of the element's contents.")
     var reverseDirection = false
 
+    override fun addCallbacks(tree: Tree) {
+        super.addCallbacks(tree)
+        tree.getProp("side").addCallback {
+            if (quarterTurns != BOTTOM) {
+                // the bars above still hang from the box this had before it turned
+                measuredTurns = placedTurns
+                frameMinimumSize()
+                measuredTurns = null
+                leaveForSide()
+            }
+            false
+        }
+    }
+
+    // set by the migrator, earlier versions left the bars above hanging from a docked one
+    @Include
+    var leftBarsHanging = false
+
+    internal fun releaseHangingBars() {
+        if (!leftBarsHanging || HudManager.guiScreenWidth <= 0f) return
+        leftBarsHanging = false
+        leaveForSide(repair = true)
+    }
+
+    private var measuredTurns: Int? = null
+
     protected abstract val homeAnchorX: Float
     protected abstract val homeAnchorY: Float
 
-    override val quarterTurns get() = side.coerceIn(BOTTOM, RIGHT)
+    override val quarterTurns get() = measuredTurns ?: side.coerceIn(BOTTOM, RIGHT)
 
     override val mirrored: Boolean
         get() {
@@ -425,12 +443,6 @@ private inline fun <reified T : Hud> activeOf(): T? {
     return null
 }
 
-/** the active [T] this bar hangs from, unless either of them is rotated since a rotated bar docks to its own screen edge */
-private inline fun <reified T : RotatableHud> RotatableHud.dockedTo(): T? {
-    if (quarterTurns != RotatableHud.BOTTOM) return null
-    return activeOf<T>()?.takeIf { it.quarterTurns == RotatableHud.BOTTOM }
-}
-
 private fun statusBarsShown() = mc.gameMode?.canHurtPlayer() == true
 private fun experienceShown() = mc.gameMode?.hasExperience() == true
 
@@ -498,7 +510,7 @@ abstract class StatBarHud(
     override val homeAnchorY get() = 1f
 
     // the bottom corner on the side it sits hangs from the matching top corner of what is below it
-    abstract override val defaultAnchorTarget: VanillaHud?
+    abstract override val homeAnchorTarget: VanillaHud?
 
     override val defaultAnchorPoint get() = if (rightSide) HudAnchor.BottomRight else HudAnchor.BottomLeft
     override val defaultAnchorTargetPoint get() = if (rightSide) HudAnchor.TopRight else HudAnchor.TopLeft
@@ -522,7 +534,7 @@ class HealthHud : StatBarHud("vanillahud-health.json", "Health", StatBarHud.ALIG
     override fun rise() = StatRows.healthRise(previewing)
     override fun stack() = StatRows.healthRise(previewing)
 
-    override val defaultAnchorTarget: VanillaHud? get() = dockedTo<ExperienceBarHud>()
+    override val homeAnchorTarget: VanillaHud? get() = activeOf<ExperienceBarHud>()
 }
 
 class ArmorHud : StatBarHud("vanillahud-armor.json", "Armor", StatBarHud.ALIGN_LEFT, rightSide = false, aboveFirstRow = true) {
@@ -535,7 +547,7 @@ class ArmorHud : StatBarHud("vanillahud-armor.json", "Armor", StatBarHud.ALIGN_L
     override fun rise() = StatRows.healthRise(previewing)
     override fun stack() = 0f
 
-    override val defaultAnchorTarget: VanillaHud? get() = dockedTo<HealthHud>()
+    override val homeAnchorTarget: VanillaHud? get() = activeOf<HealthHud>()
 }
 
 /** Whether Hunger's slot is drawn: its food, or the mount's hearts that take its place. */
@@ -566,7 +578,7 @@ class HungerHud : StatBarHud("vanillahud-hunger.json", "Hunger", StatBarHud.ALIG
     //? if >=1.21.6
     override fun drawsPart(part: Int, asked: Boolean) = if (part == 0) asked else StatRows.mountRows() > 0
 
-    override val defaultAnchorTarget: VanillaHud? get() = dockedTo<ExperienceBarHud>()
+    override val homeAnchorTarget: VanillaHud? get() = activeOf<ExperienceBarHud>()
 }
 
 class AirHud : StatBarHud("vanillahud-air.json", "Air", StatBarHud.ALIGN_RIGHT, rightSide = true, aboveFirstRow = true) {
@@ -592,7 +604,7 @@ class AirHud : StatBarHud("vanillahud-air.json", "Air", StatBarHud.ALIGN_RIGHT, 
     *///?}
     override fun stack() = 0f
 
-    override val defaultAnchorTarget: VanillaHud? get() = dockedTo<HungerHud>()
+    override val homeAnchorTarget: VanillaHud? get() = activeOf<HungerHud>()
 }
 
 class ExperienceBarHud : RotatableHud("vanillahud-experience.json", "Experience Bar") {
@@ -622,7 +634,7 @@ class ExperienceBarHud : RotatableHud("vanillahud-experience.json", "Experience 
     override val homeAnchorX get() = 0.5f
     override val homeAnchorY get() = 1f
 
-    override val defaultAnchorTarget: VanillaHud? get() = dockedTo<HotbarHud>()
+    override val homeAnchorTarget: VanillaHud? get() = activeOf<HotbarHud>()
     override val defaultAnchorPoint get() = HudAnchor.Bottom
     override val defaultAnchorTargetPoint get() = HudAnchor.Top
 }
@@ -648,7 +660,7 @@ class ExperienceLevelHud : RotatableHud("vanillahud-experience-level.json", "Exp
     override val homeAnchorX get() = 0.5f
     override val homeAnchorY get() = 1f
 
-    override val defaultAnchorTarget: VanillaHud? get() = dockedTo<ExperienceBarHud>()
+    override val homeAnchorTarget: VanillaHud? get() = activeOf<ExperienceBarHud>()
     override val defaultAnchorPoint get() = HudAnchor.Bottom
     override val defaultAnchorTargetPoint get() = HudAnchor.Top
 }
@@ -678,12 +690,11 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
     override val anchorX get() = 0.5f
     override val anchorY get() = 1f
 
-    override val defaultAnchorTarget: VanillaHud?
-        get() = activeHotbar()?.takeIf { it.quarterTurns == RotatableHud.BOTTOM }
+    override val homeAnchorTarget: VanillaHud? get() = activeHotbar()
     override val defaultAnchorPoint get() = HudAnchor.Bottom
     override val defaultAnchorTargetPoint get() = HudAnchor.Top
 
-    private val vanillaDrop get() = if (previewing || statusBarsShown()) 0f else 14f
+    protected open val vanillaDrop get() = if (previewing || statusBarsShown()) 0f else 14f
 
     // how much of vanilla's creative drop anchorOffsetY already holds, saved with it so a restart doesn't add it again
     @Include
@@ -691,7 +702,11 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
 
     override fun restoreDefaultAnchor() {
         val drop = vanillaDrop
-        if (drop != appliedDrop && isAnchored && !anchoredByHand) anchorOffsetY += drop - appliedDrop
+        if (drop != appliedDrop) {
+            // the user's own anchor to a docked hotbar has nothing to do with where the game draws the name
+            if (hangsFromHome && (!anchoredByHand || activeHotbar()?.leftBarsHanging == true)) anchorOffsetY += drop - appliedDrop
+            else if (!isAnchored && pinned) queueForceDefault()
+        }
         appliedDrop = drop
         super.restoreDefaultAnchor()
     }
@@ -1244,7 +1259,6 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     }
 
     fun updateOpen(open: Boolean) {
-        if (!open && !isRendering()) renderedWidth = 0
         if (open == animOpen) return
         animOpen = open
         animFrom = clipFraction()
@@ -1252,7 +1266,15 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         animStart = System.currentTimeMillis()
     }
 
-    var renderedWidth = 0
+    private var vanillaWidth = 0
+    private var extraWidth = 0
+
+    fun onDrawn(width: Int): Boolean {
+        if (vanillaWidth == 0 || extraWidth == width - vanillaWidth) return false
+        extraWidth = width - vanillaWidth
+        forgetWidth()
+        return true
+    }
 
     fun resetOpen() {
         animOpen = false
@@ -1280,74 +1302,6 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     //override fun hasLiveData() = mc.connection?.onlinePlayers?.let { it.size > 1 || it.isNotEmpty() && !mc.isIntegratedServerRunning } == true
 
     override fun hasContent() = shouldShow()
-
-    /** the full preview would cover the other HUDs in the editor, so it only opens while held or selected */
-    val collapsed: Boolean
-        get() = HudManager.isEditorOpen && !HudManager.isSamplingVanilla && !moving && !isSelected(this) && !playerListKeyHeld()
-
-    private var moving = false
-
-    override fun onEditorDragStart() {
-        super.onEditorDragStart()
-        moving = true
-    }
-
-    override fun onEditorDragEnd() {
-        super.onEditorDragEnd()
-        moving = false
-    }
-
-    // the collapsed box shares the top centre with the boss bar, so it is drawn and hit-tested below it instead.
-    // The saved position is untouched: the editor only writes positions back from y for selected or dragged HUDs,
-    // which never collapse. Without the selection API a selected HUD can't be told apart, so nothing is shifted there
-    override var y: Float
-        get() = super.y + collapsedShift()
-        set(v) {
-            super.y = v
-        }
-
-    private fun collapsedShift(): Float {
-        if (selectionGetter == null || !collapsed) return 0f
-        val boss = Huds.bossBar
-        if (!boss.isVisible.value) return 0f
-        val top = super.y
-        val bossBottom = boss.y + boss.scaledHeight
-        val overlaps = boss.x < x + scaledWidth && x < boss.x + boss.scaledWidth && boss.y < top + scaledHeight && top < bossBottom
-        return if (overlaps) bossBottom - top else 0f
-    }
-
-    // the editor screen keeps key presses from reaching the key mapping, so the key is read from OneConfig's input state
-    //? if > 1.8.9 {
-    private fun playerListKeyHeld(): Boolean {
-        val name = mc.options.keyPlayerList.saveString()
-        return name.startsWith("key.keyboard.") && InputConstants.getKey(name).value in KeybindManager.heldKeys
-    }
-
-    private fun playerListKeyName(): String = mc.options.keyPlayerList.translatedKeyMessage.string
-    //?} else {
-    /*private fun playerListKeyHeld(): Boolean = mc.options.keyPlayerList.keyCode.let { it > 0 && Keyboard.isKeyDown(it) }
-
-    private fun playerListKeyName(): String = Keyboard.getKeyName(mc.options.keyPlayerList.keyCode) ?: "Tab"
-    *///?}
-
-    private fun placeholderText() = "Tab List (hold ${playerListKeyName()})"
-
-    @Composable
-    override fun Content() {
-        key(recompose) {
-            if (collapsed) {
-                val text = placeholderText()
-                val s = elementScale
-                val pad = PLACEHOLDER_PAD * s
-                NodeCanvas(PolyModifier.size(boxWidth, boxHeight)) { x, y, w, h ->
-                    renderer.rect(x, y, w, h, PLACEHOLDER_BG, 0f)
-                    mcText(text, x + contentOffsetX + pad, y + contentOffsetY + pad, -1, true, s)
-                }
-            } else {
-                HudCapture.Replay(this, boxWidth, boxHeight)
-            }
-        }
-    }
 
     fun foreignBounds(): TabListCompat.Bounds? {
         if (previewing) return null
@@ -1445,10 +1399,9 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         return if (previewing) editing(text) else text
     }
 
-    fun previewPlayers(live: List<PlayerInfo>): List<PlayerInfo> {
-        val limit = minOf(playerLimit, PREVIEW_PLAYER_LIMIT)
-        return previewValue("tabPlayers", { live.takeIf { hasLiveData() } }, null)?.take(limit) ?: TabListManager.previewInfo(limit)
-    }
+    fun previewPlayers(live: List<PlayerInfo>): List<PlayerInfo> =
+        previewValue("tabPlayers", { live.takeIf { hasLiveData() } }, null)?.take(PREVIEW_PLAYER_LIMIT)
+            ?: TabListManager.previewInfo(PREVIEW_PLAYER_LIMIT)
 
     //? if > 1.8.9 {
     fun previewHeader(live: Component?): Component = previewValue("tabHeader", { live }, null) ?: PREVIEW_HEADER
@@ -1521,7 +1474,6 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         h = mix(h, numberPing)
         h = mix(h, pingType)
         h = mix(h, showHeader)
-        h = mix(h, renderedWidth)
         h = mix(h, unsquashed)
         return mix(h, showFooter)
     }
@@ -1559,37 +1511,24 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         height += hfHeight
 
         // the background reaches a pixel past the text on each side but only one line above the rows
-        return maxOf(width + 2, renderedWidth).toFloat() to (height + 1).toFloat()
+        vanillaWidth = width + 2
+        return vanillaWidth.toFloat() to (height + 1).toFloat()
     }
 
     override fun measuredWidth(): Float = try {
-        if (collapsed) mc.font.width(placeholderText()) + PLACEHOLDER_PAD * 2f
-        else size()?.first ?: naturalWidth
+        size()?.let { it.first + extraWidth } ?: naturalWidth
     } catch (_: Throwable) {
         naturalWidth
     }
 
     override fun measuredHeight(): Float = try {
-        if (collapsed) mc.font.lineHeight + PLACEHOLDER_PAD * 2f
-        else size()?.second ?: naturalHeight
+        size()?.second ?: naturalHeight
     } catch (_: Throwable) {
         naturalHeight
     }
 
     private companion object {
-        const val PREVIEW_PLAYER_LIMIT = 20
-        const val PLACEHOLDER_PAD = 2f
-        val PLACEHOLDER_BG = 0x80000000.toInt()
-
-        // ponytail: reflection because VanillaHUD builds against OneConfig 1.9.3, call HudManager.editorSelection
-        // directly once deps.oneconfig is 1.9.5 or newer. Older OneConfig only opens the preview while Tab is held
-        private val selectionGetter = try {
-            HudManager::class.java.getMethod("getEditorSelection")
-        } catch (_: NoSuchMethodException) {
-            null
-        }
-
-        fun isSelected(hud: Hud): Boolean = (selectionGetter?.invoke(HudManager) as? Set<*>)?.any { it === hud } == true
+        const val PREVIEW_PLAYER_LIMIT = 5
 
         // Stable instances so the header/footer measure cache also hits while previewing.
         //? if > 1.8.9 {
@@ -1886,11 +1825,13 @@ class ClosedCaptionsHud : VanillaHud("vanillahud-closedcaptions.json", "Closed C
 
     //? if > 1.8.9 {
     private fun texts(): List<Component> {
+        if (OffWorldDemo.active()) return DemoData.captionRows.map { it.first }
         val overlay = hudAccessor?.subtitleOverlay ?: return emptyList()
         return overlay.audibleSubtitles.map { it.text }
     }
 
     private fun textsKey(): Long {
+        if (OffWorldDemo.active()) return 1L
         val subtitles = hudAccessor?.subtitleOverlay?.audibleSubtitles ?: return mix(0L, 0)
         var h = 0L
         for (subtitle in subtitles) h = mix(h, subtitle.text)
