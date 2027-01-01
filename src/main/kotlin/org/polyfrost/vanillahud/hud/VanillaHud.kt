@@ -500,22 +500,6 @@ abstract class VanillaHud(
         return abs(anchorOffsetX - offsetX * appliedForeignScale) < slack && abs(anchorOffsetY - offsetY * appliedForeignScale) < slack
     }
 
-    internal val atUsualHeight: Boolean
-        get() {
-            if (anchoredByHand) return false
-            if (pinned) return true
-            val w = HudManager.guiScreenWidth.toInt()
-            val h = HudManager.guiScreenHeight.toInt()
-            val shift = if (isAnchored) defaultAnchorTarget?.let { it.y - it.placedOriginY(w, h) } ?: 0f else 0f
-            val usualTop = placedOriginY(w, h) + shift
-            val usualBottom = usualTop + height * appliedForeignScale
-            val top = y
-            val textTop = top + contentOffsetY * frameScale
-            val textBottom = textTop + height * elementScale * frameScale
-            val bottom = top + boxHeight * frameScale
-            return usualTop in top - HEIGHT_SLACK..textTop + HEIGHT_SLACK || usualBottom in textBottom - HEIGHT_SLACK..bottom + HEIGHT_SLACK
-        }
-
     private inline fun forEachHanging(action: (VanillaHud) -> Unit) {
         val huds = HudManager.activeInstances
         for (i in 0 until huds.size) {
@@ -1038,8 +1022,6 @@ abstract class VanillaHud(
 
     companion object {
         private const val ATTRIBUTION_REUSE_MILLIS = 5000L
-
-        private const val HEIGHT_SLACK = 1.5f
 
         private var currentSchema: Int? = null
 

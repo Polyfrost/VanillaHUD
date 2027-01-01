@@ -413,7 +413,6 @@ private fun VanillaHud.backdropBottom(backdrop: Boolean, top: Float): Float {
 
 private fun BackdropHud.liftOverStatRows(): Float {
     if (previewing || StatRows.healthRise(false) <= 0f && StatRows.mountRise() <= 0f) return 0f
-    if (!atUsualHeight) return 0f
     val backdrop = drawsVanillaBackdrop()
     // x and y resolve the whole anchor chain on every read
     val left = x
@@ -427,6 +426,7 @@ private fun BackdropHud.liftOverStatRows(): Float {
     val huds = HudManager.activeInstances
     for (i in 0 until huds.size) {
         val bar = huds[i] as? StatBarHud ?: continue
+        if (bar.carries(this)) return 0f
         lift = maxOf(lift, bar.coveredByRows(centre - half, centre + half, top, bottom, extra))
     }
     return lift
@@ -474,16 +474,22 @@ abstract class StatBarHud(
     override fun measuredHeight() = naturalHeight + stack()
 
     protected open fun raisedByRows(): Float {
-        val below = anchorParent as? StatBarHud ?: return grownBy()
+        val grown = grownBy()
+        val own = if (grown > 0f) grown * pivotFractionY else 0f
+        val below = anchorParent as? StatBarHud ?: return own
+        val belowGrown = below.grownBy()
+        if (belowGrown <= 0f) return own
         val share = when (anchorPoint) {
             HudAnchor.TopLeft, HudAnchor.Top, HudAnchor.TopRight -> 1f
             HudAnchor.Left, HudAnchor.Center, HudAnchor.Right -> 0.5f
             else -> 0f
         }
-        return grownBy() + below.grownBy() * share
+        return own + belowGrown * (share - (1f - below.pivotFractionY))
     }
 
     private fun grownBy() = stack() * frameScale * elementScale
+
+    internal fun carries(text: VanillaHud) = text.anchorChainContains(this) && raisedByRows() > 0f
 
     internal fun coveredByRows(left: Float, right: Float, textTop: Float, bottom: Float, backdropExtra: Float): Float {
         if (quarterTurns != BOTTOM || !shouldDraw() || hudAccessor != null && !hasContent()) return 0f
@@ -493,7 +499,7 @@ abstract class StatBarHud(
         val barLeft = x
         if (barLeft >= right || barLeft + boxWidth * frameScale <= left) return 0f
         val top = y
-        if (textTop >= top + raised + naturalHeight * frameScale * elementScale) return 0f
+        if (textTop >= top + raised + naturalHeight / 2f * frameScale * elementScale) return 0f
         return (bottom + TEXT_GAP * frameScale - top).coerceIn(0f, raised + backdropExtra)
     }
 

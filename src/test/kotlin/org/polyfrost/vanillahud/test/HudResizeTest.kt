@@ -395,85 +395,45 @@ class HudResizeTest {
     }
 
     @Test
-    fun `an item name that grows from a picked edge goes up with the rows and keeps that edge`() {
-        for (anchored in listOf(true, false)) {
-            for (side in listOf(HudAnchor.TopLeft, HudAnchor.TopRight)) {
-                StatRows.healthRowsOverride = null
-                screen(640, 360)
-                val huds = cluster()
-                val name = fresh(SizedNameHud())
-                ForceDefaultPosition.tick()
-                measured(huds + name)
-                val x = name.x
-                val y = name.y
-                HudManager.isConfigUiOpen = true
-                try {
-                    if (!anchored) {
-                        name.clearAnchor()
-                        name.x = x
-                        name.y = y
-                    }
-                    name.setGrowthAnchorKeepingPosition(side)
-                    ForceDefaultPosition.tick()
-                } finally {
-                    HudManager.isConfigUiOpen = false
-                }
-                assertEquals(anchored, name.isAnchored)
-                val left = name.x
-                val right = name.x + name.boxWidth
-                name.size = 110f
-                assertClears(name, huds[2])
-                assertEquals(y, name.y, 0.01f, "anchored $anchored, growing from $side")
-                if (anchored) continue
-                if (side == HudAnchor.TopLeft) assertEquals(left, name.x, 0.01f) else assertEquals(right, name.x + name.boxWidth, 0.01f)
-            }
-        }
-    }
-
-    @Test
-    fun `an item name resized from a bottom corner still goes up with the rows`() {
-        for (anchored in listOf(true, false)) {
-            for (scale in listOf(0.75f, 1.5f)) {
-                StatRows.healthRowsOverride = null
-                screen(640, 360)
-                val huds = cluster()
-                val name = fresh(SizedNameHud())
-                ForceDefaultPosition.tick()
-                measured(huds + name)
-                val x = name.x
-                val y = name.y
-                HudManager.isConfigUiOpen = true
-                try {
-                    if (!anchored) {
-                        name.clearAnchor()
-                        name.x = x
-                        name.y = y
-                    }
-                    name.pinCorner(HudAnchor.TopLeft)
-                    name.customScale = scale
-                    measured(huds + name)
-                    name.unpinCorner()
-                    name.settlePin()
-                    ForceDefaultPosition.tick()
-                } finally {
-                    HudManager.isConfigUiOpen = false
-                }
-                if (scale < 1f) {
-                    assertClears(name, huds[2])
-                } else {
-                    StatRows.healthRowsOverride = 3
-                    measured(huds + name)
-                    assertTrue(name.boxLift() > 0f, "anchored $anchored")
-                }
-            }
-        }
-    }
-
-    @Test
-    fun `an item name placed at another height stays put when the rows reach it`() {
+    fun `an item name nobody moved goes up with the rows`() {
         screen(640, 360)
         val huds = cluster()
         val name = fresh(SizedNameHud())
+        ForceDefaultPosition.tick()
+        measured(huds + name)
+        ForceDefaultPosition.tick()
+        assertSame(huds[0], name.anchorParent)
+        assertClears(name, huds[2])
+    }
+
+    @Test
+    fun `an item name in its usual place goes up with the rows after the editor wrote its place again`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(SizedNameHud())
+        ForceDefaultPosition.tick()
+        measured(huds + name)
+        ForceDefaultPosition.tick()
+        val y = name.y
+        name.size = 77f
+        measured(huds + name)
+        HudManager.isConfigUiOpen = true
+        try {
+            name.setGrowthAnchorKeepingPosition(name.growthAnchor)
+            ForceDefaultPosition.tick()
+        } finally {
+            HudManager.isConfigUiOpen = false
+        }
+        assertEquals(true, ForceDefaultPosition.customized(name))
+        assertEquals(y, name.y, 0.01f)
+        assertClears(name, huds[2])
+    }
+
+    @Test
+    fun `an item name placed by hand only goes up when the rows would cover it`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(HeldItemTooltipHud())
         val all = huds + name
         all.forEach(::settled)
         name.cancelForceDefault()
@@ -481,10 +441,67 @@ class HudResizeTest {
         name.movedByUser = true
         StatRows.healthRowsOverride = 4
         measured(all)
-        for (y in listOf(360f - 65f, 360f - 20f, 40f)) {
-            name.y = y
-            assertEquals(0f, name.boxLift(), 0.01f, "at $y")
+        val armor = huds[2]
+
+        name.x = armor.x
+        for (up in listOf(54f, 57f, 59f, 62f, 65f)) {
+            name.y = 360f - up
+            assertTrue(name.y + name.boxHeight - name.boxLift() <= armor.y, "$up above the bottom")
         }
+        for ((x, y) in listOf(armor.x to 100f, armor.x to armor.y - name.boxHeight - 2f, 500f to 360f - 59f, armor.x to 360f - 20f)) {
+            name.x = x
+            name.y = y
+            assertEquals(0f, name.boxLift(), 0.01f, "at $x, $y")
+        }
+    }
+
+    @Test
+    fun `an item name right under hearts that grow down stays put`() {
+        for (scale in listOf(1f, 1.3f)) for ((y, section, pivot) in listOf(Triple(20f, Section.TopLeft, 0f), Triple(170f, Section.CenterLeft, 0.5f))) {
+            screen(640, 360)
+            val huds = cluster()
+            val name = fresh(HeldItemTooltipHud())
+            val all = huds + name
+            val health = huds[1]
+            all.forEach { it.customScale = scale }
+            all.forEach(::settled)
+            StatRows.healthRowsOverride = 1
+            measured(all)
+            for (hud in listOf(health, name)) {
+                hud.cancelForceDefault()
+                hud.clearAnchor()
+                hud.movedByUser = true
+            }
+            health.section = section
+            name.section = section
+            health.x = 200f
+            health.y = y
+            name.x = health.x
+            name.y = health.y + health.boxHeight * health.frameScale
+            for (rows in 2..4) {
+                StatRows.healthRowsOverride = rows
+                measured(all)
+                assertEquals(pivot, health.pivotFractionY, 0.01f)
+                assertEquals(0f, name.boxLift(), 0.01f, "$rows rows from y $y at scale $scale")
+            }
+        }
+    }
+
+    @Test
+    fun `an item name anchored to the hearts goes up with them only once`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(HeldItemTooltipHud())
+        val all = huds + name
+        all.forEach(::settled)
+        measured(all)
+        val health = huds[1]
+        name.anchorTo(health, HudAnchor.Top, HudAnchor.Bottom)
+        val gap = health.y - name.y
+        StatRows.healthRowsOverride = 4
+        measured(all)
+        assertEquals(gap, health.y - name.y, 0.01f)
+        assertEquals(0f, name.boxLift(), 0.01f)
     }
 
     private class NoItemNameHud : HeldItemTooltipHud() {
