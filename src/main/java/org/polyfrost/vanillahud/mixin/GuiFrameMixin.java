@@ -52,7 +52,7 @@ public class GuiFrameMixin {
     //? if <1.21.8 {
     /*@Inject(method = "renderChat", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;isChatFocused()Z"))
     private void vanillahud$deferredTextUnderChat(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
-        if (HudCapture.hasDeferredText && HudManager.getChatLayersSplit() && !HudManager.INSTANCE.isEditorOpen()) HudCapture.drawDeferredText(graphics, true);
+        if (HudCapture.deferredUnderChat && HudManager.getChatLayersSplit() && !HudManager.INSTANCE.isEditorOpen()) HudCapture.drawDeferredText(graphics, true);
     }
     *///?}
 }

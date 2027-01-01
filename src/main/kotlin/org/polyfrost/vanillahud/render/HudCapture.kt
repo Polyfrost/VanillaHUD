@@ -338,7 +338,10 @@ object HudCapture {
         active = null
         //? if >=1.21.11
         var iconsChanged = false
-        hasDeferredText = false
+        //? if > 1.8.9 && <1.21.8 {
+        /*deferredUnderChat = false
+        deferredOverChat = false
+        *///?}
         for (l in layers.values) {
             val hud = l.hud
             val previewing = hud?.previewing ?: false
@@ -375,7 +378,11 @@ object HudCapture {
                 p.asked = false
                 if (p.shownTexts.isNotEmpty()) deferred = true
             }
-            if (deferred) hasDeferredText = true
+            //? if > 1.8.9 && <1.21.8 {
+            /*if (deferred && hud != null) {
+                if (hud.drawsUnderChat) deferredUnderChat = true else deferredOverChat = true
+            }
+            *///?}
             // the replay only holds a slot for the text while there is some, so it's redrawn when that changes
             if (deferred != l.hasDeferredText) {
                 l.hasDeferredText = deferred
@@ -525,10 +532,6 @@ object HudCapture {
     @JvmStatic
     fun isCapturing(hud: VanillaHud) = open.any { it.layer === layers[hud.javaClass] }
 
-    /** lets callers skip building the text and the submit callback on the usual frame with nothing deferred */
-    @JvmField
-    var hasDeferredText = false
-
     @JvmStatic
     fun canDeferText() = active?.hud != null
 
@@ -556,7 +559,11 @@ object HudCapture {
         }
     }
     //?} elif > 1.8.9 {
-    /*private var drewUnderChat = false
+    /*/** whether a HUD under chat has text for [drawDeferredText] */
+    @JvmField
+    var deferredUnderChat = false
+    private var deferredOverChat = false
+    private var drewUnderChat = false
 
     /** draws the deferred text of the HUDs under chat, or later of all the ones that didn't get drawn there */
     @JvmStatic
@@ -564,12 +571,14 @@ object HudCapture {
         // OneConfig can cancel the game's whole HUD, which leaves the last captured text with nothing to sit on.
         // Gnetum also skips it between its passes, but the HUDs still draw then and need their text
         if (!underChat && !guiFramePending && !gnetum) return
-        val skipUnder = !underChat && drewUnderChat
+        val under = underChat || deferredUnderChat && !drewUnderChat
+        val over = !underChat && deferredOverChat
         drewUnderChat = underChat
+        if (!under && !over) return
         var drew = false
         for (l in layers.values) {
             val hud = l.hud ?: continue
-            if (!l.hasDeferredText || underChat && !hud.drawsUnderChat || skipUnder && hud.drawsUnderChat) continue
+            if (!l.hasDeferredText || !(if (hud.drawsUnderChat) under else over)) continue
             if (hud.isDrawnAsVanilla || !hud.isVisible.value) continue
             val parts = l.partList
             for (i in parts.indices) {
@@ -1702,6 +1711,7 @@ object HudCapture {
     /** draws what [hud] last recorded, read each frame so vanilla's animation needs no recomposition */
     // the hud sizes and backs this box itself, so callers have no modifier to pass
     @Suppress("ModifierMissing")
+    @OptIn(ExperimentalOneConfigUiApi::class)
     @Composable
     fun Replay(hud: VanillaHud, width: Float, height: Float) {
         val layer = remember(hud.javaClass) { layer(hud.javaClass) }
@@ -1715,9 +1725,13 @@ object HudCapture {
                     replay(ops, 0, ops.size) { op, n -> layer.icons.getOrNull(n)?.let { drawIcon(source, it, op, layer.shownScale) } }
                 }
                 // runs each time the HUD layer is submitted, so the game's own text lands right above this HUD.
-                // A menu's preview composes the same HUD in its own root, where text at its in-game spot would be stray
-                //? if >=1.21.8
-                if (layer.hasDeferredText && layer.hud === hud && root === hud.runtimeOrNull?.root) renderer.live { submitText(layer) }
+                // A menu's preview composes the same HUD in its own root, where text at its in-game spot would be stray.
+                // The editor fades a HUD that is off, which the game's text would skip
+                //? if >=1.21.8 {
+                if (layer.hasDeferredText && !hud.effectivelyHidden && !HudManager.isSuppressed(hud) && layer.hud === hud &&
+                    root === hud.runtimeOrNull?.root
+                ) renderer.live { submitText(layer) }
+                //?}
             }
         }
     }

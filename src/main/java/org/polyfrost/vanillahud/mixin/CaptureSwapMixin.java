@@ -127,8 +127,7 @@ public class CaptureSwapMixin {
 
     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;getOverlay()Lnet/minecraft/client/gui/screens/Overlay;", ordinal = 0))
     private void vanillahud$drawDeferredText(CallbackInfo ci, @Local GuiGraphicsExtractor graphics) {
-        if (Minecraft.getInstance().options.hideGui || !HudCapture.hasDeferredText) return;
-        HudCapture.drawDeferredText(graphics, false);
+        if (!Minecraft.getInstance().options.hideGui) HudCapture.drawDeferredText(graphics, false);
     }
 }
 *///?} else {
