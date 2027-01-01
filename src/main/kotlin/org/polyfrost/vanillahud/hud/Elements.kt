@@ -707,8 +707,13 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
             if (hangsFromHome && (!anchoredByHand || activeHotbar()?.leftBarsHanging == true)) anchorOffsetY += drop - appliedDrop
             else if (!isAnchored && pinned) queueForceDefault()
         }
-        appliedDrop = drop
+        if (anchorTargetId.isEmpty() || isAnchored || hangsFromHome) appliedDrop = drop
         super.restoreDefaultAnchor()
+    }
+
+    override fun holdDefaultAnchor(target: VanillaHud, screenWidth: Int, screenHeight: Int) {
+        super.holdDefaultAnchor(target, screenWidth, screenHeight)
+        appliedDrop = vanillaDrop
     }
 
     //? if > 1.8.9 {
@@ -1259,7 +1264,6 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
     }
 
     fun updateOpen(open: Boolean) {
-        if (!open && !isRendering()) renderedWidth = 0
         if (open == animOpen) return
         animOpen = open
         animFrom = clipFraction()
@@ -1267,7 +1271,15 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         animStart = System.currentTimeMillis()
     }
 
-    var renderedWidth = 0
+    private var vanillaWidth = 0
+    private var extraWidth = 0
+
+    fun onDrawn(width: Int): Boolean {
+        if (vanillaWidth == 0 || extraWidth == width - vanillaWidth) return false
+        extraWidth = width - vanillaWidth
+        forgetWidth()
+        return true
+    }
 
     fun resetOpen() {
         animOpen = false
@@ -1467,7 +1479,6 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         h = mix(h, numberPing)
         h = mix(h, pingType)
         h = mix(h, showHeader)
-        h = mix(h, renderedWidth)
         h = mix(h, unsquashed)
         return mix(h, showFooter)
     }
@@ -1505,11 +1516,12 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         height += hfHeight
 
         // the background reaches a pixel past the text on each side but only one line above the rows
-        return maxOf(width + 2, renderedWidth).toFloat() to (height + 1).toFloat()
+        vanillaWidth = width + 2
+        return vanillaWidth.toFloat() to (height + 1).toFloat()
     }
 
     override fun measuredWidth(): Float = try {
-        size()?.first ?: naturalWidth
+        size()?.let { it.first + extraWidth } ?: naturalWidth
     } catch (_: Throwable) {
         naturalWidth
     }
@@ -1818,11 +1830,13 @@ class ClosedCaptionsHud : VanillaHud("vanillahud-closedcaptions.json", "Closed C
 
     //? if > 1.8.9 {
     private fun texts(): List<Component> {
+        if (OffWorldDemo.active()) return DemoData.captionRows.map { it.first }
         val overlay = hudAccessor?.subtitleOverlay ?: return emptyList()
         return overlay.audibleSubtitles.map { it.text }
     }
 
     private fun textsKey(): Long {
+        if (OffWorldDemo.active()) return 1L
         val subtitles = hudAccessor?.subtitleOverlay?.audibleSubtitles ?: return mix(0L, 0)
         var h = 0L
         for (subtitle in subtitles) h = mix(h, subtitle.text)

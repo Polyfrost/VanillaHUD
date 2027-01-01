@@ -381,6 +381,12 @@ public abstract class DrawCaptureMixin {
         if (HudCapture.isActive() && HudCapture.texture(LegacyDrawContext.INSTANCE, x, y, w, h, u * s, v * s, (u + w) * s, (v + h) * s)) ci.cancel();
     }
 
+    @Inject(method = "drawTexture(FFIIII)V", at = @At("HEAD"), cancellable = true)
+    private void vanillahud$fractional(float x, float y, int u, int v, int w, int h, CallbackInfo ci) {
+        float s = 1f / 256f;
+        if (HudCapture.isActive() && HudCapture.texture(LegacyDrawContext.INSTANCE, x, y, w, h, u * s, v * s, (u + w) * s, (v + h) * s)) ci.cancel();
+    }
+
     @Inject(method = "drawTexture(IIFFIIFF)V", at = @At("HEAD"), cancellable = true)
     private static void vanillahud$sized(int x, int y, float u, float v, int w, int h, float texW, float texH, CallbackInfo ci) {
         if (HudCapture.isActive() && HudCapture.texture(LegacyDrawContext.INSTANCE, x, y, w, h, u / texW, v / texH, (u + w) / texW, (v + h) / texH)) ci.cancel();
