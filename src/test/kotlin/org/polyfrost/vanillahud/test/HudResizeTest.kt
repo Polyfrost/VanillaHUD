@@ -394,8 +394,30 @@ class HudResizeTest {
         }
     }
 
+    private fun reloadProfile() {
+        ForceDefaultPosition.invalidate()
+        VanillaHud.forgetProfileStateAll()
+        screen(640, 360)
+    }
+
+    private fun inEditor(edit: () -> Unit) {
+        HudManager.isConfigUiOpen = true
+        try {
+            edit()
+            ForceDefaultPosition.tick()
+        } finally {
+            HudManager.isConfigUiOpen = false
+        }
+    }
+
+    private fun placeByHand(hud: VanillaHud, x: Float, y: Float) = inEditor {
+        hud.clearAnchor()
+        hud.x = x
+        hud.y = y
+    }
+
     @Test
-    fun `an item name in its usual place goes up with the rows after the editor wrote its place again`() {
+    fun `an item name whose growth anchor was changed in the editor still goes up with the rows`() {
         for (anchored in listOf(true, false)) {
             StatRows.healthRowsOverride = null
             screen(640, 360)
@@ -403,44 +425,54 @@ class HudResizeTest {
             val name = fresh(SizedNameHud())
             ForceDefaultPosition.tick()
             measured(huds + name)
-            ForceDefaultPosition.tick()
             val y = name.y
             name.size = 77f
             measured(huds + name)
-            HudManager.isConfigUiOpen = true
-            try {
-                if (!anchored) {
-                    name.clearAnchor()
-                    name.x = (640f - name.boxWidth) / 2f
-                    name.y = y
-                }
-                name.setGrowthAnchorKeepingPosition(name.growthAnchor)
-                ForceDefaultPosition.tick()
-            } finally {
-                HudManager.isConfigUiOpen = false
-            }
+            if (!anchored) placeByHand(name, (640f - name.boxWidth) / 2f, y)
+            inEditor { name.setGrowthAnchorKeepingPosition(HudAnchor.TopLeft) }
             assertEquals(anchored, name.isAnchored)
-            assertEquals(true, ForceDefaultPosition.customized(name))
-            assertEquals(y, name.y, 0.01f)
+            assertEquals(false, ForceDefaultPosition.customized(name))
+            name.size = 120f
             assertClears(name, huds[2])
         }
     }
 
     @Test
-    fun `an item name placed by hand stays put when the rows reach it`() {
+    fun `an item name listed as moved in its usual place is taken off the list when the profile loads`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(SizedNameHud())
+        ForceDefaultPosition.tick()
+        measured(huds + name)
+        name.size = 77f
+        measured(huds + name)
+        val list = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
+        Files.createDirectories(list.parent)
+        Files.write(list, listOf(name.hudId))
+        reloadProfile()
+        assertEquals(emptyList<String>(), Files.readAllLines(list))
+        assertClears(name, huds[2])
+    }
+
+    @Test
+    fun `an item name placed by hand next to its usual place stays there`() {
         screen(640, 360)
         val huds = cluster()
         val name = fresh(HeldItemTooltipHud())
-        val all = huds + name
-        all.forEach(::settled)
-        name.cancelForceDefault()
-        name.clearAnchor()
-        name.movedByUser = true
-        StatRows.healthRowsOverride = 4
-        measured(all)
-        for ((x, y) in listOf(huds[1].x to 360f - 59f, name.x to 360f - 65f, name.x to 360f - 20f)) {
-            name.x = x
-            name.y = y
+        ForceDefaultPosition.tick()
+        measured(huds + name)
+        val usualX = name.x
+        val usualY = name.y
+        for ((x, y) in listOf(usualX + 1f to usualY, usualX to usualY - 1f, usualX to usualY + 20f)) {
+            StatRows.healthRowsOverride = null
+            placeByHand(name, x, y)
+            reloadProfile()
+            ForceDefaultPosition.tick()
+            StatRows.healthRowsOverride = 4
+            measured(huds + name)
+            assertEquals(true, ForceDefaultPosition.customized(name), "at $x, $y")
+            assertEquals(x, name.x, 0.01f)
+            assertEquals(y, name.y, 0.01f)
             assertEquals(0f, name.boxLift(), 0.01f, "at $x, $y")
         }
     }

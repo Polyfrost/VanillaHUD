@@ -431,7 +431,15 @@ abstract class VanillaHud(
         get() = isAnchored && anchorParent !== defaultAnchorTarget
 
     val backAtDefault: Boolean
-        get() = !anchoredByHand && matchesDefaultPosition(fallback = false)
+        get() = !anchoredByHand && (matchesDefaultPosition(fallback = false) || inUsualPlace)
+
+    private val inUsualPlace: Boolean
+        get() {
+            if (isAnchored) return defaultAnchorTarget?.let { hangsAsUsual(it, 0.5f) } == true
+            val w = HudManager.guiScreenWidth.toInt()
+            val h = HudManager.guiScreenHeight.toInt()
+            return abs(x - scaledOriginX(w, h)) < 0.5f && abs(y - scaledOriginY(w, h)) < 0.5f
+        }
 
     /** the point of this HUD that sits on [defaultAnchorTargetPoint] of [defaultAnchorTarget] */
     protected open val defaultAnchorPoint: HudAnchor get() = HudAnchor.TopLeft
@@ -499,17 +507,6 @@ abstract class VanillaHud(
         )
         return abs(anchorOffsetX - offsetX * appliedForeignScale) < slack && abs(anchorOffsetY - offsetY * appliedForeignScale) < slack
     }
-
-    // OneConfig also lists a HUD as moved when only its size or growth anchor was changed in the editor
-    internal val inUsualPlace: Boolean
-        get() {
-            if (anchoredByHand) return false
-            if (pinned) return true
-            if (isAnchored) return defaultAnchorTarget?.let { hangsAsUsual(it, 1f) } == true
-            val w = HudManager.guiScreenWidth.toInt()
-            val h = HudManager.guiScreenHeight.toInt()
-            return abs(x - scaledOriginX(w, h)) < 1f && abs(y - scaledOriginY(w, h)) < 1f
-        }
 
     private inline fun forEachHanging(action: (VanillaHud) -> Unit) {
         val huds = HudManager.activeInstances
@@ -664,6 +661,7 @@ abstract class VanillaHud(
             }
             syncRenderedSize()
             if (screenSame && renderedW == seed.hudW && renderedH == seed.hudH) return
+            if (seed == null && backAtDefault) ForceDefaultPosition.unmarkCustomized(this)
             val wasDefault = isAtDefaultPosition()
             captureDefaults()
             if (wasDefault) {
