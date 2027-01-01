@@ -83,7 +83,7 @@ object ScoreboardBackground {
                 *///?}
                 loaded = true
             }
-        } catch (t: Throwable) {
+        } catch (_: Throwable) {
             loaded = false
         }
         return loaded
@@ -92,8 +92,8 @@ object ScoreboardBackground {
 //?} else {
 /*import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiElement
-import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.client.render.texture.DynamicTexture
+import com.mojang.blaze3d.platform.GlStateManager
+import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.resources.Identifier
 import org.polyfrost.vanillahud.compat.GuiGraphicsExtractor
 import java.io.File
@@ -141,7 +141,7 @@ object ScoreboardBackground {
             texHeight = image.height
             Minecraft.getInstance().textureManager.register(TEXTURE_ID, DynamicTexture(image))
             loaded = true
-        } catch (t: Throwable) {
+        } catch (_: Throwable) {
             loaded = false
         }
         return loaded

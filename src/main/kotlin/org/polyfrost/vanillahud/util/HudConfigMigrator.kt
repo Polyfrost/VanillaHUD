@@ -10,7 +10,7 @@ import kotlin.math.abs
 
 // HOPEFULLY fixes old hud configs
 object HudConfigMigrator {
-    private const val SCHEMA_VERSION = 18
+    private const val SCHEMA_VERSION = 20
 
     private const val CUSTOM_SCOREBOARD_FILE = "vanillahud-customscoreboard.json"
 
@@ -147,6 +147,8 @@ object HudConfigMigrator {
         if (from < 15) rescaleTitlePadding(folder)
         if (from in 9..16) restoreHotbarShadow(folder)
         if (from < 18) reseedStrandedBars(folder)
+        if (from < 19) moveHotbarTextScale(folder)
+        if (from < 20) flagHangingBars(folder)
 
         writeStamp(ProfileStateFiles.path(folder, ProfileStateFiles.MIGRATION))
     }
@@ -310,18 +312,21 @@ object HudConfigMigrator {
                 if (file == "vanillahud-title.json") obj.addProperty("textScale", float("titleScale", 4f))
                 if (file == "vanillahud-subtitle.json") obj.addProperty("textScale", float("subtitleScale", 2f))
             }
+
             "vanillahud-scoreboard.json" -> {
                 obj.addProperty("showBackground", true)
                 obj.addProperty("bgColor", color("backgroundColor", 0x4C000000))
                 obj.addProperty("bgRadius", radius)
                 obj.addProperty("showShadow", shadow(0))
             }
+
             TAB_FILE -> {
                 obj.addProperty("showBackground", true)
                 obj.addProperty("bgColor", color("bodyBgColor", 0x80000000.toInt()))
                 obj.addProperty("bgRadius", radius)
                 obj.addProperty("showShadow", shadow(1))
             }
+
             "vanillahud-closedcaptions.json" -> {
                 obj.addProperty("showBackground", true)
                 obj.addProperty("bgColor", color("captionBgColor", 0xCC000000.toInt()))
@@ -329,6 +334,7 @@ object HudConfigMigrator {
                 obj.addProperty("bgRadius", 0f)
                 obj.addProperty("showShadow", shadow(1))
             }
+
             else -> {
                 obj.addProperty("showBackground", false)
                 obj.addProperty("bgRadius", 0f)
@@ -451,6 +457,36 @@ object HudConfigMigrator {
                 continue
             }
             unmarkCustomized(folder, file)
+        }
+    }
+
+    // the bars above a docked one stayed attached to it, which it can only change once it is loaded
+    internal fun flagHangingBars(folder: Path) {
+        val hudsDir = folder.resolve("huds")
+        for (file in SPLIT_FROM_HOTBAR.keys + HOTBAR_FILE) {
+            val path = hudsDir.resolve(file)
+            try {
+                val obj = readObject(path) ?: continue
+                if ((obj.get("side")?.asInt ?: 0) == 0) continue
+                obj.addProperty("leftBarsHanging", true)
+                writeObject(path, obj)
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
+    private fun moveHotbarTextScale(folder: Path) {
+        val path = folder.resolve("huds").resolve(HOTBAR_FILE)
+        try {
+            val obj = readObject(path) ?: return
+            fun float(key: String) = obj.get(key)?.takeIf { it.isJsonPrimitive }?.asFloat
+            val scale = float("textScale") ?: return
+            if (scale <= 0f || scale == 1f) return
+            obj.addProperty("customScale", (float("customScale") ?: 1f) * scale)
+            for (key in listOf("staticW", "staticH", "bgRadius", "borderSize")) float(key)?.let { obj.addProperty(key, it / scale) }
+            obj.addProperty("textScale", 1f)
+            writeObject(path, obj)
+        } catch (_: Throwable) {
         }
     }
 

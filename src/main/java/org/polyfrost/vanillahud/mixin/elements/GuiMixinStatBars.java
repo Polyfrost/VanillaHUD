@@ -1,11 +1,10 @@
 package org.polyfrost.vanillahud.mixin.elements;
 
+//? if > 1.8.9 {
 import org.spongepowered.asm.mixin.Mixin;
 
-//? if > 1.8.9 {
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.Minecraft;
-import org.polyfrost.vanillahud.mixin.access.IWindow;
 import org.polyfrost.vanillahud.render.HudTransform;
 import org.polyfrost.vanillahud.hud.StatBarHud;
 import org.polyfrost.vanillahud.hud.Huds;
@@ -13,56 +12,55 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-//?}
 
 //? if >=26.2 {
 import net.minecraft.client.gui.Hud;
-//?} elif > 1.8.9 {
+//?} else {
 /*import net.minecraft.client.gui.Gui;
-*///?} else {
-/*import net.minecraft.client.gui.GameGui;
 *///?}
 
 //? if >=26.2 {
 @Mixin(Hud.class)
-//?} elif > 1.8.9 {
+//?} else {
 /*@Mixin(Gui.class)
-*///?} else {
-/*@Mixin(GameGui.class)
 *///?}
 public class GuiMixinStatBars {
-    //? if > 1.8.9 {
     //? if >=26.4 {
+    @Unique
     private static final String BLIT = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
+    @Unique
     private static final int X = 2;
     //?} elif >=1.21.6 {
-    /*private static final String BLIT = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
+    /*@Unique
+    private static final String BLIT = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
+    @Unique
     private static final int X = 2;
     *///?} else {
-    /*private static final String BLIT = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/resources/Identifier;IIII)V";
+    /*@Unique
+    private static final String BLIT = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/resources/Identifier;IIII)V";
+    @Unique
     private static final int X = 1;
     *///?}
 
+    //? if >=1.21.8 {
     @Unique
-    private static final String VANILLAHUD$GRAPHICS =
-            //? if >=26 {
-            "Lnet/minecraft/client/gui/GuiGraphicsExtractor;";
-            //?} else
-            /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;";*/
+    private static final String VANILLAHUD$GUI_WIDTH = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;guiWidth()I";
     @Unique
-    private static final String VANILLAHUD$GUI_WIDTH = VANILLAHUD$GRAPHICS + "guiWidth()I";
-    @Unique
-    private static final String VANILLAHUD$GUI_HEIGHT = VANILLAHUD$GRAPHICS + "guiHeight()I";
+    private static final String VANILLAHUD$GUI_HEIGHT = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;guiHeight()I";
+    //?}
 
+    @Unique
     private static int vanillahud$centre() {
         return Minecraft.getInstance().getWindow().getGuiScaledWidth() / 2;
     }
 
+    @Unique
     private static int vanillahud$left(int x, StatBarHud hud) {
         if (hud.isDrawnAsVanilla() || hud.getFillSide() == StatBarHud.ALIGN_LEFT) return x;
         return 2 * (vanillahud$centre() - 91) + 72 - x;
     }
 
+    @Unique
     private static int vanillahud$right(int x, StatBarHud hud) {
         if (hud.isDrawnAsVanilla() || hud.getFillSide() == StatBarHud.ALIGN_RIGHT) return x;
         return 2 * (vanillahud$centre() + 91) - 90 - x;
@@ -79,7 +77,7 @@ public class GuiMixinStatBars {
             at = @At(value = "INVOKE", target = VANILLAHUD$GUI_WIDTH)
     )
     private int vanillahud$barsWidth(int original) {
-        return HudTransform.placesStatBars() ? ((IWindow) (Object) Minecraft.getInstance().getWindow()).realWidth() : original;
+        return HudTransform.placesStatBars() ? Minecraft.getInstance().getWindow().guiScaledWidth : original;
     }
 
     @ModifyExpressionValue(
@@ -92,7 +90,7 @@ public class GuiMixinStatBars {
             at = @At(value = "INVOKE", target = VANILLAHUD$GUI_HEIGHT)
     )
     private int vanillahud$barsHeight(int original) {
-        return HudTransform.placesStatBars() ? ((IWindow) (Object) Minecraft.getInstance().getWindow()).realHeight() : original;
+        return HudTransform.placesStatBars() ? Minecraft.getInstance().getWindow().guiScaledHeight : original;
     }
     //?}
 
@@ -152,5 +150,5 @@ public class GuiMixinStatBars {
     private int vanillahud$mountX(int x) {
         return vanillahud$right(x, Huds.INSTANCE.getHunger());
     }
-    //?}
 }
+//?}

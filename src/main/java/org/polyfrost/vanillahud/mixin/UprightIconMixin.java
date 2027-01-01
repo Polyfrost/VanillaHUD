@@ -77,14 +77,14 @@ public class UprightIconMixin {
     *///?}
 }
 //?} else {
-/*// 1.8.9 blits every HUD sprite through GameGui.drawTexture and draws all the status bars in
+/*// 1.8.9 blits every HUD sprite through Gui.drawTexture and draws all the status bars in
 // renderStatusBars, so each bar's icons are told apart by their row in icons.png and given
 // the transform of their own element. Argentum batches these blits and draws them later,
 // losing any GL rotation around them, so rotated icons are turned upright in LegacyIconBatch.
 // While a capture runs, icons skip Argentum's batch so the capture hook on drawTexture records them.
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.minecraft.client.gui.GameGui;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiElement;
 import net.minecraft.client.render.Window;
 import org.polyfrost.vanillahud.compat.LegacyDrawContext;
@@ -98,11 +98,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(GameGui.class)
+@Mixin(Gui.class)
 public abstract class UprightIconMixin extends GuiElement {
     @WrapOperation(method = "renderStatusBars", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GameGui;drawTexture(IIIIII)V"))
-    private void vanillahud$statusIcon(GameGui self, int x, int y, int u, int v, int width, int height,
+            target = "Lnet/minecraft/client/gui/Gui;drawTexture(IIIIII)V"))
+    private void vanillahud$statusIcon(Gui self, int x, int y, int u, int v, int width, int height,
                                        Operation<Void> original) {
         VanillaHud hud;
         if (v == 18) hud = Huds.INSTANCE.getAir();
@@ -136,8 +136,8 @@ public abstract class UprightIconMixin extends GuiElement {
     }
 
     @WrapOperation(method = {"renderHotbar", "renderXpBar", "renderJumpBar"}, at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GameGui;drawTexture(IIIIII)V"))
-    private void vanillahud$mirrorQuad(GameGui self, int x, int y, int u, int v, int width, int height,
+            target = "Lnet/minecraft/client/gui/Gui;drawTexture(IIIIII)V"))
+    private void vanillahud$mirrorQuad(Gui self, int x, int y, int u, int v, int width, int height,
                                        Operation<Void> original) {
         original.call(self, x, y + HudTransform.mirrorShift(y, y + height), u, v, width, height);
     }

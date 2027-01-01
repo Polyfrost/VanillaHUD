@@ -1,5 +1,6 @@
 package org.polyfrost.vanillahud.mixin.elements;
 
+//? if > 1.8.9 {
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import org.polyfrost.vanillahud.hud.Huds;
 import org.polyfrost.vanillahud.hud.HungerHud;
@@ -11,32 +12,30 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //?}
 
-//? if <1.21.6 && >1.8.9 {
+//? if <1.21.6 {
 /*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.player.Player;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.polyfrost.vanillahud.render.HudTransform;
 *///?}
 
 //? if >=26.2 {
 import net.minecraft.client.gui.Hud;
-//?} elif > 1.8.9 {
+//?} else {
 /*import net.minecraft.client.gui.Gui;
-*///?} else {
-/*import net.minecraft.client.gui.GameGui;
 *///?}
 
 //? if >=26.2 {
 @Mixin(Hud.class)
-//?} elif > 1.8.9 {
+//?} else {
 /*@Mixin(Gui.class)
-*///?} else {
-/*@Mixin(GameGui.class)
 *///?}
 public class GuiMixinHunger {
-    //? if <1.21.6 && >1.8.9 {
-    /*@WrapMethod(method = "renderFood")
+    //? if <1.21.6 {
+    /*@AllowInjector.OriginalCall(reason = "AppleSkin draws the exhaustion bar at HEAD, which has to hide with the hunger bar")
+    @WrapMethod(method = "renderFood")
     private void vanillahud$hunger(
             GuiGraphicsExtractor graphics, Player player, int yLineBase, int xRight, Operation<Void> original) {
         if (!Huds.INSTANCE.getHunger().shouldDraw()) return;
@@ -49,7 +48,6 @@ public class GuiMixinHunger {
 
     // 1.8.9 shakes the food icons from inside renderStatusBars, where the call cannot be told
     // apart from the heart jitter, so the toggle has no hook there yet
-    //? if > 1.8.9 {
     @ModifyExpressionValue(
             //? if < 26 {
             /*method = "renderFood",
@@ -62,7 +60,6 @@ public class GuiMixinHunger {
         HungerHud hud = Huds.INSTANCE.getHunger();
         return hud.isDrawnAsVanilla() || hud.getAnimation() ? original : 1;
     }
-    //?}
 
     //? if >=1.21.6 {
     @Inject(
@@ -86,3 +83,4 @@ public class GuiMixinHunger {
     }
     //?}
 }
+//?}
