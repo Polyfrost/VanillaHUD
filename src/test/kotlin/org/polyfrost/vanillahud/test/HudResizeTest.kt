@@ -644,6 +644,7 @@ class HudResizeTest {
 
     private class GrowingHud : VanillaHud("vanillahud-growing.json", "Growing", Hud.Category.INFO) {
         var contentWidth = 60f
+        override val composeBackground get() = true
         override val naturalWidth get() = contentWidth
         override val naturalHeight get() = 8f
         override fun measuredWidth() = contentWidth
@@ -663,23 +664,25 @@ class HudResizeTest {
             HudCapture.end()
         }
 
-        fun nextFrame(paintsFirst: Boolean, width: Float) {
-            if (paintsFirst) record()
+        fun nextFrame(width: Float, expected: Boolean, message: String) {
             hud.contentWidth = width
             HudCapture.endFrame()
             HudCapture.swapBeforePrepare()
-            if (!paintsFirst) hud.update()
+            hud.update()
+            assertEquals(expected, HudCapture.replaysInPlace(hud), "$message, painted before the new draws are recorded")
             VanillaHud.refreshAll()
-            if (paintsFirst) hud.update() else record()
+            record()
+            assertEquals(expected, HudCapture.replaysInPlace(hud), "$message, painted after the new draws are recorded")
         }
 
-        for (paintsFirst in listOf(true, false)) {
-            repeat(2) { nextFrame(paintsFirst, 60f) }
-            assertFalse(HudCapture.replaysInPlace(hud), "draws of the current size follow the hud")
-            nextFrame(paintsFirst, 100f)
-            assertTrue(HudCapture.replaysInPlace(hud), "the old draws must not take the new size's position")
-            nextFrame(paintsFirst, 100f)
-            assertFalse(HudCapture.replaysInPlace(hud), "the new draws follow the hud again")
+        for (background in listOf(false, true)) {
+            hud.showBackground = background
+            hud.contentWidth = 60f
+            VanillaHud.refreshAll()
+            record()
+            repeat(2) { nextFrame(60f, false, "draws of the current size follow the hud") }
+            nextFrame(100f, true, "the old draws must not take the new size's position")
+            nextFrame(100f, false, "the new draws follow the hud again")
         }
     }
 }
