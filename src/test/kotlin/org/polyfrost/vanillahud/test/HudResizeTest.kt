@@ -659,7 +659,7 @@ class HudResizeTest {
 
         fun record() {
             HudCapture.begin(hud)
-            HudCapture.place(hud.frameX, hud.frameY, hud.frameX, hud.frameY, hud.frameScale, hud.frameX, hud.frameY)
+            HudCapture.place(hud.frameX, hud.frameY, hud.frameX, hud.frameY, hud.boxWidth, hud.boxHeight, hud.frameScale, hud.frameX, hud.frameY)
             HudCapture.end()
         }
 
