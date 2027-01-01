@@ -500,6 +500,17 @@ abstract class VanillaHud(
         return abs(anchorOffsetX - offsetX * appliedForeignScale) < slack && abs(anchorOffsetY - offsetY * appliedForeignScale) < slack
     }
 
+    // OneConfig also lists a HUD as moved when only its size or growth anchor was changed in the editor
+    internal val inUsualPlace: Boolean
+        get() {
+            if (anchoredByHand) return false
+            if (pinned) return true
+            if (isAnchored) return defaultAnchorTarget?.let { hangsAsUsual(it, 1f) } == true
+            val w = HudManager.guiScreenWidth.toInt()
+            val h = HudManager.guiScreenHeight.toInt()
+            return abs(x - scaledOriginX(w, h)) < 1f && abs(y - scaledOriginY(w, h)) < 1f
+        }
+
     private inline fun forEachHanging(action: (VanillaHud) -> Unit) {
         val huds = HudManager.activeInstances
         for (i in 0 until huds.size) {

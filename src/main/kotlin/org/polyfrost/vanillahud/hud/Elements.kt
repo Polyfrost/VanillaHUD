@@ -413,6 +413,7 @@ private fun VanillaHud.backdropBottom(backdrop: Boolean, top: Float): Float {
 
 private fun BackdropHud.liftOverStatRows(): Float {
     if (previewing || StatRows.healthRise(false) <= 0f && StatRows.mountRise() <= 0f) return 0f
+    if (!inUsualPlace) return 0f
     val backdrop = drawsVanillaBackdrop()
     // x and y resolve the whole anchor chain on every read
     val left = x
@@ -426,7 +427,6 @@ private fun BackdropHud.liftOverStatRows(): Float {
     val huds = HudManager.activeInstances
     for (i in 0 until huds.size) {
         val bar = huds[i] as? StatBarHud ?: continue
-        if (bar.carries(this)) return 0f
         lift = maxOf(lift, bar.coveredByRows(centre - half, centre + half, top, bottom, extra))
     }
     return lift
@@ -484,8 +484,6 @@ abstract class StatBarHud(
     }
 
     private fun grownBy() = stack() * frameScale * elementScale
-
-    internal fun carries(text: VanillaHud) = text.anchorChainContains(this) && raisedByRows() > 0f
 
     internal fun coveredByRows(left: Float, right: Float, textTop: Float, bottom: Float, backdropExtra: Float): Float {
         if (quarterTurns != BOTTOM || !shouldDraw() || hudAccessor != null && !hasContent()) return 0f
