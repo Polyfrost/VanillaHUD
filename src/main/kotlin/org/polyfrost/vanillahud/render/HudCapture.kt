@@ -253,7 +253,6 @@ object HudCapture {
 
     @JvmStatic
     fun swapBeforePrepare() {
-        VanillaHud.frame++
         if (!guiFramePending) return
         guiFramePending = false
         swap()
@@ -1683,7 +1682,8 @@ object HudCapture {
     private fun replaysInPlace(layer: Layer, hud: VanillaHud): Boolean {
         if (layer.hud !== hud || hud.frameScale != layer.shownScale || HudManager.isPreviewing(hud)) return false
         if (hud is TitleLineHud && hud.anchorsToVanillaOrigin()) return true
-        return layer.shownBoxSize != hud.shownSize
+        val composedBackground = hud.showBackground && hud.hasBackground()
+        return !composedBackground && (layer.shownBoxSize != layer.boxSize || layer.shownBoxSize != hud.shownSize)
     }
 
     private inline fun RenderContext.painting(layer: Layer, hud: VanillaHud, x: Float, y: Float, fit: Float, draw: RenderContext.() -> Unit) {

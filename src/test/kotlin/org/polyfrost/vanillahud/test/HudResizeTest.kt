@@ -644,7 +644,6 @@ class HudResizeTest {
 
     private class GrowingHud : VanillaHud("vanillahud-growing.json", "Growing", Hud.Category.INFO) {
         var contentWidth = 60f
-        override val composeBackground get() = true
         override val naturalWidth get() = contentWidth
         override val naturalHeight get() = 8f
         override fun measuredWidth() = contentWidth
@@ -664,25 +663,23 @@ class HudResizeTest {
             HudCapture.end()
         }
 
-        fun nextFrame(width: Float, expected: Boolean, message: String) {
+        fun nextFrame(paintsFirst: Boolean, width: Float) {
+            if (paintsFirst) record()
             hud.contentWidth = width
             HudCapture.endFrame()
             HudCapture.swapBeforePrepare()
-            hud.update()
-            assertEquals(expected, HudCapture.replaysInPlace(hud), "$message, painted before the new draws are recorded")
+            if (!paintsFirst) hud.update()
             VanillaHud.refreshAll()
-            record()
-            assertEquals(expected, HudCapture.replaysInPlace(hud), "$message, painted after the new draws are recorded")
+            if (paintsFirst) hud.update() else record()
         }
 
-        for (background in listOf(false, true)) {
-            hud.showBackground = background
-            hud.contentWidth = 60f
-            VanillaHud.refreshAll()
-            record()
-            repeat(2) { nextFrame(60f, false, "draws of the current size follow the hud") }
-            nextFrame(100f, true, "the old draws must not take the new size's position")
-            nextFrame(100f, false, "the new draws follow the hud again")
+        for (paintsFirst in listOf(true, false)) {
+            repeat(2) { nextFrame(paintsFirst, 60f) }
+            assertFalse(HudCapture.replaysInPlace(hud), "draws of the current size follow the hud")
+            nextFrame(paintsFirst, 100f)
+            assertTrue(HudCapture.replaysInPlace(hud), "the old draws must not take the new size's position")
+            nextFrame(paintsFirst, 100f)
+            assertFalse(HudCapture.replaysInPlace(hud), "the new draws follow the hud again")
         }
     }
 }

@@ -1030,6 +1030,7 @@ abstract class VanillaHud(
         private var currentSchema: Int? = null
 
         internal var frame = 0L
+            private set
 
         internal var positionRevision = 0
             private set
@@ -1062,9 +1063,7 @@ abstract class VanillaHud(
             }
             if (refreshDue || HudManager.isEditing || HudManager.guiScreenWidth != refreshedWidth ||
                 HudManager.guiScreenHeight != refreshedHeight || HudManager.revision != seenRevision
-            ) refreshAll()
-            //? if = 1.8.9
-            //else frame++
+            ) refreshAll() else frame++
         }
 
         @JvmStatic
