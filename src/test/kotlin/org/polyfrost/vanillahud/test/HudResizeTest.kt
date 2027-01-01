@@ -26,6 +26,7 @@ import org.polyfrost.vanillahud.hud.HeldItemTooltipHud
 import org.polyfrost.vanillahud.hud.HotbarHud
 import org.polyfrost.vanillahud.hud.HungerHud
 import org.polyfrost.vanillahud.hud.RotatableHud
+import org.polyfrost.vanillahud.hud.ScoreboardHud
 import org.polyfrost.vanillahud.hud.StatRows
 import org.polyfrost.vanillahud.hud.TitleHud
 import org.polyfrost.vanillahud.hud.hungerShown
@@ -458,6 +459,128 @@ class HudResizeTest {
         after.make()
 
         assertEquals(14f, after.appliedDrop, 0.01f)
+    }
+
+    @Test
+    fun `a scoreboard placed by hand stays put when the default of another row count reaches it`() {
+        screen(640, 360)
+        val board = fresh(ScoreboardHud())
+        settled(board)
+        ForceDefaultPosition.tick()
+        rows(board, 8)
+        board.reseedDefaultForScreen()
+        val eightRows = board.relativeY
+        rows(board, 10)
+        board.reseedDefaultForScreen()
+        editorOpen(true)
+        try {
+            board.y += 3f
+        } finally {
+            editorOpen(false)
+        }
+        ForceDefaultPosition.tick()
+        assertEquals(eightRows, board.relativeY, 1e-4f, "three pixels down is where eight rows sit by default")
+        assertEquals(true, ForceDefaultPosition.customized(board))
+
+        for (count in listOf(8, 9, 10, 8, 3)) {
+            rows(board, count)
+            board.queueForceDefault()
+            board.applyForceDefault()
+            board.reseedDefaultForScreen()
+            ForceDefaultPosition.tick()
+            assertEquals(eightRows, board.relativeY, 1e-4f, "$count rows moved the scoreboard")
+        }
+
+        editorOpen(true)
+        try {
+            resetHudPosition(board)
+        } finally {
+            editorOpen(false)
+        }
+        for (count in listOf(5, 9)) {
+            rows(board, count)
+            board.reseedDefaultForScreen()
+            ForceDefaultPosition.tick()
+            assertEquals(board.vanillaOriginY(640, 360), board.y, 0.51f, "a reset scoreboard has to follow $count rows")
+        }
+    }
+
+    @Test
+    fun `undoing back to a default the scoreboard was dragged onto keeps it following the rows`() {
+        screen(640, 360)
+        val board = fresh(ScoreboardHud())
+        settled(board)
+        ForceDefaultPosition.tick()
+        rows(board, 10)
+        board.reseedDefaultForScreen()
+        fun nudge(by: Float) {
+            editorOpen(true)
+            try {
+                board.y += by
+            } finally {
+                editorOpen(false)
+            }
+            ForceDefaultPosition.tick()
+        }
+        nudge(3f)
+        nudge(-3f)
+        assertEquals(false, ForceDefaultPosition.customized(board))
+        val before = listOf("relativeY", "movedByPlayer").associateWith { board.tree!!.getProp(it)!!.get() }
+        nudge(3f)
+        for ((id, value) in before) board.tree!!.getProp(id)!!.setAs(value)
+        ForceDefaultPosition.tick()
+        assertTrue(board.backAtDefault)
+
+        for (count in listOf(8, 5)) {
+            rows(board, count)
+            board.reseedDefaultForScreen()
+            ForceDefaultPosition.tick()
+            assertEquals(board.vanillaOriginY(640, 360), board.y, 0.51f, "the scoreboard has to follow $count rows")
+        }
+    }
+
+    @Test
+    fun `an experience bar detached by hand stays detached when a resize brings its default to it`() {
+        screen(641, 360)
+        val hotbar = fresh(HotbarHud())
+        val xp = fresh(ExperienceBarHud())
+        settled(hotbar)
+        settled(xp)
+        ForceDefaultPosition.tick()
+        assertTrue(xp.onDefaultAnchor)
+        val top = xp.y
+        editorOpen(true)
+        try {
+            xp.clearAnchor()
+            xp.x = 641 / 2f - xp.boxWidth / 2f
+            xp.y = top
+            hotbar.y = 50f
+        } finally {
+            editorOpen(false)
+        }
+        ForceDefaultPosition.tick()
+        assertEquals(true, ForceDefaultPosition.customized(xp))
+
+        screen(640, 360)
+        assertTrue(xp.backAtDefault, "the default has to reach the bar for this to test anything")
+        ForceDefaultPosition.tick()
+        assertFalse(xp.isAnchored, "the bar went back to the hotbar")
+        assertEquals(top, xp.y, 0.51f)
+    }
+
+    private fun nextFrame() {
+        for ((owner, name) in listOf(VanillaHud::class.java to "frame", HudManager::class.java to "frameId")) {
+            val field = owner.getDeclaredField(name).apply { isAccessible = true }
+            field.setLong(null, field.getLong(null) + 1L)
+        }
+    }
+
+    private fun rows(board: ScoreboardHud, count: Int) {
+        val size = Class.forName("${ScoreboardHud::class.java.name}\$Size").declaredConstructors.single()
+            .apply { isAccessible = true }.newInstance(90f, count, true)
+        nextFrame()
+        board.storeMeasured(size, 0L, 0L)
+        board.markMeasured(board.measureKey())
     }
 
     private class NoItemNameHud : HeldItemTooltipHud() {
