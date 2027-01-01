@@ -659,11 +659,10 @@ class HudResizeTest {
 
         fun record() {
             HudCapture.begin(hud)
-            HudCapture.place(hud.frameX, hud.frameY, hud.frameX, hud.frameY, hud.boxWidth, hud.boxHeight, hud.frameScale, hud.frameX, hud.frameY, 640, 360)
+            HudCapture.place(hud.frameX, hud.frameY, hud.frameX, hud.frameY, VanillaHud.packSize(hud.boxWidth, hud.boxHeight), hud.frameScale, hud.frameX, hud.frameY, 640, 360)
             HudCapture.end()
         }
 
-        // 1.8.9 paints before the game draws the frame, newer versions after
         fun nextFrame(paintsFirst: Boolean, width: Float) {
             if (paintsFirst) record()
             hud.contentWidth = width

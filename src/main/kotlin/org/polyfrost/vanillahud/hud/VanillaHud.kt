@@ -46,7 +46,6 @@ abstract class VanillaHud(
     title: String,
     category: Category,
 ) : Hud(hudId, title, category) {
-    /** the box size from the last [update], see [packSize] */
     internal var shownSize = 0L
         private set
     private var minimum = 0f to 0f

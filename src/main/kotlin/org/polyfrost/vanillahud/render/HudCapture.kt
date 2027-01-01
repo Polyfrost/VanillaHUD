@@ -557,13 +557,13 @@ object HudCapture {
     }
 
     /** where the open element landed on screen, which is what a stretched background has to line up with */
-    fun place(frameX: Float, frameY: Float, boxX: Float, boxY: Float, boxW: Float, boxH: Float, scale: Float, contentX: Float, contentY: Float, guiW: Int, guiH: Int) {
+    fun place(frameX: Float, frameY: Float, boxX: Float, boxY: Float, boxSize: Long, scale: Float, contentX: Float, contentY: Float, guiW: Int, guiH: Int) {
         val l = active ?: return
         l.frameX = frameX
         l.frameY = frameY
         l.boxX = boxX
         l.boxY = boxY
-        l.boxSize = VanillaHud.packSize(boxW, boxH)
+        l.boxSize = boxSize
         l.scale = scale
         l.guiW = guiW
         l.guiH = guiH
@@ -1681,8 +1681,9 @@ object HudCapture {
 
     private fun replaysInPlace(layer: Layer, hud: VanillaHud): Boolean {
         if (layer.hud !== hud || hud.frameScale != layer.shownScale || HudManager.isPreviewing(hud)) return false
-        return layer.shownBoxSize != layer.boxSize || layer.shownBoxSize != hud.shownSize ||
-            hud is TitleLineHud && hud.anchorsToVanillaOrigin()
+        if (hud is TitleLineHud && hud.anchorsToVanillaOrigin()) return true
+        val composedBackground = hud.showBackground && hud.hasBackground()
+        return !composedBackground && (layer.shownBoxSize != layer.boxSize || layer.shownBoxSize != hud.shownSize)
     }
 
     private inline fun RenderContext.painting(layer: Layer, hud: VanillaHud, x: Float, y: Float, fit: Float, draw: RenderContext.() -> Unit) {
