@@ -1,5 +1,12 @@
 package org.polyfrost.vanillahud.test
 
+//? if >=1.21.8 {
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import org.joml.Matrix3x2fStack
+//?} elif > 1.8.9 {
+/*import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.client.gui.GuiGraphicsExtractor
+*///?}
 import org.polyfrost.gradle.test.TestBootstrap
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -850,6 +857,8 @@ class HudResizeTest {
 
     private class GrowingHud : VanillaHud("vanillahud-growing.json", "Growing", Hud.Category.INFO) {
         var contentWidth = 60f
+        var oneConfigBackground = false
+        override val composeBackground get() = oneConfigBackground
         override val naturalWidth get() = contentWidth
         override val naturalHeight get() = 8f
         override fun measuredWidth() = contentWidth
@@ -857,37 +866,69 @@ class HudResizeTest {
         override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = 100f
     }
 
-    @Test
-    fun `draws from before a size change stay where they were recorded`() {
+    private fun growing(): GrowingHud {
         screen(640, 360)
-        val hud = fresh(GrowingHud())
-        settled(hud)
+        return fresh(GrowingHud()).also(::settled)
+    }
 
+    private fun GrowingHud.nextFrame(width: Float, paintsFirst: Boolean = false, whileDrawing: () -> Unit = {}) {
         fun record() {
-            HudCapture.begin(hud)
-            HudCapture.place(hud.frameX, hud.frameY, hud.frameX, hud.frameY, VanillaHud.packSize(hud.boxWidth, hud.boxHeight), hud.frameScale, hud.frameX, hud.frameY, 640, 360)
+            HudCapture.begin(this)
+            HudCapture.place(frameX, frameY, frameX, frameY, VanillaHud.packSize(boxWidth, boxHeight), frameScale, frameX, frameY, 640, 360)
+            whileDrawing()
             HudCapture.end()
         }
 
-        fun nextFrame(paintsFirst: Boolean, width: Float) {
-            if (paintsFirst) record()
-            hud.contentWidth = width
-            HudCapture.endFrame()
-            HudCapture.swapBeforePrepare()
-            if (!paintsFirst) hud.update()
-            VanillaHud.refreshAll()
-            if (paintsFirst) hud.update() else record()
-        }
+        if (paintsFirst) record()
+        contentWidth = width
+        HudCapture.endFrame()
+        HudCapture.swapBeforePrepare()
+        if (!paintsFirst) update()
+        VanillaHud.refreshAll()
+        if (paintsFirst) update() else record()
+    }
 
+    @Test
+    fun `draws from before a size change stay where they were recorded`() {
+        val hud = growing()
         for (paintsFirst in listOf(true, false)) {
-            repeat(2) { nextFrame(paintsFirst, 60f) }
+            repeat(2) { hud.nextFrame(60f, paintsFirst) }
             assertFalse(HudCapture.replaysInPlace(hud), "draws of the current size follow the hud")
-            nextFrame(paintsFirst, 100f)
+            hud.nextFrame(100f, paintsFirst)
             assertTrue(HudCapture.replaysInPlace(hud), "the old draws must not take the new size's position")
-            nextFrame(paintsFirst, 100f)
+            hud.nextFrame(100f, paintsFirst)
             assertFalse(HudCapture.replaysInPlace(hud), "the new draws follow the hud again")
         }
     }
+
+    @Test
+    fun `draws on a OneConfig background follow it through a size change`() {
+        val hud = growing()
+        hud.oneConfigBackground = true
+        hud.showBackground = true
+        hud.nextFrame(60f)
+        hud.nextFrame(100f)
+        assertFalse(HudCapture.replaysInPlace(hud), "the draws must not leave the background")
+        hud.showBackground = false
+        assertTrue(HudCapture.replaysInPlace(hud), "nothing to stay with once the background is off")
+    }
+
+    // 1.8.9 reads the pose from OpenGL
+    //? if > 1.8.9 {
+    @Test
+    fun `draws whose box moved while drawing follow the hud through another size change`() {
+        val hud = growing()
+        val graphics = uninitialisedGraphics()
+        //? if >=1.21.8 {
+        val pose = Matrix3x2fStack(16)
+        //?} else
+        //val pose = PoseStack()
+        GuiGraphicsExtractor::class.java.declaredFields.first { it.type == pose.javaClass }.apply { isAccessible = true }.set(graphics, pose)
+        hud.nextFrame(60f) { HudCapture.moveBox(graphics, 280f, 0f, 0f) }
+        hud.nextFrame(100f)
+        assertFalse(HudCapture.replaysInPlace(hud), "the draws were recorded away from where the hud belongs")
+    }
+    //?}
 
     @Test
     fun `a heart row added right before the hotbar anchor is restored does not lift the hearts`() {
