@@ -659,28 +659,28 @@ class HudResizeTest {
 
         fun record() {
             HudCapture.begin(hud)
-            HudCapture.place(hud.frameX, hud.frameY, hud.frameX, hud.frameY, hud.boxWidth, hud.boxHeight, hud.frameScale, hud.frameX, hud.frameY)
+            HudCapture.place(hud.frameX, hud.frameY, hud.frameX, hud.frameY, hud.boxWidth, hud.boxHeight, hud.frameScale, hud.frameX, hud.frameY, 640, 360)
             HudCapture.end()
         }
 
-        fun nextFrame() {
+        // 1.8.9 paints before the game draws the frame, newer versions after
+        fun nextFrame(paintsFirst: Boolean, width: Float) {
+            if (paintsFirst) record()
+            hud.contentWidth = width
             HudCapture.endFrame()
             HudCapture.swapBeforePrepare()
+            if (!paintsFirst) hud.update()
             VanillaHud.refreshAll()
-            hud.update()
+            if (paintsFirst) hud.update() else record()
         }
 
-        record()
-        nextFrame()
-        assertFalse(HudCapture.replaysInPlace(hud), "draws of the current size follow the hud")
-
-        hud.contentWidth = 100f
-        VanillaHud.refreshAll()
-        hud.update()
-        assertTrue(HudCapture.replaysInPlace(hud), "the old draws must not take the new size's position")
-
-        record()
-        nextFrame()
-        assertFalse(HudCapture.replaysInPlace(hud), "the new draws follow the hud again")
+        for (paintsFirst in listOf(true, false)) {
+            repeat(2) { nextFrame(paintsFirst, 60f) }
+            assertFalse(HudCapture.replaysInPlace(hud), "draws of the current size follow the hud")
+            nextFrame(paintsFirst, 100f)
+            assertTrue(HudCapture.replaysInPlace(hud), "the old draws must not take the new size's position")
+            nextFrame(paintsFirst, 100f)
+            assertFalse(HudCapture.replaysInPlace(hud), "the new draws follow the hud again")
+        }
     }
 }

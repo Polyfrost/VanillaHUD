@@ -557,7 +557,7 @@ object HudCapture {
     }
 
     /** where the open element landed on screen, which is what a stretched background has to line up with */
-    fun place(frameX: Float, frameY: Float, boxX: Float, boxY: Float, boxW: Float, boxH: Float, scale: Float, contentX: Float, contentY: Float) {
+    fun place(frameX: Float, frameY: Float, boxX: Float, boxY: Float, boxW: Float, boxH: Float, scale: Float, contentX: Float, contentY: Float, guiW: Int, guiH: Int) {
         val l = active ?: return
         l.frameX = frameX
         l.frameY = frameY
@@ -565,9 +565,8 @@ object HudCapture {
         l.boxY = boxY
         l.boxSize = VanillaHud.packSize(boxW, boxH)
         l.scale = scale
-        val atOrigin = l.hud.let { it is TitleLineHud && it.anchorsToVanillaOrigin() }
-        l.guiW = if (atOrigin) ForeignTransform.realGuiWidth() else 0
-        l.guiH = if (atOrigin) ForeignTransform.realGuiHeight() else 0
+        l.guiW = guiW
+        l.guiH = guiH
         l.contentX = contentX
         l.contentY = contentY
     }
@@ -1682,17 +1681,17 @@ object HudCapture {
 
     private fun replaysInPlace(layer: Layer, hud: VanillaHud): Boolean {
         if (layer.hud !== hud || hud.frameScale != layer.shownScale || HudManager.isPreviewing(hud)) return false
-        if (layer.shownBoxSize != hud.shownSize) return true
-        return hud is TitleLineHud && hud.anchorsToVanillaOrigin() &&
-            layer.shownGuiW == ForeignTransform.realGuiWidth() && layer.shownGuiH == ForeignTransform.realGuiHeight()
+        return layer.shownBoxSize != layer.boxSize || layer.shownBoxSize != hud.shownSize ||
+            hud is TitleLineHud && hud.anchorsToVanillaOrigin()
     }
 
     private inline fun RenderContext.painting(layer: Layer, hud: VanillaHud, x: Float, y: Float, fit: Float, draw: RenderContext.() -> Unit) {
         val s = layer.shownScale / fit
+        val sameGuiSize = layer.shownGuiW == ForeignTransform.realGuiWidth() && layer.shownGuiH == ForeignTransform.realGuiHeight()
         save()
         translate(x, y)
         if (s != 1f) scale(1f / s, 1f / s)
-        if (replaysInPlace(layer, hud)) translate(-hud.frameX, -hud.frameY) else translate(-layer.shownX, -layer.shownY)
+        if (sameGuiSize && replaysInPlace(layer, hud)) translate(-hud.frameX, -hud.frameY) else translate(-layer.shownX, -layer.shownY)
         draw()
         restore()
     }
