@@ -847,4 +847,31 @@ class HudResizeTest {
         override val anchorX get() = 0.5f
         override val anchorY get() = 1f
     }
+
+    @Test
+    fun `a heart row added right before the hotbar anchor is restored does not lift the hearts`() {
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
+        Files.createDirectories(file.parent)
+        Files.write(file, listOf("vanillahud-health.json"))
+        ForceDefaultPosition.invalidate()
+        StatRows.healthRowsOverride = 1
+        screen(640, 360)
+        val huds = cluster()
+        huds.forEach(::settled)
+        val health = huds[1]
+        resetHudPosition(health)
+        health.clearAnchor()
+        health.movedByUser = false
+        measured(huds)
+        assertTrue(health.backAtDefault, "the stored position is the default")
+        assertEquals(null, health.anchorParent)
+
+        StatRows.healthRowsOverride = 2
+        ForceDefaultPosition.tick()
+        measured(huds)
+        ForceDefaultPosition.tick()
+        assertEquals(huds[5].y - 1f, health.y + health.scaledHeight, 0.01f, "hearts sit on the experience bar")
+        assertEquals(health.y - 1f, huds[2].y + huds[2].scaledHeight, 0.01f, "armor sits on the hearts")
+        assertEquals(health.vanillaOriginY(640, 360), health.y, 0.01f)
+    }
 }

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fixed the item name sometimes moving up or down by itself
 - Fixed the scoreboard sometimes not staying where you moved it
+- Fixed hearts, armor, and hunger staying out of place after the number of heart rows changed
 
 ## [3.5.28] - 2027-01-01
 
