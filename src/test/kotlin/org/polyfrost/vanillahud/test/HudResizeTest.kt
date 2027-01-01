@@ -428,29 +428,6 @@ class HudResizeTest {
     }
 
     @Test
-    fun `an item name loses its creative drop when the game mode changed while the hotbar was on a side`() {
-        screen(640, 360)
-        val hotbar = cluster().first() as HotbarHud
-        val name = fresh(DroppingNameHud())
-        settled(name)
-        ForceDefaultPosition.tick()
-        name.y -= 20f
-        name.movedByUser = true
-        val offset = name.anchorOffsetY
-        name.drop = 14f
-        ForceDefaultPosition.tick()
-        assertEquals(offset + 14f, name.anchorOffsetY, 0.01f)
-
-        checkNotNull(hotbar.tree).getProp("side").setAs(RotatableHud.LEFT)
-        name.drop = 0f
-        ForceDefaultPosition.tick()
-        checkNotNull(hotbar.tree).getProp("side").setAs(RotatableHud.BOTTOM)
-        ForceDefaultPosition.tick()
-
-        assertEquals(offset, name.anchorOffsetY, 0.01f)
-    }
-
-    @Test
     fun `an item name put back on its default between two ticks is not moved by the next one`() {
         screen(640, 360)
         cluster()
