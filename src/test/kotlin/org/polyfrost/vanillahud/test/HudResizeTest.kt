@@ -667,6 +667,7 @@ class HudResizeTest {
             HudCapture.endFrame()
             HudCapture.swapBeforePrepare()
             VanillaHud.refreshAll()
+            hud.update()
         }
 
         record()
@@ -675,6 +676,7 @@ class HudResizeTest {
 
         hud.contentWidth = 100f
         VanillaHud.refreshAll()
+        hud.update()
         assertTrue(HudCapture.replaysInPlace(hud), "the old draws must not take the new size's position")
 
         record()

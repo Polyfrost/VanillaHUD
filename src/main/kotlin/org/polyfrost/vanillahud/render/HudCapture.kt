@@ -200,16 +200,14 @@ object HudCapture {
         var contentY = 0f
         var boxX = 0f
         var boxY = 0f
-        var boxW = 0f
-        var boxH = 0f
+        var boxSize = 0L
         var scale = 1f
         var frameX = 0f
         var frameY = 0f
         var shownX = 0f
         var shownY = 0f
         var shownScale = 1f
-        var shownBoxW = 0f
-        var shownBoxH = 0f
+        var shownBoxSize = 0L
         var guiW = 0
         var guiH = 0
         var shownGuiW = 0
@@ -394,8 +392,7 @@ object HudCapture {
             l.shownX = l.frameX
             l.shownY = l.frameY
             l.shownScale = l.scale
-            l.shownBoxW = l.boxW
-            l.shownBoxH = l.boxH
+            l.shownBoxSize = l.boxSize
             l.shownGuiW = l.guiW
             l.shownGuiH = l.guiH
             //? if >=1.21.11 {
@@ -566,8 +563,7 @@ object HudCapture {
         l.frameY = frameY
         l.boxX = boxX
         l.boxY = boxY
-        l.boxW = boxW
-        l.boxH = boxH
+        l.boxSize = VanillaHud.packSize(boxW, boxH)
         l.scale = scale
         val atOrigin = l.hud.let { it is TitleLineHud && it.anchorsToVanillaOrigin() }
         l.guiW = if (atOrigin) ForeignTransform.realGuiWidth() else 0
@@ -585,10 +581,7 @@ object HudCapture {
         l.frameY += boxY - l.boxY
         l.boxX = boxX
         l.boxY = boxY
-        l.hud?.let {
-            l.boxW = it.boxWidth
-            l.boxH = it.boxHeight
-        }
+        l.hud?.let { l.boxSize = VanillaHud.packSize(it.boxWidth, it.boxHeight) }
     }
 
     private var lastPose = Pose(0f, 0f, 0f, 0f, 0f, 0f)
@@ -1689,7 +1682,7 @@ object HudCapture {
 
     private fun replaysInPlace(layer: Layer, hud: VanillaHud): Boolean {
         if (layer.hud !== hud || hud.frameScale != layer.shownScale || HudManager.isPreviewing(hud)) return false
-        if (layer.shownBoxW != hud.boxWidth || layer.shownBoxH != hud.boxHeight) return true
+        if (layer.shownBoxSize != hud.shownSize) return true
         return hud is TitleLineHud && hud.anchorsToVanillaOrigin() &&
             layer.shownGuiW == ForeignTransform.realGuiWidth() && layer.shownGuiH == ForeignTransform.realGuiHeight()
     }
