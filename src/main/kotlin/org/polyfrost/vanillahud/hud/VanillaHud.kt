@@ -50,7 +50,7 @@ abstract class VanillaHud(
     private var minimum = 0f to 0f
 
     /** read by [Content] so a bump recomposes it, which contentChanged() alone does not do */
-    protected var recompose by mutableIntStateOf(0)
+    private var recompose by mutableIntStateOf(0)
 
     init {
         currentSchema = posSchema
@@ -453,7 +453,7 @@ abstract class VanillaHud(
         target.placedOriginY(screenWidth, screenHeight), target.height * target.appliedForeignScale, defaultAnchorTargetPoint.fractionY(),
     )
 
-    private fun holdDefaultAnchor(target: VanillaHud, screenWidth: Int, screenHeight: Int) {
+    protected open fun holdDefaultAnchor(target: VanillaHud, screenWidth: Int, screenHeight: Int) {
         withSystemPosition {
             positionRevision++
             anchorTo(target, defaultAnchorTargetPoint, defaultAnchorPoint)
@@ -464,14 +464,15 @@ abstract class VanillaHud(
 
     /**
      * OneConfig's reset only knows about the screen position, so it either clears the anchor or
-     * leaves a dragged offset in place. A stored position back on its default is how a reset shows up.
+     * leaves a dragged offset in place. A stored position back on its default that the player did not
+     * drag there is how a reset shows up.
      */
     open fun restoreDefaultAnchor() {
         if (tree == null || !positionSchemaReady) return
         if (anchorOnHold) resumeAnchor()
         val target = defaultAnchorTarget?.takeIf { it.tree != null } ?: return
         if (!matchesDefaultPosition(fallback = false)) return
-        if (isAnchored && anchorParent !== target) return
+        if (isAnchored && anchorParent !== target || placedByPlayer()) return
         val w = HudManager.guiScreenWidth.toInt()
         val h = HudManager.guiScreenHeight.toInt()
         if (w <= 0 || h <= 0) return
@@ -571,7 +572,7 @@ abstract class VanillaHud(
 
     fun applyForceDefault() {
         if (!forcePending || tree == null || !positionSchemaReady) return
-        if (!pinned || (isAnchored && !onDefaultAnchor)) {
+        if (!pinned || placedByPlayer() || (isAnchored && !onDefaultAnchor)) {
             forcePending = false
             return
         }
@@ -604,6 +605,13 @@ abstract class VanillaHud(
 
     private fun isAtDefaultPosition(fallback: Boolean = false): Boolean =
         !isAnchored && matchesDefaultPosition(fallback)
+
+    private fun placedByPlayer(): Boolean =
+        ForceDefaultPosition.customized(this) == true && getProperty("movedByPlayer").get() == true
+
+    internal fun forgetPlacement() {
+        getProperty("movedByPlayer").setAs(false)
+    }
 
     private fun matchesDefaultPosition(fallback: Boolean): Boolean {
         return try {
@@ -658,7 +666,7 @@ abstract class VanillaHud(
             }
             syncRenderedSize()
             if (screenSame && renderedW == seed.hudW && renderedH == seed.hudH) return
-            val wasDefault = isAtDefaultPosition()
+            val wasDefault = isAtDefaultPosition() && !placedByPlayer()
             captureDefaults()
             if (wasDefault) {
                 val (dx, dy) = defaultPosition()
@@ -686,20 +694,8 @@ abstract class VanillaHud(
 
     val isDrawnAsVanilla: Boolean get() = !HudManager.isPreviewing(this) && VanillaHudApi.isDrawnAsVanilla(hudId)
 
-    fun shouldDraw(): Boolean {
-        if (HudManager.isEditorOpen && mc.level == null) return true
-        val editing = HudManager.isPreviewing(this)
-        if (!editing && VanillaHudApi.isDrawnAsVanilla(hudId)) return true
-        if (!editing && layoutStyle.hidden) return false
-        if (HudManager.isDebugScreenVisible && !showInF3) return false
-        if (HudManager.isTabListVisible && !showInTab) return false
-        if (!HudManager.overrideShowInScreens && !editing) {
-            if (HudManager.isChatScreenOpen) {
-                if (!showInChat) return false
-            } else if (HudManager.isGuiScreenOpen && !showInScreens) return false
-        }
-        return true
-    }
+    // HudManager.shouldDraw also skips empty HUDs, which breaks the tab list's Toggle mode
+    fun shouldDraw(): Boolean = isDrawnAsVanilla || HudManager.passesVisibilityRules(this)
 
     open fun hasContent(): Boolean = true
 
@@ -744,6 +740,10 @@ abstract class VanillaHud(
         return stored == frame
     }
 
+    protected fun forgetWidth() {
+        widthFrame = -1L
+    }
+
     private var widthFrame = -1L
     private var cachedWidth = 0f
     private var heightFrame = -1L
@@ -771,7 +771,6 @@ abstract class VanillaHud(
                 s.staticH = staticH
                 s.alignment = alignment
                 s.bgRadius = bgRadius
-                s.hidden = hidden
                 layoutWrites = StyleWrites.count
             }
             return s
@@ -1174,8 +1173,6 @@ class HudStyle internal constructor() {
     @JvmField var alignment = PolyAlign.Center
 
     @JvmField var bgRadius = 0f
-
-    @JvmField var hidden = false
 
     @JvmField var caseType = 0
 
