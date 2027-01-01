@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed custom-font text, such as a server's scoreboard, drawing over chat, and on 1.21.11 and newer also over HUDs above it
 - Fixed Poppins text sitting one pixel too low
 - Fixed the tab list's square corners, hearts behind the background, and box showing before the names on 1.8.9
 - Fixed the tab list jumping sideways when it opens with scores or player badges
