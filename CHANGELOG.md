@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Fixed a scoreboard you placed yourself moving back up when its number of lines changes or you switch servers
+- Fixed the scoreboard sometimes not staying where you moved it
 
 ## [3.5.28] - 2027-01-01
 
