@@ -1317,20 +1317,16 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
 
     private fun keyDown() = mc.options.keyPlayerList.isDown
 
-    //? if > 1.8.9 {
     override fun hasLiveData(): Boolean {
-        val player = mc.player ?: return false
-        val level = mc.level ?: return false
-        return !mc.isLocalServer || player.connection.listedOnlinePlayers.size > 1 ||
-            level.scoreboard.getDisplayObjective(DisplaySlot.LIST) != null
-    }
-    //?} else {
-    /*override fun hasLiveData(): Boolean {
         val connection = mc.connection ?: return false
         val level = mc.level ?: return false
-        return !mc.isIntegratedServerRunning || connection.onlinePlayers.size > 1 || level.scoreboard.getDisplayObjective(LIST_SLOT) != null
+        //~ if = 1.8.9 'isLocalServer' -> 'isIntegratedServerRunning'
+        return !mc.isLocalServer ||
+            //~ if = 1.8.9 'listedOnlinePlayers' -> 'onlinePlayers'
+            connection.listedOnlinePlayers.size > 1 ||
+            //~ if = 1.8.9 'DisplaySlot.LIST' -> 'LIST_SLOT'
+            level.scoreboard.getDisplayObjective(DisplaySlot.LIST) != null
     }
-    *///?}
 
     override fun hasContent() = shouldShow()
 
