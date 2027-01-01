@@ -363,6 +363,15 @@ class HotbarHud : RotatableHud("vanillahud-hotbar.json", "Hotbar") {
     )
     var animation = false
 
+    @Slider(
+        title = "Animation Speed",
+        description = "How fast the select-slot highlight slides.",
+        min = 0.05f,
+        max = 3f,
+        step = 0.05f
+    )
+    var animationSpeed = 0.6f
+
     // asked means the hotbar's Fabric element ran: if the capture didn't run with it, another mod drew the hotbar
     override fun drawsPart(part: Int, asked: Boolean) = !asked
 
