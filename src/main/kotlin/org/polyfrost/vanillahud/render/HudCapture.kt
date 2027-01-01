@@ -1680,19 +1680,20 @@ object HudCapture {
     internal fun replaysInPlace(hud: VanillaHud) = replaysInPlace(layer(hud.javaClass), hud)
 
     private fun replaysInPlace(layer: Layer, hud: VanillaHud): Boolean {
-        if (layer.hud !== hud || hud.frameScale != layer.shownScale || HudManager.isPreviewing(hud)) return false
-        if (hud is TitleLineHud && hud.anchorsToVanillaOrigin()) return true
-        val composedBackground = hud.showBackground && hud.hasBackground()
-        return !composedBackground && (layer.shownBoxSize != layer.boxSize || layer.shownBoxSize != hud.shownSize)
+        if (layer.hud !== hud || HudManager.isPreviewing(hud)) return false
+        val resized = layer.shownBoxSize != layer.boxSize || layer.shownBoxSize != hud.shownSize
+        val composedBackground = hud.bgMerged || hud.showBackground && hud.hasBackground()
+        return (resized && !composedBackground || hud is TitleLineHud && hud.anchorsToVanillaOrigin()) && hud.frameScale == layer.shownScale
     }
 
     private inline fun RenderContext.painting(layer: Layer, hud: VanillaHud, x: Float, y: Float, fit: Float, draw: RenderContext.() -> Unit) {
         val s = layer.shownScale / fit
-        val sameGuiSize = layer.shownGuiW == ForeignTransform.realGuiWidth() && layer.shownGuiH == ForeignTransform.realGuiHeight()
+        val inPlace = replaysInPlace(layer, hud) &&
+            layer.shownGuiW == ForeignTransform.realGuiWidth() && layer.shownGuiH == ForeignTransform.realGuiHeight()
         save()
         translate(x, y)
         if (s != 1f) scale(1f / s, 1f / s)
-        if (sameGuiSize && replaysInPlace(layer, hud)) translate(-hud.frameX, -hud.frameY) else translate(-layer.shownX, -layer.shownY)
+        if (inPlace) translate(-hud.frameX, -hud.frameY) else translate(-layer.shownX, -layer.shownY)
         draw()
         restore()
     }
