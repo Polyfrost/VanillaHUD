@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed the item name sometimes moving up or down by itself
+- Fixed the scoreboard sometimes not staying where you moved it
+- Fixed hearts, armor, and hunger staying out of place after the number of heart rows changed
+- Fixed the old item name jumping sideways for a frame when you switch items
+
+## [3.5.28] - 2027-01-01
+
 ### Changed
 
 - Requires OneConfig 1.13.0 and PolyCompose 3.2.2
@@ -30,7 +39,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed words changed by SkyHanni's Visual Words switching back to the originals with Polydium installed
 - Fixed the tab list being empty on 1.8.9 with the player list key set to a mouse button
 - Fixed the tab list background sometimes ending one pixel short on the right
-- Fixed the old item name jumping sideways for a frame when you switch items
 - Fixed hidden HUDs not showing when their visibility key is pressed
 - Fixed text in custom server fonts staying on screen when its HUD is hidden by a key
 

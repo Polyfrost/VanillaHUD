@@ -454,7 +454,7 @@ abstract class VanillaHud(
         target.placedOriginY(screenWidth, screenHeight), target.height * target.appliedForeignScale, defaultAnchorTargetPoint.fractionY(),
     )
 
-    private fun holdDefaultAnchor(target: VanillaHud, screenWidth: Int, screenHeight: Int) {
+    protected open fun holdDefaultAnchor(target: VanillaHud, screenWidth: Int, screenHeight: Int) {
         withSystemPosition {
             positionRevision++
             anchorTo(target, defaultAnchorTargetPoint, defaultAnchorPoint)
@@ -465,21 +465,29 @@ abstract class VanillaHud(
 
     /**
      * OneConfig's reset only knows about the screen position, so it either clears the anchor or
-     * leaves a dragged offset in place. A stored position back on its default is how a reset shows up.
+     * leaves a dragged offset in place. A stored position back on its default that the player did not
+     * drag there is how a reset shows up.
      */
     open fun restoreDefaultAnchor() {
         if (tree == null || !positionSchemaReady) return
         if (anchorOnHold) resumeAnchor()
         val target = defaultAnchorTarget?.takeIf { it.tree != null } ?: return
         if (!matchesDefaultPosition(fallback = false)) return
-        if (isAnchored && anchorParent !== target) return
+        if (isAnchored && anchorParent !== target || placedByPlayer()) return
         val w = HudManager.guiScreenWidth.toInt()
         val h = HudManager.guiScreenHeight.toInt()
         if (w <= 0 || h <= 0) return
-        val offsetX = defaultAnchorOffsetX(target, w, h)
-        val offsetY = defaultAnchorOffsetY(target, w, h)
-        if (isAnchored && abs(anchorOffsetX - offsetX) < 1e-3f && abs(anchorOffsetY - offsetY) < 1e-3f) return
-        holdDefaultAnchor(target, w, h)
+        placing++
+        target.placing++
+        try {
+            val offsetX = defaultAnchorOffsetX(target, w, h)
+            val offsetY = defaultAnchorOffsetY(target, w, h)
+            if (isAnchored && abs(anchorOffsetX - offsetX) < 1e-3f && abs(anchorOffsetY - offsetY) < 1e-3f) return
+            holdDefaultAnchor(target, w, h)
+        } finally {
+            target.placing--
+            placing--
+        }
     }
 
     // whether this HUD or one below it is docked to another side than the bottom
@@ -567,7 +575,7 @@ abstract class VanillaHud(
 
     fun applyForceDefault() {
         if (!forcePending || tree == null || !positionSchemaReady) return
-        if (!pinned || (isAnchored && !onDefaultAnchor)) {
+        if (!pinned || placedByPlayer() || (isAnchored && !onDefaultAnchor)) {
             forcePending = false
             return
         }
@@ -600,6 +608,13 @@ abstract class VanillaHud(
 
     private fun isAtDefaultPosition(fallback: Boolean = false): Boolean =
         !isAnchored && matchesDefaultPosition(fallback)
+
+    private fun placedByPlayer(): Boolean =
+        ForceDefaultPosition.customized(this) == true && getProperty("movedByPlayer").get() == true
+
+    internal fun forgetPlacement() {
+        getProperty("movedByPlayer").setAs(false)
+    }
 
     private fun matchesDefaultPosition(fallback: Boolean): Boolean {
         return try {
@@ -654,7 +669,7 @@ abstract class VanillaHud(
             }
             syncRenderedSize()
             if (screenSame && renderedW == seed.hudW && renderedH == seed.hudH) return
-            val wasDefault = isAtDefaultPosition()
+            val wasDefault = isAtDefaultPosition() && !placedByPlayer()
             captureDefaults()
             if (wasDefault) {
                 val (dx, dy) = defaultPosition()

@@ -25,6 +25,8 @@ import org.polyfrost.vanillahud.hud.HealthHud
 import org.polyfrost.vanillahud.hud.HeldItemTooltipHud
 import org.polyfrost.vanillahud.hud.HotbarHud
 import org.polyfrost.vanillahud.hud.HungerHud
+import org.polyfrost.vanillahud.hud.RotatableHud
+import org.polyfrost.vanillahud.hud.ScoreboardHud
 import org.polyfrost.vanillahud.hud.StatRows
 import org.polyfrost.vanillahud.hud.TitleHud
 import org.polyfrost.vanillahud.hud.hungerShown
@@ -377,6 +379,210 @@ class HudResizeTest {
         HudManager::class.java.getDeclaredField("isEditorOpen").apply { isAccessible = true }.setBoolean(null, open)
     }
 
+    private class DroppingNameHud : HeldItemTooltipHud() {
+        var drop = 0f
+        override val vanillaDrop get() = drop
+    }
+
+    @Test
+    fun `an item name placed by hand keeps its height when a tick runs before the hotbar is there`() {
+        screen(640, 360)
+        cluster()
+        val name = fresh(DroppingNameHud())
+        settled(name)
+        ForceDefaultPosition.tick()
+        name.y -= 20f
+        ForceDefaultPosition.tick()
+        assertFalse(name.backAtDefault)
+        val hotbar = made.first { it is HotbarHud }
+        val offset = name.anchorOffsetY
+
+        name.drop = 14f
+        HudManager.activeInstances.remove(hotbar)
+        ForceDefaultPosition.tick()
+        HudManager.activeInstances.add(hotbar)
+        name.drop = 0f
+        ForceDefaultPosition.tick()
+
+        assertEquals(offset, name.anchorOffsetY, 0.01f)
+    }
+
+    @Test
+    fun `an item name placed by hand on a side hotbar keeps its gap when the hotbar goes back to the bottom`() {
+        screen(640, 360)
+        val hotbar = cluster().first() as HotbarHud
+        val name = fresh(DroppingNameHud())
+        settled(name)
+        hotbar.side = RotatableHud.LEFT
+        name.appliedDrop = 14f
+        ForceDefaultPosition.tick()
+        name.y -= 20f
+        name.movedByUser = true
+        ForceDefaultPosition.tick()
+        val offset = name.anchorOffsetY
+
+        hotbar.side = RotatableHud.BOTTOM
+        ForceDefaultPosition.tick()
+
+        assertFalse(name.backAtDefault)
+        assertEquals(offset, name.anchorOffsetY, 0.01f)
+    }
+
+    @Test
+    fun `an item name put back on its default between two ticks is not moved by the next one`() {
+        screen(640, 360)
+        cluster()
+        val name = fresh(DroppingNameHud())
+        settled(name)
+        ForceDefaultPosition.tick()
+        val survival = name.anchorOffsetY
+
+        name.drop = 14f
+        settled(name)
+        assertEquals(survival + 14f, name.anchorOffsetY, 0.01f)
+        ForceDefaultPosition.tick()
+
+        assertEquals(survival + 14f, name.anchorOffsetY, 0.01f)
+    }
+
+    @Test
+    fun `an item name remembers its creative drop after a restart`() {
+        screen(640, 360)
+        val before = fresh(HeldItemTooltipHud())
+        before.appliedDrop = 14f
+        val id = before.tree!!.id!!
+        assertTrue(ConfigManager.active().save(id))
+        ConfigManager.active().unregister(id)
+
+        val after = HeldItemTooltipHud()
+        assertEquals(0f, after.appliedDrop)
+        after.make()
+
+        assertEquals(14f, after.appliedDrop, 0.01f)
+    }
+
+    @Test
+    fun `a scoreboard placed by hand stays put when the default of another row count reaches it`() {
+        screen(640, 360)
+        val board = fresh(ScoreboardHud())
+        settled(board)
+        ForceDefaultPosition.tick()
+        rows(board, 8)
+        board.reseedDefaultForScreen()
+        val eightRows = board.relativeY
+        rows(board, 10)
+        board.reseedDefaultForScreen()
+        editorOpen(true)
+        try {
+            board.y += 3f
+        } finally {
+            editorOpen(false)
+        }
+        ForceDefaultPosition.tick()
+        assertEquals(eightRows, board.relativeY, 1e-4f, "three pixels down is where eight rows sit by default")
+        assertEquals(true, ForceDefaultPosition.customized(board))
+
+        for (count in listOf(8, 9, 10, 8, 3)) {
+            rows(board, count)
+            board.queueForceDefault()
+            board.applyForceDefault()
+            board.reseedDefaultForScreen()
+            ForceDefaultPosition.tick()
+            assertEquals(eightRows, board.relativeY, 1e-4f, "$count rows moved the scoreboard")
+        }
+
+        editorOpen(true)
+        try {
+            resetHudPosition(board)
+        } finally {
+            editorOpen(false)
+        }
+        for (count in listOf(5, 9)) {
+            rows(board, count)
+            board.reseedDefaultForScreen()
+            ForceDefaultPosition.tick()
+            assertEquals(board.vanillaOriginY(640, 360), board.y, 0.51f, "a reset scoreboard has to follow $count rows")
+        }
+    }
+
+    @Test
+    fun `undoing back to a default the scoreboard was dragged onto keeps it following the rows`() {
+        screen(640, 360)
+        val board = fresh(ScoreboardHud())
+        settled(board)
+        ForceDefaultPosition.tick()
+        rows(board, 10)
+        board.reseedDefaultForScreen()
+        fun nudge(by: Float) {
+            editorOpen(true)
+            try {
+                board.y += by
+            } finally {
+                editorOpen(false)
+            }
+            ForceDefaultPosition.tick()
+        }
+        nudge(3f)
+        nudge(-3f)
+        assertEquals(false, ForceDefaultPosition.customized(board))
+        val before = listOf("relativeY", "movedByPlayer").associateWith { board.tree!!.getProp(it)!!.get() }
+        nudge(3f)
+        for ((id, value) in before) board.tree!!.getProp(id)!!.setAs(value)
+        ForceDefaultPosition.tick()
+        assertTrue(board.backAtDefault)
+
+        for (count in listOf(8, 5)) {
+            rows(board, count)
+            board.reseedDefaultForScreen()
+            ForceDefaultPosition.tick()
+            assertEquals(board.vanillaOriginY(640, 360), board.y, 0.51f, "the scoreboard has to follow $count rows")
+        }
+    }
+
+    @Test
+    fun `an experience bar detached by hand stays detached when a resize brings its default to it`() {
+        screen(641, 360)
+        val hotbar = fresh(HotbarHud())
+        val xp = fresh(ExperienceBarHud())
+        settled(hotbar)
+        settled(xp)
+        ForceDefaultPosition.tick()
+        assertTrue(xp.onDefaultAnchor)
+        val top = xp.y
+        editorOpen(true)
+        try {
+            xp.clearAnchor()
+            xp.x = 641 / 2f - xp.boxWidth / 2f
+            xp.y = top
+            hotbar.y = 50f
+        } finally {
+            editorOpen(false)
+        }
+        ForceDefaultPosition.tick()
+        assertEquals(true, ForceDefaultPosition.customized(xp))
+
+        screen(640, 360)
+        assertTrue(xp.backAtDefault, "the default has to reach the bar for this to test anything")
+        ForceDefaultPosition.tick()
+        assertFalse(xp.isAnchored, "the bar went back to the hotbar")
+        assertEquals(top, xp.y, 0.51f)
+    }
+
+    private fun nextFrame() {
+        for ((owner, name) in listOf(VanillaHud::class.java to "frame", HudManager::class.java to "frameId")) {
+            val field = owner.getDeclaredField(name).apply { isAccessible = true }
+            field.setLong(null, field.getLong(null) + 1L)
+        }
+    }
+
+    private fun rows(board: ScoreboardHud, count: Int) {
+        val size = Class.forName("${ScoreboardHud::class.java.name}\$Size").declaredConstructors.single()
+            .apply { isAccessible = true }.newInstance(90f, count, true)
+        nextFrame()
+        board.storeMeasured(size, 0L, 0L)
+        board.markMeasured(board.measureKey())
+    }
+
     private class NoItemNameHud : HeldItemTooltipHud() {
         override fun hasContent() = false
     }
@@ -681,5 +887,32 @@ class HudResizeTest {
             nextFrame(paintsFirst, 100f)
             assertFalse(HudCapture.replaysInPlace(hud), "the new draws follow the hud again")
         }
+    }
+
+    @Test
+    fun `a heart row added right before the hotbar anchor is restored does not lift the hearts`() {
+        val file = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
+        Files.createDirectories(file.parent)
+        Files.write(file, listOf("vanillahud-health.json"))
+        ForceDefaultPosition.invalidate()
+        StatRows.healthRowsOverride = 1
+        screen(640, 360)
+        val huds = cluster()
+        huds.forEach(::settled)
+        val health = huds[1]
+        resetHudPosition(health)
+        health.clearAnchor()
+        health.movedByUser = false
+        measured(huds)
+        assertTrue(health.backAtDefault, "the stored position is the default")
+        assertEquals(null, health.anchorParent)
+
+        StatRows.healthRowsOverride = 2
+        ForceDefaultPosition.tick()
+        measured(huds)
+        ForceDefaultPosition.tick()
+        assertEquals(huds[5].y - 1f, health.y + health.scaledHeight, 0.01f, "hearts sit on the experience bar")
+        assertEquals(health.y - 1f, huds[2].y + huds[2].scaledHeight, 0.01f, "armor sits on the hearts")
+        assertEquals(health.vanillaOriginY(640, 360), health.y, 0.01f)
     }
 }
