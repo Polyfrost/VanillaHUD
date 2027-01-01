@@ -456,16 +456,16 @@ class HudResizeTest {
     }
 
     @Test
-    fun `an item name right under hearts that grow down stays put`() {
+    fun `an item name right under hearts that do not only grow up stays put`() {
         for (scale in listOf(1f, 1.3f)) for ((y, section, pivot) in listOf(Triple(20f, Section.TopLeft, 0f), Triple(170f, Section.CenterLeft, 0.5f))) {
             screen(640, 360)
+            StatRows.healthRowsOverride = 1
             val huds = cluster()
             val name = fresh(HeldItemTooltipHud())
             val all = huds + name
             val health = huds[1]
             all.forEach { it.customScale = scale }
             all.forEach(::settled)
-            StatRows.healthRowsOverride = 1
             measured(all)
             for (hud in listOf(health, name)) {
                 hud.cancelForceDefault()
@@ -482,7 +482,7 @@ class HudResizeTest {
                 StatRows.healthRowsOverride = rows
                 measured(all)
                 assertEquals(pivot, health.pivotFractionY, 0.01f)
-                assertEquals(0f, name.boxLift(), 0.01f, "$rows rows from y $y at scale $scale name=${name.y} h=${name.boxHeight} " + huds.joinToString { "${it.title} ${it.x},${it.y} ${it.boxWidth}x${it.boxHeight}" })
+                assertEquals(0f, name.boxLift(), 0.01f, "$rows rows from y $y at scale $scale")
             }
         }
     }
