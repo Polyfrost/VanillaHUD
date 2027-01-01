@@ -46,7 +46,8 @@ abstract class VanillaHud(
     title: String,
     category: Category,
 ) : Hud(hudId, title, category) {
-    private var shownSize = 0L
+    internal var shownSize = 0L
+        private set
     private var minimum = 0f to 0f
 
     /** read by [Content] so a bump recomposes it, which contentChanged() alone does not do */
@@ -991,7 +992,7 @@ abstract class VanillaHud(
 
     override fun update(): Boolean {
         if (!HudManager.isPreviewing(this) && !hasContent()) return true
-        val size = (boxWidth.toBits().toLong() shl 32) or (boxHeight.toBits().toLong() and 0xFFFFFFFFL)
+        val size = packSize(boxWidth, boxHeight)
         if (size != shownSize) {
             shownSize = size
             recompose++
@@ -1036,6 +1037,9 @@ abstract class VanillaHud(
     override fun shouldShow() = hasContent()
 
     companion object {
+        internal fun packSize(width: Float, height: Float): Long =
+            (width.toBits().toLong() shl 32) or (height.toBits().toLong() and 0xFFFFFFFFL)
+
         private const val ATTRIBUTION_REUSE_MILLIS = 5000L
 
         private var currentSchema: Int? = null
