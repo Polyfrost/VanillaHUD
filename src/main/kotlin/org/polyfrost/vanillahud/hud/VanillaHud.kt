@@ -270,11 +270,25 @@ abstract class VanillaHud(
     // not called when OneConfig only writes the same place again
     override fun onUserMoved() {
         super.onUserMoved()
-        if (previewing()) {
-            movedByUser = true
-            refreshDetection()
-        }
+        noteUserMove()
         if (anchorOnHold) anchorTargetId = ""
+    }
+
+    override fun pinCorner(pin: HudAnchor) {
+        super.pinCorner(pin)
+        noteUserMove()
+    }
+
+    override fun settlePin() {
+        val resized = resizePin != null
+        super.settlePin()
+        if (resized && resizePin == null) noteUserMove()
+    }
+
+    private fun noteUserMove() {
+        if (!previewing()) return
+        movedByUser = true
+        refreshDetection()
     }
 
     private fun ensureSection() {
@@ -422,11 +436,17 @@ abstract class VanillaHud(
 
     private val inUsualPlace: Boolean
         get() {
-            if (isAnchored) return defaultAnchorTarget?.let { anchorParent === it && hangsAsUsual(it, 1f, slackY = 0.1f) } == true
+            val target = defaultAnchorTarget
+            if (isAnchored) return target != null && anchorParent === target && hangsAsUsual(target, 1f, slackY = 0.1f)
             val w = HudManager.guiScreenWidth.toInt()
             val h = HudManager.guiScreenHeight.toInt()
-            return abs(x - scaledOriginX(w, h)) < 1f && abs(y - scaledOriginY(w, h)) < 0.1f
+            val savedWidth = if (layoutStyle.staticWidth) scaledWidth else scaledWidth + (previewWidth - width) * elementScale * effectiveScale
+            val usualX = scaledOriginX(w, h) + (scaledWidth - savedWidth) * anchorX
+            return abs(xForWidth(savedWidth) - usualX) < 1f && abs(y - scaledOriginY(w, h)) < 0.1f && target?.stackInUsualPlace != false
         }
+
+    private val stackInUsualPlace: Boolean
+        get() = inUsualPlace && defaultAnchorTarget?.stackInUsualPlace != false
 
     /** the point of this HUD that sits on [defaultAnchorTargetPoint] of [defaultAnchorTarget] */
     protected open val defaultAnchorPoint: HudAnchor get() = HudAnchor.TopLeft
@@ -911,6 +931,9 @@ abstract class VanillaHud(
         }
 
     protected open fun measuredWidth(): Float = textWidth { exampleText }
+
+    /** the content width the editor saved this HUD's place with */
+    protected open val previewWidth: Float get() = width
 
     protected open fun measuredHeight(): Float = naturalHeight
 

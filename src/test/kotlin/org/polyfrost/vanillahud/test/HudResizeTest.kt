@@ -13,6 +13,7 @@ import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.Section
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.internal.ui.hud.resetAllHudProperties
 import org.polyfrost.oneconfig.internal.ui.hud.resetHudPosition
 import org.polyfrost.vanillahud.api.VanillaHudApi
@@ -34,6 +35,7 @@ import org.polyfrost.vanillahud.render.HudTransform
 import org.polyfrost.vanillahud.util.ForceDefaultPosition
 import org.polyfrost.vanillahud.util.ProfileStateFiles
 import java.nio.file.Files
+import java.nio.file.Path
 import kotlin.math.ceil
 
 class HudResizeTest {
@@ -379,7 +381,9 @@ class HudResizeTest {
 
     private class SizedNameHud : HeldItemTooltipHud() {
         var size = 70f
+        var savedSize: Float? = null
         override val naturalWidth get() = size
+        override val previewWidth get() = savedSize ?: super.previewWidth
         override val vanillaDrop get() = 0f
     }
 
@@ -410,6 +414,24 @@ class HudResizeTest {
         }
     }
 
+    @OptIn(ExperimentalOneConfigUiApi::class)
+    private fun detach(hud: VanillaHud) {
+        val x = hud.x
+        val y = hud.y
+        hud.withSystemPosition {
+            hud.clearAnchor()
+            hud.x = x
+            hud.y = y
+        }
+    }
+
+    private fun listAsMoved(hud: VanillaHud): Path {
+        val list = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
+        Files.createDirectories(list.parent)
+        Files.write(list, listOf(hud.hudId))
+        return list
+    }
+
     private fun placeByHand(hud: VanillaHud, x: Float, y: Float) = inEditor {
         hud.clearAnchor()
         hud.x = x
@@ -429,15 +451,7 @@ class HudResizeTest {
                 measured(huds + name + bar)
                 name.size = size
                 measured(huds + name + bar)
-                if (!anchored) {
-                    val x = name.x
-                    val y = name.y
-                    name.withSystemPosition {
-                        name.clearAnchor()
-                        name.x = x
-                        name.y = y
-                    }
-                }
+                if (!anchored) detach(name)
                 inEditor {
                     name.setGrowthAnchorKeepingPosition(HudAnchor.TopLeft)
                     bar.setGrowthAnchorKeepingPosition(HudAnchor.TopLeft)
@@ -453,8 +467,6 @@ class HudResizeTest {
 
     @Test
     fun `an item name listed as moved in its usual place is taken off the list when the profile loads`() {
-        val list = ProfileStateFiles.path(ConfigManager.active().folder, ProfileStateFiles.CUSTOMIZED)
-        Files.createDirectories(list.parent)
         for (size in listOf(77f, 78f)) {
             StatRows.healthRowsOverride = null
             screen(640, 360)
@@ -464,11 +476,74 @@ class HudResizeTest {
             measured(huds + name)
             name.size = size
             measured(huds + name)
-            Files.write(list, listOf(name.hudId))
+            val list = listAsMoved(name)
             reloadProfile()
             assertEquals(emptyList<String>(), Files.readAllLines(list), "$size wide")
             assertClears(name, huds[2])
         }
+    }
+
+    @Test
+    fun `an item name saved by its side is taken off the list whatever its width is at the next start`() {
+        for (side in listOf(HudAnchor.TopLeft, HudAnchor.Top, HudAnchor.TopRight)) {
+            StatRows.healthRowsOverride = null
+            screen(640, 360)
+            val huds = cluster()
+            val name = fresh(SizedNameHud())
+            ForceDefaultPosition.tick()
+            measured(huds + name)
+            detach(name)
+            inEditor { name.setGrowthAnchorKeepingPosition(side) }
+            name.savedSize = name.width
+            val list = listAsMoved(name)
+            name.size = 110f
+            reloadProfile()
+            assertEquals(emptyList<String>(), Files.readAllLines(list), "growing from $side")
+        }
+    }
+
+    @Test
+    fun `an item name left in vanilla's place while the hotbar moved stays there`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(SizedNameHud())
+        ForceDefaultPosition.tick()
+        measured(huds + name)
+        val x = name.x + 0.5f
+        val y = name.y
+        placeByHand(huds[0], 20f, 40f)
+        placeByHand(name, x, y)
+        reloadProfile()
+        ForceDefaultPosition.tick()
+        measured(huds + name)
+        assertEquals(true, ForceDefaultPosition.customized(name))
+        assertEquals(x, name.x, 0.01f)
+        assertEquals(y, name.y, 0.01f)
+    }
+
+    @Test
+    fun `a HUD resized by a corner keeps its place at the next start`() {
+        screen(640, 360)
+        val huds = cluster()
+        val name = fresh(SizedNameHud())
+        ForceDefaultPosition.tick()
+        measured(huds + name)
+        inEditor {
+            name.pinCorner(HudAnchor.TopLeft)
+            ForceDefaultPosition.tick()
+            name.customScale = 2f
+            measured(huds + name)
+            name.unpinCorner()
+            name.settlePin()
+        }
+        val x = name.x
+        val y = name.y
+        reloadProfile()
+        ForceDefaultPosition.tick()
+        measured(huds + name)
+        assertEquals(true, ForceDefaultPosition.customized(name))
+        assertEquals(x, name.x, 0.01f)
+        assertEquals(y, name.y, 0.01f)
     }
 
     @Test
