@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Edit HUD only fills in examples for elements OneConfig asks for, so OneConfig can hide the ones which aren't showing in game. This takes effect with the OneConfig version after 1.13.0
 - Requires OneConfig 1.13.0 and PolyCompose 3.2.2
 - HUD drawing allocates less
 - Less CPU work each frame for the scoreboard, tab list, and other HUD text

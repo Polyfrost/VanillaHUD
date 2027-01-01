@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.scores.Objective
 import net.minecraft.world.scores.PlayerTeam
+import net.minecraft.world.scores.Scoreboard
 import net.minecraft.client.gui.components.PlayerTabOverlay
 //? if > 1.8.9 {
 import net.minecraft.client.gui.components.LerpingBossEvent
@@ -76,10 +77,15 @@ class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Cate
     override val anchorY get() = 1f
 
     //? if > 1.8.9 {
-    override fun hasLiveData() = hudAccessor?.let { it.overlayMessageString != null && it.overlayMessageTime > 0 } == true
+    override fun hasLiveData() = hasMessage() && (!HudManager.isEditorOpen || showingInEditor(::hasText))
+
+    private fun hasMessage() = hudAccessor?.let { it.overlayMessageString != null && it.overlayMessageTime > 0 } == true
+
+    // a server clears the bar with an empty message, which only the editor needs to tell apart
+    private fun hasText() = hudAccessor?.overlayMessageString?.string?.isNotEmpty() == true
 
     fun previewMessage(): Component =
-        previewValue("actionBar", { hudAccessor?.overlayMessageString?.takeIf { hasLiveData() } }, null) ?: Component.literal("Action Bar")
+        previewValue("actionBar", { hudAccessor?.overlayMessageString?.takeIf { hasMessage() } }, null) ?: Component.literal("Action Bar")
 
     override val exampleText get() = previewMessage().string
     //?} else {
@@ -655,7 +661,13 @@ class ExperienceLevelHud : RotatableHud("vanillahud-experience-level.json", "Exp
     override fun vanillaOriginX(screenWidth: Int, screenHeight: Int) = half(screenWidth) - naturalWidth / 2f
     override fun vanillaOriginY(screenWidth: Int, screenHeight: Int) = screenHeight - 35f
 
+    //? if >=1.21.6 {
     override fun hasLiveData() = experienceShown() && (mc.player?.experienceLevel ?: 0) > 0
+    //?} elif > 1.8.9 {
+    /*// the jump bar takes the level's place along with the bar's
+    override fun hasLiveData() = experienceShown() && mc.player?.let { it.experienceLevel > 0 && it.jumpableVehicle() == null } == true
+    *///?} else
+    //override fun hasLiveData() = experienceShown() && mc.player?.let { it.experienceLevel > 0 && !it.isRidingRideableMob } == true
 
     override val homeAnchorX get() = 0.5f
     override val homeAnchorY get() = 1f
@@ -723,7 +735,7 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
     //?} else {
     /*// 1.8.9 leaves selectedItem null rather than holding an empty stack
     override fun hasLiveData() = hudAccessor?.let {
-        mc.player?.isSpectator == false && it.selectedItem != null && (!fadeOut || it.itemSelectedTimer > 0)
+        mc.player?.isSpectator == false && it.selectedItem != null && (!fadeOut || it.itemSelectedTimer > 0) && heldNamesOn()
     } == true
 
     fun previewItem(): ItemStack =
@@ -946,6 +958,15 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
         sidebarValid = true
     }
 
+    // 1.8.9 draws the title along with the lines, so it never shows on its own there
+    private fun hasLines(objective: Objective): Boolean {
+        refreshSidebar(objective)
+        //? if > 1.8.9 {
+        return sidebarHasRows || persistentTitle && scoreboardTitle
+        //?} else
+        //return sidebarRows > 0
+    }
+
     override val naturalWidth get() = 90f
     override val naturalHeight get() = 90f
     override fun Tree.addDependencies() {
@@ -983,8 +1004,19 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
         if (previewing) return true
         val scoreboard = mc.level?.scoreboard ?: return true
         val player = mc.player ?: return true
+        if (HudManager.isEditorOpen) return showingInEditor { shownObjective(scoreboard, player.scoreboardName)?.let(::hasLines) == true }
         return scoreboard.getDisplayObjective(DisplaySlot.SIDEBAR) != null ||
             scoreboard.getPlayersTeam(player.scoreboardName) != null
+    }
+
+    // a team can have a sidebar of its own, picked by its color, which the game draws instead of the normal one
+    private fun shownObjective(scoreboard: Scoreboard, name: String): Objective? {
+        val color = scoreboard.getPlayersTeam(name)?.color
+        //? if >=26.2 {
+        val slot = color?.orElse(null)?.displaySlot()
+        //?} else
+        //val slot = color?.let(DisplaySlot::teamColorToSlot)
+        return slot?.let(scoreboard::getDisplayObjective) ?: scoreboard.getDisplayObjective(DisplaySlot.SIDEBAR)
     }
 
     override fun hasLiveData() = mc.level?.scoreboard?.getDisplayObjective(DisplaySlot.SIDEBAR) != null
@@ -997,8 +1029,15 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
         if (previewing) return true
         val scoreboard = mc.level?.scoreboard ?: return true
         val player = mc.player ?: return true
+        if (HudManager.isEditorOpen) return showingInEditor { shownObjective(scoreboard, player.name)?.let(::hasLines) == true }
         return scoreboard.getDisplayObjective(SIDEBAR_SLOT) != null ||
             scoreboard.getTeamOfMember(player.name) != null
+    }
+
+    // a team can have a sidebar of its own, picked by its color, which the game draws instead of the normal one
+    private fun shownObjective(scoreboard: Scoreboard, name: String): Objective? {
+        val color = scoreboard.getTeamOfMember(name)?.color?.id ?: -1
+        return (if (color >= 0) scoreboard.getDisplayObjective(3 + color) else null) ?: scoreboard.getDisplayObjective(SIDEBAR_SLOT)
     }
 
     override fun hasLiveData() = mc.level?.scoreboard?.getDisplayObjective(SIDEBAR_SLOT) != null
@@ -1008,14 +1047,24 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
             ?: DemoData.demoScoreboardObjective()
     *///?}
 
+    // what is drawn while it is not an example, which in game is only told apart for the editor's box
+    private fun measuredObjective(): Objective? {
+        val scoreboard = mc.level?.scoreboard ?: return null
+        //? if > 1.8.9 {
+        val name = mc.player?.scoreboardName
+        val normal = DisplaySlot.SIDEBAR
+        //?} else {
+        /*val name = mc.player?.name
+        val normal = SIDEBAR_SLOT
+        *///?}
+        return if (HudManager.isEditorOpen && name != null) shownObjective(scoreboard, name) else scoreboard.getDisplayObjective(normal)
+    }
+
     private class Size(val width: Float, val scores: Int, val title: Boolean)
 
     private fun size(): Size? = measureOnce({
         var h = HudInternals.scoreboardRevision.toLong()
-        //? if > 1.8.9 {
-        h = mix(h, mc.level?.scoreboard?.getDisplayObjective(DisplaySlot.SIDEBAR))
-        //?} else
-        //h = mix(h, mc.level?.scoreboard?.getDisplayObjective(SIDEBAR_SLOT))
+        h = mix(h, if (previewing) null else measuredObjective())
         h = mix(h, scoreboardPoints)
         h = mix(h, hideRepeatingScores)
         h = mix(h, scoreboardTitle)
@@ -1024,8 +1073,7 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
 
     //? if > 1.8.9 {
     private fun measureSize(): Size? {
-        val objective = (if (previewing) previewObjective()
-        else mc.level?.scoreboard?.getDisplayObjective(DisplaySlot.SIDEBAR)) ?: return null
+        val objective = (if (previewing) previewObjective() else measuredObjective()) ?: return null
         val font = mc.font
         val scoreboard = objective.scoreboard
         val scores = scoreboard.listPlayerScores(objective)
@@ -1052,8 +1100,7 @@ class ScoreboardHud : VanillaHud("vanillahud-scoreboard.json", "Scoreboard", Cat
     }
     //?} else {
     /*private fun measureSize(): Size? {
-        val objective = (if (previewing) previewObjective()
-        else mc.level?.scoreboard?.getDisplayObjective(SIDEBAR_SLOT)) ?: return null
+        val objective = (if (previewing) previewObjective() else measuredObjective()) ?: return null
         val font = mc.font
         val scoreboard = objective.scoreboard
         val scores = scoreboard.getScores(objective)
@@ -1294,7 +1341,14 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
 
     // the open state only updates partway through vanilla's render, after the transform has already measured,
     // so the held key covers the frame the list opens on
-    override fun shouldShow() = previewing || isRendering() || mc.options.keyPlayerList.isDown
+    override fun shouldShow() = previewing ||
+        (isRendering() || mc.options.keyPlayerList.isDown) && (!HudManager.isEditorOpen || hasLiveData() || hasListObjective())
+
+    // the game leaves the list out when you are alone, unless it has scores to show
+    //? if > 1.8.9 {
+    private fun hasListObjective() = mc.level?.scoreboard?.getDisplayObjective(DisplaySlot.LIST) != null
+    //?} else
+    //private fun hasListObjective() = mc.level?.scoreboard?.getDisplayObjective(0) != null
 
     //? if > 1.8.9 {
     override fun hasLiveData() = mc.connection?.listedOnlinePlayers?.let { it.size > 1 || it.isNotEmpty() && !mc.isLocalServer } == true
@@ -1706,9 +1760,11 @@ class StatusEffectsHud : VanillaHud("vanillahud-statuseffects.json", "Status Eff
     override val anchorX get() = 1f
     override val anchorY get() = 0f
 
-    override fun hasLiveData() = mc.player?.activeEffects?.isNotEmpty() == true
+    override fun hasLiveData() = mc.player?.activeEffects?.any { it.showIcon() } == true
 
-    override fun hasContent() = previewing || mc.player == null || hasLiveData()
+    // in game an effect without an icon draws nothing either way, so only the editor looks at each of them
+    override fun hasContent() = previewing || mc.player == null ||
+        if (HudManager.isEditorOpen) showingInEditor(::hasLiveData) else mc.player?.activeEffects?.isNotEmpty() == true
 
     fun previewEffects(): Collection<MobEffectInstance> =
         previewValue("effects", { mc.player?.activeEffects?.toList()?.ifEmpty { null } }, null) ?: DemoData.demoEffects()
@@ -1838,8 +1894,12 @@ class ClosedCaptionsHud : VanillaHud("vanillahud-closedcaptions.json", "Closed C
         return mix(h, subtitles.size)
     }
 
-    override fun hasLiveData() = mc.options.showSubtitles().get() &&
-        hudAccessor?.subtitleOverlay?.subtitles?.isNotEmpty() == true
+    // the game keeps every caption it has shown, and audibleSubtitles still holds the examples after a preview
+    override fun hasLiveData(): Boolean {
+        if (!mc.options.showSubtitles().get()) return false
+        val listener = mc.soundManager.listenerTransform.position()
+        return hudAccessor?.subtitleOverlay?.subtitles?.any { it.isStillActive && it.isAudibleFrom(listener) } == true
+    }
     //?} else {
     /*private fun texts(): List<String> = if (OffWorldDemo.active()) SoundFixCaptions.demoTexts() else SoundFixCaptions.texts()
 
@@ -1863,6 +1923,9 @@ class ClosedCaptionsHud : VanillaHud("vanillahud-closedcaptions.json", "Closed C
         if (!SoundFixCaptions.loaded) HudManager.removeHud(this)
     }
     *///?}
+
+    // only the editor needs to know, and the list of captions keeps growing in game
+    override fun hasContent() = !HudManager.isEditorOpen || previewing || hudAccessor == null || showingInEditor(::hasLiveData)
 
     private class Size(val width: Float, val height: Float)
 

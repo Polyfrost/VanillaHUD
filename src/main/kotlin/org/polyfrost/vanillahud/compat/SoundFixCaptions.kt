@@ -45,7 +45,14 @@ object SoundFixCaptions {
 
     fun audible(): List<*>? = overlay?.`vanillahud$getAudibleSubtitles`()
 
-    fun hasLiveData() = overlay?.let { it.`vanillahud$getShowSubtitles`() && it.`vanillahud$getSubtitles`().isNotEmpty() } == true
+    // SoundFix keeps every caption it has shown, and its audible ones still hold the examples after a preview
+    fun hasLiveData(): Boolean {
+        val hud = overlay?.takeIf { it.`vanillahud$getShowSubtitles`() } ?: return false
+        val ears = mc.player?.getEyePosition(1f) ?: return false
+        return hud.`vanillahud$getSubtitles`().any {
+            it is ISubtitleEntry && it.`vanillahud$isStillActive`() && it.`vanillahud$isAudibleFrom`(ears)
+        }
+    }
 
     @JvmStatic
     fun render(hud: ISubtitlesHud, previewing: Boolean, draw: Runnable) {
