@@ -111,7 +111,10 @@ object ForceDefaultPosition {
                 markCustomized(hud)
                 continue
             }
-            if (moved) unmarkCustomized(hud)
+            if (moved) {
+                unmarkCustomized(hud)
+                hud.forgetPlacement()
+            }
             if (customized(hud) != false) continue
             if (forced.add(hud.hudId)) hud.queueForceDefault()
         }
