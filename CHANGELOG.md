@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Fixed the item name moving by 14 pixels after a restart or when joining a world
+- Fixed the item name sometimes moving up or down by itself
 - Fixed the scoreboard sometimes not staying where you moved it
 
 ## [3.5.28] - 2027-01-01
