@@ -490,7 +490,7 @@ class HudResizeTest {
 
     @Test
     fun `an item name anchored to a bar is only lifted by what the bar did not already move it`() {
-        for (point in listOf(HudAnchor.Top, HudAnchor.Center, HudAnchor.Bottom)) for ((target, side) in listOf(1 to 0, 3 to 0, 3 to RotatableHud.LEFT)) {
+        for (point in listOf(HudAnchor.Top, HudAnchor.Center, HudAnchor.Bottom)) for ((target, side) in listOf(1 to 0, 3 to 0, 3 to RotatableHud.LEFT, 4 to RotatableHud.LEFT)) {
             screen(640, 360)
             StatRows.healthRowsOverride = 1
             StatRows.mountRowsOverride = 1

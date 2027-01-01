@@ -598,7 +598,7 @@ class AirHud : StatBarHud("vanillahud-air.json", "Air", StatBarHud.ALIGN_RIGHT, 
     /*override fun rise() = StatRows.healthRise(previewing)
     override fun raisedByRows() = when {
         HudManager.activeInstances.any { it is HealthHud && it.isDrawnAsVanilla } -> 0f
-        movedByUser || !pinned || anchoredByHand -> super.raisedByRows()
+        quarterTurns != BOTTOM || movedByUser || !pinned || anchoredByHand -> super.raisedByRows()
         else -> rise() * frameScale * elementScale
     }
     *///?}
