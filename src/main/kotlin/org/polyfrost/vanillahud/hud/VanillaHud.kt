@@ -50,7 +50,7 @@ abstract class VanillaHud(
     private var minimum = 0f to 0f
 
     /** read by [Content] so a bump recomposes it, which contentChanged() alone does not do */
-    protected var recompose by mutableIntStateOf(0)
+    private var recompose by mutableIntStateOf(0)
 
     init {
         currentSchema = posSchema
@@ -681,20 +681,8 @@ abstract class VanillaHud(
 
     val isDrawnAsVanilla: Boolean get() = !HudManager.isPreviewing(this) && VanillaHudApi.isDrawnAsVanilla(hudId)
 
-    fun shouldDraw(): Boolean {
-        if (HudManager.isEditorOpen && mc.level == null) return true
-        val editing = HudManager.isPreviewing(this)
-        if (!editing && VanillaHudApi.isDrawnAsVanilla(hudId)) return true
-        if (!editing && layoutStyle.hidden) return false
-        if (HudManager.isDebugScreenVisible && !showInF3) return false
-        if (HudManager.isTabListVisible && !showInTab) return false
-        if (!HudManager.overrideShowInScreens && !editing) {
-            if (HudManager.isChatScreenOpen) {
-                if (!showInChat) return false
-            } else if (HudManager.isGuiScreenOpen && !showInScreens) return false
-        }
-        return true
-    }
+    // HudManager.shouldDraw also skips empty HUDs, which breaks the tab list's Toggle mode
+    fun shouldDraw(): Boolean = isDrawnAsVanilla || HudManager.passesVisibilityRules(this)
 
     open fun hasContent(): Boolean = true
 
@@ -739,6 +727,10 @@ abstract class VanillaHud(
         return stored == frame
     }
 
+    protected fun forgetWidth() {
+        widthFrame = -1L
+    }
+
     private var widthFrame = -1L
     private var cachedWidth = 0f
     private var heightFrame = -1L
@@ -766,7 +758,6 @@ abstract class VanillaHud(
                 s.staticH = staticH
                 s.alignment = alignment
                 s.bgRadius = bgRadius
-                s.hidden = hidden
                 layoutWrites = StyleWrites.count
             }
             return s
@@ -1169,8 +1160,6 @@ class HudStyle internal constructor() {
     @JvmField var alignment = PolyAlign.Center
 
     @JvmField var bgRadius = 0f
-
-    @JvmField var hidden = false
 
     @JvmField var caseType = 0
 

@@ -34,6 +34,10 @@ object DemoData {
         "Splashing" to -1,
     )
 
+    val captionRows by lazy {
+        subtitleLines.map { (name, dir) -> Component.literal(name) to if (dir == 0) ">" else "" }
+    }
+
     class DemoSubtitle(val sound: SoundInstance, val event: WeighedSoundEvents, val range: Float)
 
     @JvmStatic
