@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Fixed the item name sometimes moving up or down by itself
+- Fixed the item name and action bar staying behind extra heart rows once their place in Edit HUD had been changed. Text you put where the rows reach now goes above them too
 - Fixed the scoreboard sometimes not staying where you moved it
 - Fixed hearts, armor, and hunger staying out of place after the number of heart rows changed
 - Fixed the old item name jumping sideways for a frame when you switch items

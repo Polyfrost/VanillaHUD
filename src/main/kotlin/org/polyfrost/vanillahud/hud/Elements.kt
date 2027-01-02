@@ -91,11 +91,7 @@ class ActionBarHud : BackdropHud("vanillahud-actionbar.json", "Action Bar", Cate
     override val exampleText get() = previewMessage()
     *///?}
 
-    override fun boxLift(): Float {
-        if (previewing) return 0f
-        val name = activeOf<HeldItemTooltipHud>() ?: return liftOverStatRows()
-        return maxOf(liftOverStatRows(), name.liftOfTextAbove(this))
-    }
+    override fun boxLift(): Float = maxOf(liftOverStatRows(), activeOf<HeldItemTooltipHud>()?.liftOfTextAbove(this) ?: 0f)
 
     override fun hasContent() = previewing || hudAccessor == null || hasLiveData()
 
@@ -413,7 +409,6 @@ private fun VanillaHud.backdropBottom(backdrop: Boolean, top: Float): Float {
 
 private fun BackdropHud.liftOverStatRows(): Float {
     if (previewing || StatRows.healthRise(false) <= 0f && StatRows.mountRise() <= 0f) return 0f
-    if (!pinned || anchoredByHand) return 0f
     val backdrop = drawsVanillaBackdrop()
     // x and y resolve the whole anchor chain on every read
     val left = x
@@ -423,13 +418,32 @@ private fun BackdropHud.liftOverStatRows(): Float {
     val centre = left + boxWidth * frameScale / 2f
     val bottom = backdropBottom(backdrop, top)
     val extra = bottom - (top + boxHeight * frameScale)
+    val carried = carriedByRows()
     var lift = 0f
     val huds = HudManager.activeInstances
     for (i in 0 until huds.size) {
         val bar = huds[i] as? StatBarHud ?: continue
-        lift = maxOf(lift, bar.coveredByRows(centre - half, centre + half, top, bottom, extra))
+        lift = maxOf(lift, bar.coveredByRows(centre - half, centre + half, top, bottom, extra, carried))
     }
     return lift
+}
+
+private fun BackdropHud.liftOfTextAbove(text: VanillaHud): Float {
+    if (text.previewing || isDrawnAsVanilla || !drawsText()) return 0f
+    val lift = liftOverStatRows()
+    if (lift <= 0f || text.x >= screenRight || text.screenRight <= x || text.y >= y) return 0f
+    val backdrop = drawsVanillaBackdrop()
+    val margin = if (backdrop) VANILLA_BACKDROP_MARGIN * elementScale * frameScale else 0f
+    val gap = y - margin - text.backdropBottom(backdrop, text.y)
+    return if (gap <= BackdropHud.GLYPH_HEIGHT * frameScale) lift else (lift - gap).coerceAtLeast(0f)
+}
+
+private fun Hud.carriedByRows(): Float {
+    val parent = anchorParent ?: return 0f
+    if (anchorChainContains(this)) return 0f
+    if (parent !is StatBarHud) return parent.carriedByRows()
+    val pointDown = (parent.anchorPointY(anchorPoint) - parent.y) / (parent.boxHeight * parent.frameScale)
+    return parent.raisedByRows() - parent.grownBy() * pointDown
 }
 
 private fun activeHotbar(): HotbarHud? = activeOf<HotbarHud>()
@@ -473,27 +487,19 @@ abstract class StatBarHud(
 
     override fun measuredHeight() = naturalHeight + stack()
 
-    protected open fun raisedByRows(): Float {
-        val below = anchorParent as? StatBarHud ?: return grownBy()
-        val share = when (anchorPoint) {
-            HudAnchor.TopLeft, HudAnchor.Top, HudAnchor.TopRight -> 1f
-            HudAnchor.Left, HudAnchor.Center, HudAnchor.Right -> 0.5f
-            else -> 0f
-        }
-        return grownBy() + below.grownBy() * share
-    }
+    internal open fun raisedByRows(): Float = yForHeight(scaledHeight - grownBy()) - y + carriedByRows()
 
-    private fun grownBy() = stack() * frameScale * elementScale
+    internal fun grownBy() = if (quarterTurns % 2 == 0) stack() * frameScale * elementScale else 0f
 
-    internal fun coveredByRows(left: Float, right: Float, textTop: Float, bottom: Float, backdropExtra: Float): Float {
+    internal fun coveredByRows(left: Float, right: Float, textTop: Float, bottom: Float, backdropExtra: Float, carried: Float): Float {
         if (quarterTurns != BOTTOM || !shouldDraw() || hudAccessor != null && !hasContent()) return 0f
         if (isDrawnAsVanilla || (anchorParent as? VanillaHud)?.isDrawnAsVanilla == true) return 0f
-        val raised = raisedByRows()
+        val raised = raisedByRows() - carried
         if (raised <= 0f) return 0f
         val barLeft = x
         if (barLeft >= right || barLeft + boxWidth * frameScale <= left) return 0f
         val top = y
-        if (textTop >= top + raised + naturalHeight * frameScale * elementScale) return 0f
+        if (textTop >= top + raised + naturalHeight / 2f * frameScale * elementScale) return 0f
         return (bottom + TEXT_GAP * frameScale - top).coerceIn(0f, raised + backdropExtra)
     }
 
@@ -598,7 +604,7 @@ class AirHud : StatBarHud("vanillahud-air.json", "Air", StatBarHud.ALIGN_RIGHT, 
     /*override fun rise() = StatRows.healthRise(previewing)
     override fun raisedByRows() = when {
         HudManager.activeInstances.any { it is HealthHud && it.isDrawnAsVanilla } -> 0f
-        movedByUser || !pinned || anchoredByHand -> super.raisedByRows()
+        quarterTurns != BOTTOM || movedByUser || !pinned || anchoredByHand -> super.raisedByRows()
         else -> rise() * frameScale * elementScale
     }
     *///?}
@@ -737,26 +743,13 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
     override val exampleText get() = previewItem().legacyHoverName
     *///?}
 
-    override fun boxLift(): Float = liftOverStatRows()
+    override fun boxLift(): Float = maxOf(liftOverStatRows(), activeOf<ActionBarHud>()?.liftOfTextAbove(this) ?: 0f)
 
-    //? if > 1.8.9 {
-    internal fun drawsName() = shouldDraw() && hasContent()
-    //?} else {
-    /*internal fun drawsName() = shouldDraw() && hasContent() && heldNamesOn()
+    //? if = 1.8.9 {
+    /*override fun drawsText() = super.drawsText() && heldNamesOn()
 
     private fun heldNamesOn() = previewing || try { mc.options.itemInHandTooltips } catch (_: Throwable) { true }
     *///?}
-
-    internal fun liftOfTextAbove(text: VanillaHud): Float {
-        if (isDrawnAsVanilla || !drawsName()) return 0f
-        val lift = liftOverStatRows()
-        if (lift <= 0f || text.x >= screenRight || text.screenRight <= x) return 0f
-        val backdrop = drawsVanillaBackdrop()
-        val margin = if (backdrop) VANILLA_BACKDROP_MARGIN * elementScale * frameScale else 0f
-        val gap = y - margin - text.backdropBottom(backdrop, text.y)
-        if (gap < -1f) return 0f
-        return if (gap <= GLYPH_HEIGHT * frameScale) lift else (lift - gap).coerceAtLeast(0f)
-    }
 
     override fun hasContent() = previewing || hudAccessor == null || hasLiveData()
 
