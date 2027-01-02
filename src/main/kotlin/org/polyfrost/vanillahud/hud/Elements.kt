@@ -174,6 +174,8 @@ class BossBarHud : BackdropHud("vanillahud-bossbar.json", "Boss Bar", Category.C
     override fun Tree.addDependencies() {
         backdropDependencies()
         showWhen("smoothHealth", "lerpSpeed")
+        showWhen("renderHealth", "smoothHealth", "lerpSpeed", "barPosition", hide = false)
+        showWhen("renderText", "barPosition", hide = false)
     }
     override val anchorX get() = 0.5f
     override val anchorY get() = 0f
@@ -678,6 +680,11 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
 
     init {
         padForShadow(1f)
+    }
+
+    override fun Tree.addDependencies() {
+        backdropDependencies()
+        showWhen("fadeOut", "instantFade", hide = false)
     }
 
     override val hugsGlyphs get() = true
@@ -1247,6 +1254,9 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         val pingColors = arrayOf("pingLevelOne", "pingLevelTwo", "pingLevelThree", "pingLevelFour", "pingLevelFive", "pingLevelSix")
         showWhen("showPing", "numberPing", "pingType", "hideFalsePing", *pingColors)
         showWhen("numberPing", "pingType", *pingColors)
+        showWhen("showHeader", "headerBgColor", hide = false)
+        showWhen("showFooter", "footerBgColor", hide = false)
+        showWhen("showBackground", "headerBgColor", "footerBgColor", hide = false)
     }
     override val anchorX get() = 0.5f
     override val anchorY get() = 0f
