@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Boss Bar, Held Item Tooltip, and Tab List options that do nothing because another switch is off are grayed out
+
 ### Fixed
 
 - Fixed the item name sometimes moving up or down by itself
