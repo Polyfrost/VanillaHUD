@@ -1254,9 +1254,9 @@ class TabListHud : VanillaHud("vanillahud-tab.json", "Tab List", Category.INFO) 
         val pingColors = arrayOf("pingLevelOne", "pingLevelTwo", "pingLevelThree", "pingLevelFour", "pingLevelFive", "pingLevelSix")
         showWhen("showPing", "numberPing", "pingType", "hideFalsePing", *pingColors)
         showWhen("numberPing", "pingType", *pingColors)
+        showWhen("numberPing", "hideFalsePing", hide = false)
         showWhen("showHeader", "headerBgColor", hide = false)
         showWhen("showFooter", "footerBgColor", hide = false)
-        showWhen("showBackground", "headerBgColor", "footerBgColor", hide = false)
     }
     override val anchorX get() = 0.5f
     override val anchorY get() = 0f
