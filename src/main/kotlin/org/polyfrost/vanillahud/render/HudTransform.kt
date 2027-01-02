@@ -124,8 +124,7 @@ object HudTransform {
         var h = 0
         var natW = 0f
         var natH = 0f
-        var boxW = 0f
-        var boxH = 0f
+        var boxSize = 0L
         var turns = 0
         var mirrored = false
         var elementScale = 1f
@@ -157,7 +156,7 @@ object HudTransform {
         /** whether anything the cached placement was worked out from has changed since */
         fun stale(src: VanillaHud, resolved: VanillaHud?, w: Int, h: Int, natW: Float, natH: Float, turns: Int): Boolean =
             !valid || this.w != w || this.h != h || this.natW != natW || this.natH != natH || this.turns != turns ||
-                boxW != src.boxWidth || boxH != src.boxHeight || oy != src.vanillaOriginY(w, h) ||
+                boxSize != VanillaHud.packSize(src.boxWidth, src.boxHeight) || oy != src.vanillaOriginY(w, h) ||
                 rev != VanillaHud.positionRevision || foreignRev != ForeignTransform.revision ||
                 scoreboardRev != HudInternals.scoreboardRevision || huds != HudManager.activeInstances.size ||
                 hud !== resolved || schema != (resolved?.posSchema ?: 0) ||
@@ -217,8 +216,7 @@ object HudTransform {
             p.h = h
             p.natW = natW
             p.natH = natH
-            p.boxW = src.boxWidth
-            p.boxH = src.boxHeight
+            p.boxSize = VanillaHud.packSize(src.boxWidth, src.boxHeight)
             p.turns = turns
             p.rev = VanillaHud.positionRevision
             p.foreignRev = ForeignTransform.revision
@@ -265,7 +263,7 @@ object HudTransform {
         val drawn = s * elementScale
         val contentX = gx + p.offX * s
         val contentY = gy + p.offY * s
-        HudCapture.place(p.hx, p.hy, gx, gy, s, contentX, contentY)
+        HudCapture.place(p.hx, p.hy, gx, gy, p.boxSize, s, contentX, contentY, w, h)
         //? if <=1.21.5 && >1.8.9 {
         /*pose.translate(contentX, contentY, 0f)
         pose.scale(drawn, drawn, 1f)

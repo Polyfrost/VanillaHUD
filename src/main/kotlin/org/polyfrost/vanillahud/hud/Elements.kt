@@ -713,8 +713,13 @@ open class HeldItemTooltipHud : BackdropHud("vanillahud-itemtooltip.json", "Held
             if (hangsFromHome && (!anchoredByHand || activeHotbar()?.leftBarsHanging == true)) anchorOffsetY += drop - appliedDrop
             else if (!isAnchored && pinned) queueForceDefault()
         }
-        appliedDrop = drop
+        if (anchorTargetId.isEmpty() || isAnchored || hangsFromHome) appliedDrop = drop
         super.restoreDefaultAnchor()
+    }
+
+    override fun holdDefaultAnchor(target: VanillaHud, screenWidth: Int, screenHeight: Int) {
+        super.holdDefaultAnchor(target, screenWidth, screenHeight)
+        appliedDrop = vanillaDrop
     }
 
     //? if > 1.8.9 {

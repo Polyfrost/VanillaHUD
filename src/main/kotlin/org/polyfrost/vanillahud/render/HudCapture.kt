@@ -200,12 +200,14 @@ object HudCapture {
         var contentY = 0f
         var boxX = 0f
         var boxY = 0f
+        var boxSize = 0L
         var scale = 1f
         var frameX = 0f
         var frameY = 0f
         var shownX = 0f
         var shownY = 0f
         var shownScale = 1f
+        var shownBoxSize = 0L
         var guiW = 0
         var guiH = 0
         var shownGuiW = 0
@@ -390,6 +392,7 @@ object HudCapture {
             l.shownX = l.frameX
             l.shownY = l.frameY
             l.shownScale = l.scale
+            l.shownBoxSize = l.boxSize
             l.shownGuiW = l.guiW
             l.shownGuiH = l.guiH
             //? if >=1.21.11 {
@@ -554,19 +557,22 @@ object HudCapture {
     }
 
     /** where the open element landed on screen, which is what a stretched background has to line up with */
-    fun place(frameX: Float, frameY: Float, boxX: Float, boxY: Float, scale: Float, contentX: Float, contentY: Float) {
+    fun place(frameX: Float, frameY: Float, boxX: Float, boxY: Float, boxSize: Long, scale: Float, contentX: Float, contentY: Float, guiW: Int, guiH: Int) {
         val l = active ?: return
         l.frameX = frameX
         l.frameY = frameY
         l.boxX = boxX
         l.boxY = boxY
+        l.boxSize = boxSize
         l.scale = scale
-        val atOrigin = l.hud.let { it is TitleLineHud && it.anchorsToVanillaOrigin() }
-        l.guiW = if (atOrigin) ForeignTransform.realGuiWidth() else 0
-        l.guiH = if (atOrigin) ForeignTransform.realGuiHeight() else 0
+        l.guiW = guiW
+        l.guiH = guiH
         l.contentX = contentX
         l.contentY = contentY
     }
+
+    // no real size packs to this
+    private const val BOX_MOVED = -1L
 
     fun moveBox(g: GuiGraphicsExtractor, left: Float, offsetX: Float, offsetY: Float) {
         val l = active ?: return
@@ -577,6 +583,7 @@ object HudCapture {
         l.frameY += boxY - l.boxY
         l.boxX = boxX
         l.boxY = boxY
+        l.boxSize = BOX_MOVED
     }
 
     private var lastPose = Pose(0f, 0f, 0f, 0f, 0f, 0f)
@@ -1673,14 +1680,23 @@ object HudCapture {
         return minOf(width / w, height / h)
     }
 
+    internal fun replaysInPlace(hud: VanillaHud) = replaysInPlace(layer(hud.javaClass), hud)
+
+    private fun replaysInPlace(layer: Layer, hud: VanillaHud): Boolean {
+        if (layer.hud !== hud || HudManager.isPreviewing(hud)) return false
+        val resized = layer.shownBoxSize != BOX_MOVED && (layer.shownBoxSize != layer.boxSize || layer.shownBoxSize != hud.shownSize)
+        val composedBackground = hud.bgMerged || hud.showBackground && hud.hasBackground()
+        return (resized && !composedBackground || hud is TitleLineHud && hud.anchorsToVanillaOrigin()) && hud.frameScale == layer.shownScale
+    }
+
     private inline fun RenderContext.painting(layer: Layer, hud: VanillaHud, x: Float, y: Float, fit: Float, draw: RenderContext.() -> Unit) {
         val s = layer.shownScale / fit
-        val pin = hud is TitleLineHud && layer.hud === hud && hud.frameScale == s && !HudManager.isPreviewing(hud) && hud.anchorsToVanillaOrigin() &&
+        val inPlace = replaysInPlace(layer, hud) &&
             layer.shownGuiW == ForeignTransform.realGuiWidth() && layer.shownGuiH == ForeignTransform.realGuiHeight()
         save()
         translate(x, y)
         if (s != 1f) scale(1f / s, 1f / s)
-        if (pin) translate(-hud.frameX, -hud.frameY) else translate(-layer.shownX, -layer.shownY)
+        if (inPlace) translate(-hud.frameX, -hud.frameY) else translate(-layer.shownX, -layer.shownY)
         draw()
         restore()
     }

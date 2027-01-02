@@ -1,6 +1,6 @@
 mod.id = "vanillahud"
 mod.name = "VanillaHUD"
-mod.version = "3.5.27"
+mod.version = "3.5.28"
 
 deps.oneconfig = "1.13.0"
 deps.polycompose = "3.2.2"
